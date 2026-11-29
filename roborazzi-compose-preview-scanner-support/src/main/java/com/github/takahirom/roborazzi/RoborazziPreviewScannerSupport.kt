@@ -175,9 +175,17 @@ private val WHITESPACE = Regex("""\s+""")
  * Only the class's methods and annotations are read here, and previews are scanned outside the
  * Robolectric sandbox, where initializers that touch the Android framework (for example a
  * top-level `val` built with `android.net.Uri.parse`) would throw.
+ *
+ * `ClassLoader.loadClass` is used rather than `Class.forName(name, false, loader)`: both skip
+ * initialization, but `Class.forName` also records [classLoader] as an initiating loader of the
+ * class, binding the name to that class for the loader's lifetime. Tools that keep a JVM warm and
+ * swap project classes between runs, such as robolectric-daemon, then have to rebuild the whole
+ * sandbox on every run.
  */
-private fun loadClassWithoutInitializing(className: String): Class<*> =
-  Class.forName(className, false, ClassLoadingAnchor::class.java.classLoader)
+internal fun loadClassWithoutInitializing(
+  className: String,
+  classLoader: ClassLoader = checkNotNull(ClassLoadingAnchor::class.java.classLoader),
+): Class<*> = Class.forName(className, false, classLoader)
 
 // Resolves classes with the same loader as this file, which the one-argument Class.forName used.
 private object ClassLoadingAnchor
