@@ -838,7 +838,7 @@ class AndroidComposePreviewTester(
   private fun List<String>.toAnnotationClasses(): Array<Class<out Annotation>> {
     return map { annotationClassName ->
       try {
-        val clazz = Class.forName(annotationClassName)
+        val clazz = loadClassWithoutInitializing(annotationClassName)
         if (!clazz.isAnnotation) {
           throw IllegalArgumentException("The class $annotationClassName is not an annotation")
         }
@@ -873,7 +873,7 @@ internal fun RoboComposePreviewOptions.variations(): List<RoboComposePreviewOpti
 @InternalRoborazziApi
 fun getComposePreviewTester(testerQualifiedClassName: String): ComposePreviewTester<TestParameter<*>> {
   val customTesterClass = try {
-    Class.forName(testerQualifiedClassName)
+    loadClassWithoutInitializing(testerQualifiedClassName)
   } catch (e: ClassNotFoundException) {
     throw IllegalArgumentException("The class $testerQualifiedClassName not found")
   }
