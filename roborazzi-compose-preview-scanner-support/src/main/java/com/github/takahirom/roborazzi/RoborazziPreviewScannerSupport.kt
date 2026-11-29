@@ -185,9 +185,9 @@ private val WHITESPACE = Regex("""\s+""")
 internal fun loadClassWithoutInitializing(
   className: String,
   classLoader: ClassLoader = checkNotNull(ClassLoadingAnchor::class.java.classLoader),
-): Class<*> = Class.forName(className, false, classLoader)
+): Class<*> = classLoader.loadClass(className)
 
-// Resolves classes with the same loader as this file, which the one-argument Class.forName used.
+// Resolves classes with the same loader as this file.
 private object ClassLoadingAnchor
 
 private fun loadDeclaringClass(className: String): Class<*>? {
