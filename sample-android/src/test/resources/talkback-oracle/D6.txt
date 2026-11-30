@@ -1,5 +1,5 @@
 # TalkBack 16.0.0.738667889, API 36, recorded by scripts/talkback-oracle/record.py
-# One line per focus stop: spoken text | hint
+# One line per focus stop: spoken text, then | and the hint if TalkBack gives one
 1. Email. Edit box. Error: Required | Double-tap to edit text. Double-tap and hold to long press
 2. Taro. Edit box | Double-tap to edit text. Double-tap and hold to long press
 3. password. 6 characters. Edit box. Password | Double-tap to edit text. Double-tap and hold to long press

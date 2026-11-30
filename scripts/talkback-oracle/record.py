@@ -24,9 +24,12 @@ OUT_DIR = os.path.join(ROOT, "sample-android/src/test/resources/talkback-oracle"
 PACKAGE = "com.github.takahirom.roborazzi.sample.test"
 ACTIVITY = PACKAGE[: -len(".test")] + ".a11ylegend.A11yLegendPatternActivity"
 CONSOLE_PORT = int(os.environ.get("EMULATOR_CONSOLE_PORT", "5554"))
+# adb talks to the same emulator as the console, even when others are running.
+SERIAL = f"emulator-{CONSOLE_PORT}"
 MAX_STOPS = 60
 # How long to wait for TalkBack to move its focus after a swipe, and then for the hint it speaks
-# after the text. A swipe at either end of the screen moves the focus nowhere.
+# after the text. A swipe at either end of the screen moves the focus nowhere, and the next one
+# wraps it to the other end.
 FOCUS_TIMEOUT = 3.0
 HINT_TIMEOUT = 4.0
 
@@ -35,7 +38,10 @@ HINT = re.compile(r"speakHintText: \((\d+)\) , hint=\{(.*)\}, hintType")
 
 
 def adb(*args):
-    return subprocess.run(["adb", *args], capture_output=True, text=True).stdout
+    result = subprocess.run(["adb", "-s", SERIAL, *args], capture_output=True, text=True)
+    if result.returncode != 0:
+        raise RuntimeError(f"adb {' '.join(args)} failed: {result.stderr.strip()}")
+    return result.stdout
 
 
 class Console:
@@ -111,7 +117,9 @@ def wait_for_stop():
 def record(console, pattern_id):
     adb("shell", "am", "force-stop", PACKAGE)
     adb("logcat", "-c")
-    adb("shell", "am", "start", "-n", f"{PACKAGE}/{ACTIVITY}", "--es", "pattern", pattern_id)
+    out = adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/{ACTIVITY}", "--es", "pattern", pattern_id)
+    if "Status: ok" not in out:
+        raise RuntimeError(f"{pattern_id}: the pattern didn't start. Is the test APK installed?\n{out}")
     time.sleep(2)
     first = wait_for_stop()
     # Walk back to the first element of the window.
@@ -131,12 +139,27 @@ def record(console, pattern_id):
     stops = [first]
     for _ in range(MAX_STOPS):
         stop = swipe_and_read(console, "right")
-        # At the last element TalkBack refocuses it (the hint may differ on the repeat) or wraps
-        # to the first one.
-        if stop is None or stop[0] == stops[-1][0] or stop[0] == stops[0][0]:
+        if stop is None:
+            # The end, if the next swipe wraps to the first element on the screen, which was
+            # recorded. Otherwise a focus event came too late and a stop would be missing.
+            wrapped = swipe_and_read(console, "right")
+            if wrapped is not None and any(same_element(wrapped[0], text) for text, _ in stops):
+                return stops
+            raise RuntimeError(
+                f"{pattern_id}: the focus moved nowhere after stop {len(stops)}, then to {wrapped}"
+                " instead of back to a recorded stop"
+            )
+        # At the last element TalkBack may also refocus it (the hint may differ on the repeat) or
+        # wrap to the first one at once.
+        if stop[0] == stops[-1][0] or stop[0] == stops[0][0]:
             return stops
         stops.append(stop)
     raise RuntimeError(f"{pattern_id}: more than {MAX_STOPS} focus stops")
+
+
+def same_element(text, other):
+    """TalkBack adds the list, such as "In list", when the focus comes from outside it."""
+    return text == other or text.startswith(other + ". ") or other.startswith(text + ". ")
 
 
 def talkback_version():
@@ -151,7 +174,7 @@ def main():
     header = (
         f"# TalkBack {talkback_version()}, API {adb('shell', 'getprop', 'ro.build.version.sdk').strip()}"
         ", recorded by scripts/talkback-oracle/record.py\n"
-        "# One line per focus stop: spoken text | hint\n"
+        "# One line per focus stop: spoken text, then | and the hint if TalkBack gives one\n"
     )
     console = Console()
     for pattern_id in ids:

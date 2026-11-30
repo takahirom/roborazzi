@@ -1,5 +1,5 @@
 # TalkBack 16.0.0.738667889, API 36, recorded by scripts/talkback-oracle/record.py
-# One line per focus stop: spoken text | hint
+# One line per focus stop: spoken text, then | and the hint if TalkBack gives one
 1. Item 0. 1 of 30. In list. 30 items | Double-tap to activate
 2. Item 1. 2 of 30 | Double-tap to activate
 3. Item 2. 3 of 30 | Double-tap to activate
