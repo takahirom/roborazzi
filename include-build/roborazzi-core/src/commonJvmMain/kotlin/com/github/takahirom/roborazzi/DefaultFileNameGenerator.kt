@@ -104,19 +104,7 @@ object DefaultFileNameGenerator {
     val traceElements = filteredTracces
       .flatMap { it.value.toList() }
     val stackTraceElement = traceElements
-      .firstOrNull {
-        try {
-          val method = Class.forName(it.className).getMethod(it.methodName)
-          method
-            .getAnnotation(Test::class.java) != null ||
-            (jupiterTestAnnotationOrNull != null && (method
-              .getAnnotation(jupiterTestAnnotationOrNull) as? Annotation) != null)
-        } catch (e: NoClassDefFoundError) {
-          false
-        } catch (e: Exception) {
-          false
-        }
-      }
+      .firstOrNull { isTestMethod(it) }
       ?: throw IllegalArgumentException("Roborazzi can't find method of test. Please specify file name or use Rule")
     val testName =
       defaultNamingStrategy.generateOutputName(stackTraceElement.className, stackTraceElement.methodName)
@@ -149,5 +137,22 @@ object DefaultFileNameGenerator {
   @InternalRoborazziApi
   fun reset() {
     testNameToTakenCount.clear()
+  }
+
+  internal fun isTestMethod(
+    element: StackTraceElement,
+    classLoader: ClassLoader = checkNotNull(DefaultFileNameGenerator::class.java.classLoader),
+  ): Boolean {
+    return try {
+      val method = Class.forName(element.className, true, classLoader).getMethod(element.methodName)
+      method
+        .getAnnotation(Test::class.java) != null ||
+        (jupiterTestAnnotationOrNull != null && (method
+          .getAnnotation(jupiterTestAnnotationOrNull) as? Annotation) != null)
+    } catch (e: NoClassDefFoundError) {
+      false
+    } catch (e: Exception) {
+      false
+    }
   }
 }
