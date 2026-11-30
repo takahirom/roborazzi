@@ -27,17 +27,18 @@ CONSOLE_PORT = int(os.environ.get("EMULATOR_CONSOLE_PORT", "5554"))
 # adb talks to the same emulator as the console, even when others are running.
 SERIAL = f"emulator-{CONSOLE_PORT}"
 MAX_STOPS = 60
-# How long to wait for TalkBack to move its focus after a swipe, and then for the hint it speaks
-# after the text. A swipe at either end of the screen moves the focus nowhere, and the next one
-# wraps it to the other end.
-FOCUS_TIMEOUT = 3.0
+# How long to wait for TalkBack to handle a swipe, then for the focus event when it moved the
+# focus, and then for the hint it speaks after the text. These only bound a wait: whether the focus
+# moved is read from TalkBack's log, so a slow event fails the recording instead of changing it.
+NAVIGATE_TIMEOUT = 5.0
+FOCUS_TIMEOUT = 5.0
 HINT_TIMEOUT = 4.0
-# How much longer to watch for a focus event after a swipe that moved the focus nowhere, to tell
-# the end of the screen from a focus event that came too late.
-LATE_FOCUS_TIMEOUT = 3.0
 
 FOCUS = re.compile(r"viewAccessibilityFocused: \((\d+)\) , ttsOutput=\{(.*)\}, isInitialFocus")
 HINT = re.compile(r"speakHintText: \((\d+)\) , hint=\{(.*)\}, hintType")
+# TalkBack logs whether a swipe moved the focus. At either end of the screen it doesn't, and the next
+# swipe wraps the focus to the other end.
+NAVIGATE = re.compile(r"execute\(\) success=(true|false) for part=Part= focusDirection= action=NAVIGATE")
 
 
 def adb(*args):
@@ -98,14 +99,18 @@ def swipe_and_read(console, direction):
     """The focus stop TalkBack moves to, or None when it moves nowhere."""
     adb("logcat", "-c")
     console.swipe(direction)
+    deadline = time.time() + NAVIGATE_TIMEOUT
+    moved = NAVIGATE.findall(adb("logcat", "-d"))
+    while not moved:
+        if time.time() > deadline:
+            raise RuntimeError(f"TalkBack didn't handle the swipe {direction} in {NAVIGATE_TIMEOUT}s")
+        time.sleep(0.2)
+        moved = NAVIGATE.findall(adb("logcat", "-d"))
+    if moved[0] == "false":
+        return None
     stop = wait_for_stop()
     if stop is None:
-        # Both walks take a swipe that moves the focus nowhere as an end, so a focus event that comes
-        # after FOCUS_TIMEOUT must fail the recording instead of ending a walk early.
-        time.sleep(LATE_FOCUS_TIMEOUT)
-        late = focus_events()
-        if late:
-            raise RuntimeError(f"the focus moved to {late[-1][0]!r} after {FOCUS_TIMEOUT}s, too late")
+        raise RuntimeError(f"TalkBack moved the focus {direction} but no focus event came in {FOCUS_TIMEOUT}s")
     return stop
 
 
@@ -155,11 +160,10 @@ def record(console, pattern_id):
             if reached_end(console, stops):
                 return stops
             raise RuntimeError(
-                f"{pattern_id}: the focus stayed after stop {len(stops)} but then moved on,"
-                " so a focus event came too late"
+                f"{pattern_id}: the focus stayed after stop {len(stops)} but then didn't wrap to"
+                " a recorded stop"
             )
-        # Coming back to a recorded stop otherwise means a focus event came too late, and the walk
-        # back may have stopped before the first element.
+        # Coming back to a recorded stop otherwise means TalkBack reads two elements the same way.
         if any(same_element(stop[0], text) for text, _ in stops):
             raise RuntimeError(
                 f"{pattern_id}: the focus came back to {stop[0]!r} after stop {len(stops)}"
@@ -171,8 +175,7 @@ def record(console, pattern_id):
 
 def reached_end(console, stops):
     """Whether the focus stayed because it is at the end: then the next swipe wraps it to the
-    first element on the screen, or keeps it on the only one, which are both recorded. A focus
-    event that came too late moves it on to an element not recorded yet."""
+    first element on the screen, or keeps it on the only one, which are both recorded."""
     stop = swipe_and_read(console, "right")
     if stop is None:
         stop = swipe_and_read(console, "right")
