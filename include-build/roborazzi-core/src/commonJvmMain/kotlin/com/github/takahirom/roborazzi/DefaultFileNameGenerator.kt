@@ -144,7 +144,7 @@ object DefaultFileNameGenerator {
     classLoader: ClassLoader = checkNotNull(DefaultFileNameGenerator::class.java.classLoader),
   ): Boolean {
     return try {
-      val method = Class.forName(element.className, true, classLoader).getMethod(element.methodName)
+      val method = classLoader.loadClass(element.className).getMethod(element.methodName)
       method
         .getAnnotation(Test::class.java) != null ||
         (jupiterTestAnnotationOrNull != null && (method
