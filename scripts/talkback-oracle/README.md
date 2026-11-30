@@ -40,10 +40,9 @@ Touches are sent through the emulator console, because TalkBack ignores the ones
 
 ## Limits
 
-- The script stops when TalkBack says the same text twice in a row, or the text of the first
-  element again, as TalkBack does at the last element. So an element with the same text as the one
-  before it or as the first one ends the recording early. Give the elements of a pattern different
-  texts.
+- The script fails when the focus comes back to an element it recorded before the end, which a
+  late focus event can cause; so it also fails for a pattern with two elements TalkBack reads the
+  same way. Give the elements of a pattern different texts.
 - The script fails instead of writing a recording when an adb command fails, when the pattern
   doesn't start, when TalkBack's focus never moves (usually TalkBack is off or its log level is not
   VERBOSE), when the swipe after the focus moved nowhere doesn't wrap to a recorded stop, or when

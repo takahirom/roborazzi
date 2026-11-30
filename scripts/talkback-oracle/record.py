@@ -139,22 +139,33 @@ def record(console, pattern_id):
     stops = [first]
     for _ in range(MAX_STOPS):
         stop = swipe_and_read(console, "right")
-        if stop is None:
-            # The end, if the next swipe wraps to the first element on the screen, which was
-            # recorded. Otherwise a focus event came too late and a stop would be missing.
-            wrapped = swipe_and_read(console, "right")
-            if wrapped is not None and any(same_element(wrapped[0], text) for text, _ in stops):
+        # At the end TalkBack moves the focus nowhere, or refocuses the only element.
+        if stop is None or same_element(stop[0], stops[-1][0]):
+            if reached_end(console, stops):
                 return stops
             raise RuntimeError(
-                f"{pattern_id}: the focus moved nowhere after stop {len(stops)}, then to {wrapped}"
-                " instead of back to a recorded stop"
+                f"{pattern_id}: the focus stayed after stop {len(stops)} but then moved on,"
+                " so a focus event came too late"
             )
-        # At the last element TalkBack may also refocus it (the hint may differ on the repeat) or
-        # wrap to the first one at once.
-        if stop[0] == stops[-1][0] or stop[0] == stops[0][0]:
-            return stops
+        # Coming back to a recorded stop otherwise means a focus event came too late, and the walk
+        # back may have stopped before the first element.
+        if any(same_element(stop[0], text) for text, _ in stops):
+            raise RuntimeError(
+                f"{pattern_id}: the focus came back to {stop[0]!r} after stop {len(stops)}"
+                " without reaching the end"
+            )
         stops.append(stop)
     raise RuntimeError(f"{pattern_id}: more than {MAX_STOPS} focus stops")
+
+
+def reached_end(console, stops):
+    """Whether the focus stayed because it is at the end: then the next swipe wraps it to the
+    first element on the screen, or keeps it on the only one, which are both recorded. A focus
+    event that came too late moves it on to an element not recorded yet."""
+    stop = swipe_and_read(console, "right")
+    if stop is None:
+        stop = swipe_and_read(console, "right")
+    return stop is not None and any(same_element(stop[0], text) for text, _ in stops)
 
 
 def same_element(text, other):
