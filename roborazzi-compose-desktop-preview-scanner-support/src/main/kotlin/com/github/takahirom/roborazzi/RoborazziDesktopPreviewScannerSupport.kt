@@ -493,7 +493,7 @@ fun getDesktopComposePreviewTester(testerQualifiedClassName: String): DesktopCom
 internal fun loadClassWithoutBinding(
   className: String,
   classLoader: ClassLoader = checkNotNull(DesktopClassLoadingAnchor::class.java.classLoader),
-): Class<*> = Class.forName(className, false, classLoader)
+): Class<*> = classLoader.loadClass(className)
 
 // Resolves classes with the same loader as this file.
 private object DesktopClassLoadingAnchor
