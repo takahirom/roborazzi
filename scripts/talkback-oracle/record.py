@@ -155,8 +155,10 @@ def record(console, pattern_id):
     stops = [first]
     for _ in range(MAX_STOPS):
         stop = swipe_and_read(console, "right")
-        # At the end TalkBack moves the focus nowhere, or refocuses the only element.
-        if stop is None or same_element(stop[0], stops[-1][0]):
+        # At the end TalkBack moves the focus nowhere, or refocuses the only element. With more
+        # than one stop recorded, the same text again is another element read the same way,
+        # which the check below fails for.
+        if stop is None or len(stops) == 1 and same_element(stop[0], stops[0][0]):
             if reached_end(console, stops):
                 return stops
             raise RuntimeError(
