@@ -89,10 +89,11 @@ class Console:
 
 
 def focus_events():
-    """Focus stops in the log since the last clear, as (spoken text, hint) pairs."""
+    """Focus stops in the log since the last clear, as (element id, spoken text, hint). TalkBack
+    logs the same id each time it focuses an element, until the pattern is opened again."""
     log = adb("logcat", "-d")
     hints = {m.group(1): m.group(2) for m in HINT.finditer(log)}
-    return [(m.group(2), hints.get(m.group(1), "")) for m in FOCUS.finditer(log)]
+    return [(m.group(1), m.group(2), hints.get(m.group(1), "")) for m in FOCUS.finditer(log)]
 
 
 def swipe_and_read(console, direction):
@@ -124,7 +125,7 @@ def wait_for_stop():
     if not events:
         return None
     deadline = time.time() + HINT_TIMEOUT
-    while not events[-1][1] and time.time() < deadline:
+    while not events[-1][2] and time.time() < deadline:
         time.sleep(0.2)
         events = focus_events()
     return events[-1]
@@ -155,20 +156,17 @@ def record(console, pattern_id):
     stops = [first]
     for _ in range(MAX_STOPS):
         stop = swipe_and_read(console, "right")
-        # At the end TalkBack moves the focus nowhere, or refocuses the only element. With more
-        # than one stop recorded, the same text again is another element read the same way,
-        # which the check below fails for.
-        if stop is None or len(stops) == 1 and same_element(stop[0], stops[0][0]):
+        # At the end TalkBack moves the focus nowhere, or refocuses the only element.
+        if stop is None or same_element(stop, stops[-1]):
             if reached_end(console, stops):
                 return stops
             raise RuntimeError(
                 f"{pattern_id}: the focus stayed after stop {len(stops)} but then didn't wrap to"
                 " a recorded stop"
             )
-        # Coming back to a recorded stop otherwise means TalkBack reads two elements the same way.
-        if any(same_element(stop[0], text) for text, _ in stops):
+        if any(same_element(stop, recorded) for recorded in stops):
             raise RuntimeError(
-                f"{pattern_id}: the focus came back to {stop[0]!r} after stop {len(stops)}"
+                f"{pattern_id}: the focus came back to {stop[1]!r} after stop {len(stops)}"
                 " without reaching the end"
             )
         stops.append(stop)
@@ -181,12 +179,17 @@ def reached_end(console, stops):
     stop = swipe_and_read(console, "right")
     if stop is None:
         stop = swipe_and_read(console, "right")
-    return stop is not None and any(same_element(stop[0], text) for text, _ in stops)
+    return stop is not None and any(same_element(stop, recorded) for recorded in stops)
 
 
-def same_element(text, other):
-    """TalkBack adds the list, such as "In list", when the focus comes from outside it."""
-    return text == other or text.startswith(other + ". ") or other.startswith(text + ". ")
+def same_element(stop, other):
+    """The same id, and the same text but for the list TalkBack adds, such as "In list", when the
+    focus comes from outside it. A RecyclerView gives the id of a row it reuses to another item, which
+    the text tells apart."""
+    (stop_id, text, _), (other_id, other_text, _) = stop, other
+    return stop_id == other_id and (
+        text == other_text or text.startswith(other_text + ". ") or other_text.startswith(text + ". ")
+    )
 
 
 def talkback_version():
@@ -206,7 +209,7 @@ def main():
     console = Console()
     for pattern_id in ids:
         stops = record(console, pattern_id)
-        lines = [f"{i + 1}. {text} | {hint}".rstrip(" |") for i, (text, hint) in enumerate(stops)]
+        lines = [f"{i + 1}. {text} | {hint}".rstrip(" |") for i, (_, text, hint) in enumerate(stops)]
         with open(os.path.join(OUT_DIR, f"{pattern_id}.txt"), "w") as f:
             f.write(header + "\n".join(lines) + "\n")
         print(f"== {pattern_id}\n" + "\n".join(lines), flush=True)

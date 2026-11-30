@@ -42,13 +42,9 @@ Touches are sent through the emulator console, because TalkBack ignores the ones
 
 ## Limits
 
-- The script fails when the focus comes back to an element it recorded before the end, so it
-  fails for a pattern with two elements TalkBack reads the same way. The one case it can't tell
-  is a pattern whose first two elements are read the same way: TalkBack also says the text of the
-  only element again at the end, so the script records one stop. Give the elements of a pattern
-  different texts. TalkBack adds the list, such as "In list", to what it says when the focus comes from outside a list, so the script takes `A` and
-  `A. B` as the same element; don't give an element a text that starts with the text of another
-  one and a period.
+- The script tells elements apart by the id TalkBack logs for each focused element and by what
+  TalkBack says, so two elements read the same way are recorded as two stops. It fails when the
+  focus comes back to a recorded element before the end.
 - The script fails instead of writing a recording when an adb command fails, when the pattern
   doesn't start, when TalkBack doesn't log a swipe or the focus event after it (usually TalkBack is
   off or its log level is not VERBOSE), when the swipe after the focus moved nowhere doesn't wrap to a recorded stop, or when
