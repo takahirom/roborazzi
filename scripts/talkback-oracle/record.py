@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Record what real TalkBack says for each accessibility legend pattern.
+
+See README.md in this directory for the setup. For each pattern id this script launches
+A11yLegendPatternActivity on the emulator, moves TalkBack focus to the first element, then swipes
+right through every element and writes the spoken text and hint of each focus stop to
+sample-android/src/test/resources/talkback-oracle/<id>.txt.
+
+usage: record.py [PATTERN_ID ...]   (no ids: every pattern in A11yLegendPatterns.kt)
+"""
+import os
+import re
+import socket
+import subprocess
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+PATTERNS_KT = os.path.join(
+    ROOT,
+    "sample-android/src/main/java/com/github/takahirom/roborazzi/sample/a11ylegend/A11yLegendPatterns.kt",
+)
+OUT_DIR = os.path.join(ROOT, "sample-android/src/test/resources/talkback-oracle")
+PACKAGE = "com.github.takahirom.roborazzi.sample.test"
+ACTIVITY = PACKAGE[: -len(".test")] + ".a11ylegend.A11yLegendPatternActivity"
+CONSOLE_PORT = int(os.environ.get("EMULATOR_CONSOLE_PORT", "5554"))
+MAX_STOPS = 40
+
+FOCUS = re.compile(r"viewAccessibilityFocused: \((\d+)\) , ttsOutput=\{(.*)\}, isInitialFocus")
+HINT = re.compile(r"speakHintText: \((\d+)\) , hint=\{(.*)\}, hintType")
+
+
+def adb(*args):
+    return subprocess.run(["adb", *args], capture_output=True, text=True).stdout
+
+
+class Console:
+    """Touches sent through the emulator console reach TalkBack; `adb shell input` ones don't."""
+
+    def __init__(self):
+        self.sock = socket.create_connection(("127.0.0.1", CONSOLE_PORT))
+        token = open(os.path.expanduser("~/.emulator_console_auth_token")).read().strip()
+        self.sock.recv(4096)
+        self.sock.sendall(f"auth {token}\n".encode())
+        time.sleep(0.05)
+        self.sock.recv(4096)
+        size = adb("shell", "wm", "size").split()[-1]
+        self.width, self.height = (int(v) for v in size.split("x"))
+
+    def _send(self, events):
+        self.sock.sendall(("event send " + events + "\n").encode())
+
+    def _xy(self, x, y):
+        return (
+            f"EV_ABS:ABS_MT_POSITION_X:{x * 32767 // self.width} "
+            f"EV_ABS:ABS_MT_POSITION_Y:{y * 32767 // self.height}"
+        )
+
+    def swipe(self, direction):
+        """One-finger horizontal swipe: right moves TalkBack focus to the next element."""
+        y = self.height * 2 // 3
+        x0, x1 = (self.width // 4, self.width * 3 // 4)
+        if direction == "left":
+            x0, x1 = x1, x0
+        self._send(
+            f"EV_ABS:ABS_MT_SLOT:0 EV_ABS:ABS_MT_TRACKING_ID:200 {self._xy(x0, y)} "
+            "EV_ABS:ABS_MT_PRESSURE:50 EV_KEY:BTN_TOUCH:1 0:0:0"
+        )
+        steps = 10
+        for i in range(1, steps + 1):
+            time.sleep(0.012)
+            self._send(f"{self._xy(x0 + (x1 - x0) * i // steps, y)} 0:0:0")
+        time.sleep(0.012)
+        self._send("EV_ABS:ABS_MT_TRACKING_ID:-1 EV_KEY:BTN_TOUCH:0 0:0:0")
+
+
+def focus_events():
+    """Focus stops in the log since the last clear, as (spoken text, hint) pairs."""
+    log = adb("logcat", "-d")
+    hints = {m.group(1): m.group(2) for m in HINT.finditer(log)}
+    return [(m.group(2), hints.get(m.group(1), "")) for m in FOCUS.finditer(log)]
+
+
+def swipe_and_read(console, direction):
+    adb("logcat", "-c")
+    console.swipe(direction)
+    time.sleep(1.5)
+    events = focus_events()
+    return events[-1] if events else None
+
+
+def record(console, pattern_id):
+    adb("shell", "am", "force-stop", PACKAGE)
+    adb("logcat", "-c")
+    adb("shell", "am", "start", "-n", f"{PACKAGE}/{ACTIVITY}", "--es", "pattern", pattern_id)
+    time.sleep(3)
+    events = focus_events()
+    first = events[-1] if events else None
+    # Walk back to the first element of the window.
+    for _ in range(MAX_STOPS):
+        stop = swipe_and_read(console, "left")
+        if stop is None:
+            break
+        first = stop
+    if first is None:
+        first = swipe_and_read(console, "right")
+    stops = [first] if first else []
+    for _ in range(MAX_STOPS):
+        stop = swipe_and_read(console, "right")
+        # At the last element TalkBack refocuses it (the hint may differ on the repeat) or wraps
+        # to the first one.
+        if stop is None or stop[0] == stops[-1][0] or stop[0] == stops[0][0]:
+            break
+        stops.append(stop)
+    return stops
+
+
+def talkback_version():
+    out = adb("shell", "dumpsys", "package", "com.google.android.marvin.talkback")
+    match = re.search(r"versionName=(\S+)", out)
+    return match.group(1) if match else "unknown"
+
+
+def main():
+    ids = sys.argv[1:] or re.findall(r'A11yLegendPattern\.\w+\("(\w+)"\)', open(PATTERNS_KT).read())
+    os.makedirs(OUT_DIR, exist_ok=True)
+    header = (
+        f"# TalkBack {talkback_version()}, API {adb('shell', 'getprop', 'ro.build.version.sdk').strip()}"
+        ", recorded by scripts/talkback-oracle/record.py\n"
+        "# One line per focus stop: spoken text | hint\n"
+    )
+    console = Console()
+    for pattern_id in ids:
+        stops = record(console, pattern_id)
+        lines = [f"{i + 1}. {text} | {hint}".rstrip(" |") for i, (text, hint) in enumerate(stops)]
+        with open(os.path.join(OUT_DIR, f"{pattern_id}.txt"), "w") as f:
+            f.write(header + "\n".join(lines) + "\n")
+        print(f"== {pattern_id}\n" + "\n".join(lines), flush=True)
+
+
+if __name__ == "__main__":
+    main()

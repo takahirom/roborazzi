@@ -1,0 +1,6 @@
+# TalkBack 16.0.0.738667889, API 36, recorded by scripts/talkback-oracle/record.py
+# One line per focus stop: spoken text | hint
+1. Left top
+2. Left bottom
+3. Right top
+4. Right bottom

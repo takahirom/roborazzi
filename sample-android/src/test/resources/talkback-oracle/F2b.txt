@@ -1,0 +1,4 @@
+# TalkBack 16.0.0.738667889, API 36, recorded by scripts/talkback-oracle/record.py
+# One line per focus stop: spoken text | hint
+1. Anchor. Window roborazzi
+2. Popup text. Window Pop-Up Window
