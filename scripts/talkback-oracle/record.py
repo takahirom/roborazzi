@@ -32,6 +32,9 @@ MAX_STOPS = 60
 # wraps it to the other end.
 FOCUS_TIMEOUT = 3.0
 HINT_TIMEOUT = 4.0
+# How much longer to watch for a focus event after a swipe that moved the focus nowhere, to tell
+# the end of the screen from a focus event that came too late.
+LATE_FOCUS_TIMEOUT = 3.0
 
 FOCUS = re.compile(r"viewAccessibilityFocused: \((\d+)\) , ttsOutput=\{(.*)\}, isInitialFocus")
 HINT = re.compile(r"speakHintText: \((\d+)\) , hint=\{(.*)\}, hintType")
@@ -95,7 +98,15 @@ def swipe_and_read(console, direction):
     """The focus stop TalkBack moves to, or None when it moves nowhere."""
     adb("logcat", "-c")
     console.swipe(direction)
-    return wait_for_stop()
+    stop = wait_for_stop()
+    if stop is None:
+        # Both walks take a swipe that moves the focus nowhere as an end, so a focus event that comes
+        # after FOCUS_TIMEOUT must fail the recording instead of ending a walk early.
+        time.sleep(LATE_FOCUS_TIMEOUT)
+        late = focus_events()
+        if late:
+            raise RuntimeError(f"the focus moved to {late[-1][0]!r} after {FOCUS_TIMEOUT}s, too late")
+    return stop
 
 
 def wait_for_stop():
