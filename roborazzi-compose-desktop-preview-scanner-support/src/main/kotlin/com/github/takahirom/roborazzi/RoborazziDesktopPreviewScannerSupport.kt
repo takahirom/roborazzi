@@ -390,14 +390,14 @@ class DefaultDesktopComposePreviewTester(
 
   /**
    * Loads the preview's declaring class. The scanner reports a canonical-style name
-   * (`com.example.Outer.Inner`), while `Class.forName` needs the binary name
+   * (`com.example.Outer.Inner`), while `loadClass` needs the binary name
    * (`com.example.Outer${'$'}Inner`), so retry with `$` separators for nested classes.
    */
   private fun loadDeclaringClass(className: String): Class<*>? {
     var candidate = className
     while (true) {
       try {
-        return Class.forName(candidate)
+        return loadClassWithoutBinding(candidate)
       } catch (e: ClassNotFoundException) {
         val lastDot = candidate.lastIndexOf('.')
         if (lastDot < 0) return null
@@ -412,7 +412,7 @@ class DefaultDesktopComposePreviewTester(
   private fun List<String>.toAnnotationClasses(): Array<Class<out Annotation>> {
     return map { annotationClassName ->
       try {
-        val clazz = Class.forName(annotationClassName)
+        val clazz = loadClassWithoutBinding(annotationClassName)
         if (!clazz.isAnnotation) {
           throw IllegalArgumentException("The class $annotationClassName is not an annotation")
         }
@@ -472,7 +472,7 @@ internal fun parseAndroidLocale(locale: String): Locale? {
 @InternalRoborazziApi
 fun getDesktopComposePreviewTester(testerQualifiedClassName: String): DesktopComposePreviewTester {
   val customTesterClass = try {
-    Class.forName(testerQualifiedClassName)
+    loadClassWithoutBinding(testerQualifiedClassName)
   } catch (e: ClassNotFoundException) {
     throw IllegalArgumentException("The class $testerQualifiedClassName not found", e)
   }
@@ -481,3 +481,19 @@ fun getDesktopComposePreviewTester(testerQualifiedClassName: String): DesktopCom
   }
   return customTesterClass.getDeclaredConstructor().newInstance() as DesktopComposePreviewTester
 }
+
+/**
+ * Loads a project class (a preview's declaring class, a custom tester or annotation).
+ *
+ * `ClassLoader.loadClass` is used rather than `Class.forName`: `Class.forName` also records
+ * [classLoader] as an initiating loader of the class, binding the name to that class for the
+ * loader's lifetime, which gets in the way of tools that keep a JVM warm and swap project classes
+ * between runs. The Android preview scanner support loads classes the same way.
+ */
+internal fun loadClassWithoutBinding(
+  className: String,
+  classLoader: ClassLoader = checkNotNull(DesktopClassLoadingAnchor::class.java.classLoader),
+): Class<*> = Class.forName(className, false, classLoader)
+
+// Resolves classes with the same loader as this file.
+private object DesktopClassLoadingAnchor

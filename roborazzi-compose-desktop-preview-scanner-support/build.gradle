@@ -42,4 +42,6 @@ dependencies {
   // Consumers add ComposablePreviewScanner themselves (same contract as
   // roborazzi-compose-preview-scanner-support on Android).
   compileOnly libs.composable.preview.scanner
+
+  testImplementation libs.junit
 }
