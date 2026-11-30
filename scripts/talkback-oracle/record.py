@@ -24,7 +24,11 @@ OUT_DIR = os.path.join(ROOT, "sample-android/src/test/resources/talkback-oracle"
 PACKAGE = "com.github.takahirom.roborazzi.sample.test"
 ACTIVITY = PACKAGE[: -len(".test")] + ".a11ylegend.A11yLegendPatternActivity"
 CONSOLE_PORT = int(os.environ.get("EMULATOR_CONSOLE_PORT", "5554"))
-MAX_STOPS = 40
+MAX_STOPS = 60
+# How long to wait for TalkBack to move its focus after a swipe, and then for the hint it speaks
+# after the text. A swipe at either end of the screen moves the focus nowhere.
+FOCUS_TIMEOUT = 3.0
+HINT_TIMEOUT = 4.0
 
 FOCUS = re.compile(r"viewAccessibilityFocused: \((\d+)\) , ttsOutput=\{(.*)\}, isInitialFocus")
 HINT = re.compile(r"speakHintText: \((\d+)\) , hint=\{(.*)\}, hintType")
@@ -82,37 +86,57 @@ def focus_events():
 
 
 def swipe_and_read(console, direction):
+    """The focus stop TalkBack moves to, or None when it moves nowhere."""
     adb("logcat", "-c")
     console.swipe(direction)
-    time.sleep(1.5)
+    return wait_for_stop()
+
+
+def wait_for_stop():
+    """Waits for a focus event, then for the hint of the last one until HINT_TIMEOUT."""
+    deadline = time.time() + FOCUS_TIMEOUT
     events = focus_events()
-    return events[-1] if events else None
+    while not events and time.time() < deadline:
+        time.sleep(0.2)
+        events = focus_events()
+    if not events:
+        return None
+    deadline = time.time() + HINT_TIMEOUT
+    while not events[-1][1] and time.time() < deadline:
+        time.sleep(0.2)
+        events = focus_events()
+    return events[-1]
 
 
 def record(console, pattern_id):
     adb("shell", "am", "force-stop", PACKAGE)
     adb("logcat", "-c")
     adb("shell", "am", "start", "-n", f"{PACKAGE}/{ACTIVITY}", "--es", "pattern", pattern_id)
-    time.sleep(3)
-    events = focus_events()
-    first = events[-1] if events else None
+    time.sleep(2)
+    first = wait_for_stop()
     # Walk back to the first element of the window.
     for _ in range(MAX_STOPS):
         stop = swipe_and_read(console, "left")
         if stop is None:
             break
         first = stop
+    else:
+        raise RuntimeError(f"{pattern_id}: still moving back after {MAX_STOPS} swipes")
     if first is None:
         first = swipe_and_read(console, "right")
-    stops = [first] if first else []
+    if first is None:
+        raise RuntimeError(
+            f"{pattern_id}: no focus event in logcat. Is TalkBack on, with the log level VERBOSE?"
+        )
+    stops = [first]
     for _ in range(MAX_STOPS):
         stop = swipe_and_read(console, "right")
         # At the last element TalkBack refocuses it (the hint may differ on the repeat) or wraps
         # to the first one.
         if stop is None or stop[0] == stops[-1][0] or stop[0] == stops[0][0]:
-            break
+            return stops
         stops.append(stop)
-    return stops
+    raise RuntimeError(f"{pattern_id}: more than {MAX_STOPS} focus stops")
 
 
 def talkback_version():

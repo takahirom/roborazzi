@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -736,6 +737,45 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
         Text("Right top")
         Text("Right bottom")
       }
+    }
+  },
+  // endregion
+  // region G. What a focus stop reads inside a descendant with a content description
+  // TalkBack reads such a descendant by its description. These check whether it also reads the
+  // checked box and the text inside it.
+  A11yLegendPattern.Views("G1") { context ->
+    column(
+      context,
+      row(
+        context,
+        label(context, "Order"),
+        FrameLayout(context).apply {
+          contentDescription = "Card"
+          addView(
+            CheckBox(context).apply {
+              text = "Gift"
+              isChecked = true
+              isClickable = false
+              isFocusable = false
+            },
+          )
+        },
+      ).apply { setOnClickListener {} },
+      label(context, "After"),
+    )
+  },
+  A11yLegendPattern.Compose("G2") {
+    Column {
+      Row(modifier = Modifier.clickable {}) {
+        Text("Order")
+        Box(modifier = Modifier.semantics { contentDescription = "Card" }) {
+          Row {
+            Checkbox(checked = true, onCheckedChange = null)
+            Text("Gift")
+          }
+        }
+      }
+      Text("After")
     }
   },
   // endregion

@@ -37,6 +37,11 @@ Touches are sent through the emulator console, because TalkBack ignores the ones
 
 ## Limits
 
-- The script stops when TalkBack says the same text twice in a row, so two adjacent elements with
-  the same text end the recording early. Give the elements of a pattern different texts.
+- The script stops when TalkBack says the same text twice in a row, or the text of the first
+  element again, as TalkBack does at the last element. So an element with the same text as the one
+  before it or as the first one ends the recording early. Give the elements of a pattern different
+  texts.
+- The script fails instead of writing a recording when TalkBack's focus never moves, which
+  usually means TalkBack is off or its log level is not VERBOSE, or when a pattern has more than
+  60 focus stops.
 - Turn TalkBack off when done: `adb shell settings delete secure enabled_accessibility_services`.
