@@ -61,6 +61,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
@@ -760,6 +761,77 @@ class AccessibilityLegendTest {
     composeTestRule.waitForIdle()
 
     assertEquals("", accessibilityLegendText(RoboComponent.View(inner, RoborazziOptions())))
+  }
+
+  @Test
+  fun composeLegendTextReadsStatesAndActionsOnApi35() = assertComposeStatesAndActions()
+
+  // Below API 30, Compose keeps the state description in the node extras, and below API 34 the
+  // legend reads the tree without the accessibility tool flag.
+  @Test
+  @Config(sdk = [29])
+  fun composeLegendTextReadsStatesAndActionsOnApi29() = assertComposeStatesAndActions()
+
+  @Test
+  @Config(sdk = [26])
+  fun composeLegendTextReadsStatesAndActionsOnApi26() = assertComposeStatesAndActions()
+
+  private fun assertComposeStatesAndActions() {
+    composeTestRule.setContent {
+      Column {
+        Text(text = "Sync", modifier = Modifier.semantics { stateDescription = "Paused" })
+        Row(
+          modifier = Modifier.toggleable(value = true, role = Role.Checkbox, onValueChange = {}),
+        ) {
+          Text(text = "Wi-Fi")
+        }
+        Switch(checked = false, onCheckedChange = {}, modifier = Modifier.semantics { contentDescription = "Bluetooth" })
+        Text(
+          text = "Inbox",
+          modifier = Modifier.combinedClickable(
+            role = Role.Button,
+            onClickLabel = "Open",
+            onLongClickLabel = "Copy",
+            onLongClick = {},
+            onClick = {},
+          ),
+        )
+      }
+    }
+
+    val node = composeTestRule.onRoot().fetchSemanticsNode()
+
+    assertEquals(
+      """
+      1. "Sync" · Paused
+      2. "Wi-Fi" · Checkbox · checked
+      3. "Bluetooth" · Switch · Off
+      4. "Inbox" · Button · click: Open, long click: Copy
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions())),
+    )
+  }
+
+  @Test
+  @Config(sdk = [29])
+  fun viewLegendTextReadsAStateDescriptionFromAndroidXBeforeApi30() {
+    // ViewCompat keeps the state description in the node extras before API 30.
+    composeTestRule.activityRule.scenario.onActivity { activity ->
+      activity.setContentView(LinearLayout(activity).apply {
+        addView(TextView(activity).apply {
+          text = "Sync"
+          ViewCompat.setStateDescription(this, "Paused")
+        })
+      })
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    assertEquals(
+      "1. \"Sync\" · Paused",
+      accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
+    )
   }
 
   @Test
