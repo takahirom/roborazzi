@@ -131,6 +131,14 @@ class A11yLegendTalkBackOracleTest(private val patternId: String, private val fi
           hinted.any { it.first == gesture && (label.isEmpty() || it.second == label) },
         )
       }
+      // A double tap hint is for the click of the app, whatever its label, except for opening a
+      // link, which TalkBack does itself.
+      hinted.filter { it.first == "click" }.forEach { (_, label) ->
+        assertTrue(
+          "The legend doesn't show the ${label.ifEmpty { "click" }} TalkBack hints at, $stop",
+          if (label == "open link") legendStop.actions.any { it.startsWith("link: ") } else legendStop.clickable,
+        )
+      }
       if (hinted.any { it.first == "long click" }) {
         assertTrue(
           "The legend doesn't show the long click TalkBack hints at, $stop",
