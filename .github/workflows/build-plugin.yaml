@@ -6,6 +6,14 @@ on:
       - main
   pull_request:
 
+concurrency:
+  # Cancel superseded runs of the same PR. Pushes to main (and manual runs) get a
+  # unique group via run_id: with a shared group GitHub keeps only one pending
+  # run and cancels the older pending one, which would drop main runs (e.g. the
+  # StoreScreenshot baseline) when several merges land close together.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.daemon=false -Dkotlin.incremental=false"
 
@@ -14,7 +22,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3
