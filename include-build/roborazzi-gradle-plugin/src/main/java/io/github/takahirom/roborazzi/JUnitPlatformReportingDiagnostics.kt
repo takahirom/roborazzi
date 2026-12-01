@@ -1,5 +1,8 @@
 package io.github.takahirom.roborazzi
 
+import com.github.takahirom.roborazzi.RoborazziProblem
+import com.github.takahirom.roborazzi.RoborazziProblemSeverity
+import com.github.takahirom.roborazzi.RoborazziProblems
 import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.api.logging.Logger
@@ -34,72 +37,24 @@ private const val JUnitVintageEngineId = "junit-vintage"
 // The engine this module registers to wrap and run JUnit4 tests itself.
 private const val RoborazziVintageEngineId = "roborazzi-vintage"
 
-/**
- * The Roborazzi-wide diagnostic suppression mechanism, keyed off the [PROPERTY] Gradle
- * property. Only the JUnit Platform reporting diagnostics use it today, but parsing and
- * id-matching live here (not inline in one feature) so future Roborazzi diagnostics can
- * share the same property and behavior.
- *
- * The property lists diagnostic ids to suppress, comma-separated. Ids are namespaced by
- * feature, e.g. `junitPlatformReporting.doubleExecution`. What suppression does is up to each
- * diagnostic: every JUnit Platform reporting diagnostic is a build error that suppression
- * downgrades to a warning (rather than silencing outright), so the message still surfaces.
- * Callers resolve the id set once (a Gradle property is a Configuration Cache input) and
- * capture only that Set<String>, so no Project reference leaks into task actions.
- */
-internal object RoborazziDiagnosticSuppression {
-  const val PROPERTY = "roborazzi.suppress"
-
-  fun parse(roborazziProperties: Map<String, Any?>): Set<String> =
-    (roborazziProperties[PROPERTY] as? String)
-      ?.split(",")
-      ?.map { it.trim() }
-      ?.filter { it.isNotEmpty() }
-      ?.toSet()
-      ?: emptySet()
-
-  fun isSuppressed(suppressedIds: Set<String>, diagnosticId: String): Boolean =
-    diagnosticId in suppressedIds
-}
-
-// Stable, namespaced ids for the diagnostics, used both as the grep anchor in each message
-// and as the token a user lists in roborazzi.suppress. Keep these strings stable.
-private const val OldGradleDiagnosticId = "junitPlatformReporting.oldGradle"
-private const val NotJUnitPlatformDiagnosticId = "junitPlatformReporting.notJUnitPlatform"
-private const val DoubleExecutionDiagnosticId = "junitPlatformReporting.doubleExecution"
-private const val EngineNotSelectedDiagnosticId = "junitPlatformReporting.engineNotSelected"
-
-// The tail appended to every diagnostic message: its id and how to suppress it. Every
-// diagnostic is a build error, and suppression downgrades it to a warning (rather than
-// silencing it), so the footer always explains that effect. Returned as a standalone block
-// that callers concatenate onto the already-trimMargin'd message so its indentation is not
-// mangled by an outer trimMargin.
-private fun suppressionFooter(diagnosticId: String): String =
-  """
-    |  Diagnostic id: $diagnosticId
-    |  To downgrade this error to a warning, add to gradle.properties (comma-separate multiple ids):
-    |    ${RoborazziDiagnosticSuppression.PROPERTY}=$diagnosticId
-  """.trimMargin()
-
-// Joins a trimMargin'd message body with a suppression footer as separate blocks.
-private fun withFooter(messageBody: String, footer: String): String =
-  messageBody + "\n" + footer
-
-// Emits one diagnostic. Every diagnostic is a build error by default; listing its id in the
-// suppress property downgrades it to a warning (the message still surfaces, the build no
-// longer fails). [messageBody] is an already-trimMargin'd block; this appends the shared
-// suppression footer before reporting.
+// Reports one problem from the Gradle plugin with the severity set by
+// roborazzi.problemSeverity.<id>: an error fails the build, a warning is logged, and disabled
+// reports nothing. [severities] is the result of RoborazziProblems.parseSeverities, resolved at
+// configuration time (a Gradle property is a Configuration Cache input) so no Project reference
+// is captured. [messageBody] is an already-trimMargin'd block.
 private fun report(
   logger: Logger,
-  suppressedDiagnostics: Set<String>,
-  diagnosticId: String,
+  severities: Map<String, RoborazziProblemSeverity>,
+  problem: RoborazziProblem,
   messageBody: String,
 ) {
-  val message = withFooter(messageBody, suppressionFooter(diagnosticId))
-  if (RoborazziDiagnosticSuppression.isSuppressed(suppressedDiagnostics, diagnosticId)) {
-    logger.warn(message)
-  } else {
-    throw GradleException(message)
+  val severity = RoborazziProblems.severityOf(problem, severities)
+  when (severity) {
+    RoborazziProblemSeverity.Error ->
+      throw GradleException(RoborazziProblems.formatMessage(problem, messageBody, severity))
+    RoborazziProblemSeverity.Warning ->
+      logger.warn(RoborazziProblems.formatMessage(problem, messageBody, severity))
+    RoborazziProblemSeverity.Disabled -> Unit
   }
 }
 
@@ -123,9 +78,9 @@ private val GradleTestReportAttachmentsMinVersion = GradleVersion.version("9.4")
  * from inside someone else's `afterEvaluate` (a convention plugin, or the user's own build
  * script). Inspecting [Test.getOptions] from our own `afterEvaluate` could therefore observe a
  * task that has not yet been switched to the JUnit Platform and report a false
- * [NotJUnitPlatformDiagnosticId]. `projectsEvaluated` runs after every project's `afterEvaluate`
- * callbacks in both single- and multi-project builds, so it is the latest hook that is still
- * independent of which tasks were requested — unlike `taskGraph.whenReady`, it fires the same way
+ * [RoborazziProblems.JUnitPlatformReportingNotJUnitPlatform]. `projectsEvaluated` runs after every
+ * project's `afterEvaluate` callbacks in both single- and multi-project builds, so it is the
+ * latest hook that is still independent of which tasks were requested — unlike `taskGraph.whenReady`, it fires the same way
  * for `help`, `tasks`, and `test`.
  *
  * Configuration Cache: this all happens during configuration, so a CC hit replays nothing and
@@ -140,7 +95,7 @@ private val GradleTestReportAttachmentsMinVersion = GradleVersion.version("9.4")
 internal fun registerJUnitPlatformReportingConfigurationDiagnostics(
   project: Project,
   testTaskCollections: List<TaskCollection<out AbstractTestTask>>,
-  suppressedDiagnostics: Set<String>,
+  severities: Map<String, RoborazziProblemSeverity>,
   detectedFromDeclaredDependency: Property<Boolean>,
 ) {
   project.gradle.projectsEvaluated {
@@ -160,7 +115,7 @@ internal fun registerJUnitPlatformReportingConfigurationDiagnostics(
       .flatMap { test -> collectJUnitPlatformReportingDiagnostics(test) }
       .distinct()
       .forEach { diagnostic ->
-        report(project.logger, suppressedDiagnostics, diagnostic.id, diagnostic.messageBody)
+        report(project.logger, severities, diagnostic.problem, diagnostic.messageBody)
       }
   }
 }
@@ -202,12 +157,12 @@ private fun hasDeclaredJUnitPlatformReportingDependency(project: Project): Boole
  * not run and nothing is reported (acceptable — a cached run changed nothing to warn about).
  *
  * [detectedFromDeclaredDependency] is the layer 1 result. When it is true the same mistake was
- * already reported (or deliberately downgraded) during configuration, so this layer stays silent
+ * already reported (at the severity the user set) during configuration, so this layer stays silent
  * instead of printing everything a second time.
  */
 internal fun diagnoseJUnitPlatformReporting(
   test: Test,
-  suppressedDiagnostics: Set<String>,
+  severities: Map<String, RoborazziProblemSeverity>,
   detectedFromDeclaredDependency: Boolean,
 ) {
   if (detectedFromDeclaredDependency) return
@@ -219,7 +174,7 @@ internal fun diagnoseJUnitPlatformReporting(
   if (!hasReportingModule) return
 
   collectJUnitPlatformReportingDiagnostics(test).forEach { diagnostic ->
-    report(test.logger, suppressedDiagnostics, diagnostic.id, diagnostic.messageBody)
+    report(test.logger, severities, diagnostic.problem, diagnostic.messageBody)
   }
 }
 
@@ -227,7 +182,10 @@ internal fun diagnoseJUnitPlatformReporting(
 // reported on the spot) so a caller inspecting several Test tasks can drop the duplicates every
 // variant produces before anything reaches the log or throws. A data class so that equality is
 // message equality, which is exactly what "the same problem" means here.
-private data class JUnitPlatformReportingDiagnostic(val id: String, val messageBody: String)
+private data class JUnitPlatformReportingDiagnostic(
+  val problem: RoborazziProblem,
+  val messageBody: String,
+)
 
 /**
  * The single implementation of the four JUnit Platform reporting checks, shared by both layers.
@@ -235,25 +193,23 @@ private data class JUnitPlatformReportingDiagnostic(val id: String, val messageB
  * decides whether its setup can actually produce attachments, and describes what it found.
  *
  * Each problem is returned as a single self-contained block (problem, impact, copy-pasteable fix,
- * docs link) prefixed with [JUnitPlatformReportingLogPrefix] so it is easy to grep. Severity and
- * suppression are not decided here: [report] applies them identically for both layers, so all four
- * problems ([OldGradleDiagnosticId], [NotJUnitPlatformDiagnosticId], [EngineNotSelectedDiagnosticId],
- * and [DoubleExecutionDiagnosticId]) are build errors that
- * [RoborazziDiagnosticSuppression.PROPERTY] can downgrade to warnings.
+ * docs link) prefixed with [JUnitPlatformReportingLogPrefix] so it is easy to grep. Severity is
+ * not decided here: [report] applies `roborazzi.problemSeverity.<id>` identically for both layers.
+ * All four problems are errors by default.
  */
 private fun collectJUnitPlatformReportingDiagnostics(
   test: Test,
 ): List<JUnitPlatformReportingDiagnostic> {
   val diagnostics = mutableListOf<JUnitPlatformReportingDiagnostic>()
-  fun found(diagnosticId: String, messageBody: String) {
-    diagnostics.add(JUnitPlatformReportingDiagnostic(diagnosticId, messageBody))
+  fun found(problem: RoborazziProblem, messageBody: String) {
+    diagnostics.add(JUnitPlatformReportingDiagnostic(problem, messageBody))
   }
 
   // 1. Gradle too old to render attachments. Independent of the JUnit Platform setup:
   // even a correctly configured project produces no attachments here.
   if (GradleVersion.current() < GradleTestReportAttachmentsMinVersion) {
     found(
-      OldGradleDiagnosticId,
+      RoborazziProblems.JUnitPlatformReportingOldGradle,
       """
       |$JUnitPlatformReportingLogPrefix screenshot attachments require Gradle ${GradleTestReportAttachmentsMinVersion.version}+, but this build is running Gradle ${GradleVersion.current().version}.
       |  Impact: the tests would still run, but no screenshots would be attached to the Gradle test report (JUnit Platform's fileEntryPublished() is a silent no-op below ${GradleTestReportAttachmentsMinVersion.version}).
@@ -269,7 +225,7 @@ private fun collectJUnitPlatformReportingDiagnostics(
   val options = test.options
   if (options !is JUnitPlatformOptions) {
     found(
-      NotJUnitPlatformDiagnosticId,
+      RoborazziProblems.JUnitPlatformReportingNotJUnitPlatform,
       """
       |$JUnitPlatformReportingLogPrefix $JUnitPlatformReportingArtifactName is on the test classpath, but this Test task does not run on the JUnit Platform, so screenshot attachments are completely disabled.
       |  Impact: the roborazzi-vintage engine never runs; no screenshots are attached and the report is unchanged.
@@ -305,10 +261,9 @@ private fun collectJUnitPlatformReportingDiagnostics(
 
   if (vintageRuns && roborazziRuns) {
     // Both the stock engine and roborazzi-vintage run the same tests: double execution, a
-    // 100% misconfiguration. A build error by default; listing the id in the suppress
-    // property downgrades it to a warning.
+    // 100% misconfiguration, so it is an error by default.
     found(
-      DoubleExecutionDiagnosticId,
+      RoborazziProblems.JUnitPlatformReportingDoubleExecution,
       """
       |$JUnitPlatformReportingLogPrefix the stock '$JUnitVintageEngineId' engine still runs alongside $RoborazziVintageEngineId, so every test runs twice.
       |  Impact: silent duplicate execution; the extra run writes a second, suffixed golden image (e.g. MyTest_2.png).
@@ -332,7 +287,7 @@ private fun collectJUnitPlatformReportingDiagnostics(
     // the attachment feature is entirely inert. (The all-normal case — only roborazzi-vintage
     // runs — falls through both branches and reports nothing.)
     found(
-      EngineNotSelectedDiagnosticId,
+      RoborazziProblems.JUnitPlatformReportingEngineNotSelected,
       """
       |$JUnitPlatformReportingLogPrefix the roborazzi-vintage engine is not in the selected engine set, so screenshot attachments are completely disabled.
       |  Impact: the roborazzi-vintage engine never runs; no screenshots are attached and the report is unchanged.

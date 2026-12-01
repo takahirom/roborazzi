@@ -377,7 +377,7 @@ abstract class RoborazziPlugin : Plugin<Project> {
         project.providers.gradlePropertiesPrefixedBy("roborazzi").get()
       // The test JVM reads this too, but only when a problem occurs. Check it here so that a typo
       // fails the build instead of waiting for a problem that may never happen.
-      RoborazziProblems.parseSeverities(roborazziProperties)
+      val problemSeverities = RoborazziProblems.parseSeverities(roborazziProperties)
 
       val doesRoborazziRunProvider = isRecordRun.flatMap { isRecordRunValue ->
         isVerifyRun.flatMap { isVerifyRunValue ->
@@ -680,14 +680,9 @@ abstract class RoborazziPlugin : Plugin<Project> {
           // time; the task parameter is used (not the captured `test`) so no Task
           // reference is captured, keeping the action Configuration Cache safe.
           if (test is Test) {
-            // The set of diagnostic ids to suppress, read from the roborazzi.suppress
-            // Gradle property at configuration time (a Gradle property is a Configuration
-            // Cache input) and captured as a plain Set<String> so the doFirst action holds
-            // no Project reference. Every JUnit Platform reporting diagnostic is a build
-            // error; listing its id here downgrades that error to a warning rather than
-            // silencing it, so the message still surfaces.
-            val suppressedDiagnostics =
-              RoborazziDiagnosticSuppression.parse(roborazziProperties)
+            // problemSeverities was read from the roborazzi.problemSeverity.<id> Gradle
+            // properties at configuration time and is a plain Map, so the doFirst action holds
+            // no Project reference.
             // Captured as a Provider, not a value: configuration is still in progress here, and
             // the configuration-phase layer only decides at projectsEvaluated.
             val detectedAtConfigurationTime: Provider<Boolean> =
@@ -695,7 +690,7 @@ abstract class RoborazziPlugin : Plugin<Project> {
             test.doFirst("Roborazzi JUnit Platform reporting diagnostics") { task ->
               diagnoseJUnitPlatformReporting(
                 test = task as Test,
-                suppressedDiagnostics = suppressedDiagnostics,
+                severities = problemSeverities,
                 detectedFromDeclaredDependency = detectedAtConfigurationTime.get(),
               )
             }
@@ -709,13 +704,11 @@ abstract class RoborazziPlugin : Plugin<Project> {
       verifyAndRecordTaskProvider.configure { it.dependsOn(testTaskProvider) }
     }
 
-    // The set of diagnostic ids to suppress, read from the roborazzi.suppress Gradle property
-    // at configuration time (a Gradle property is a Configuration Cache input) and captured as
-    // a plain Set<String> via RoborazziDiagnosticSuppression.
-    val suppressedDiagnostics =
-      RoborazziDiagnosticSuppression.parse(
-        project.providers.gradlePropertiesPrefixedBy("roborazzi").get()
-      )
+    // Read at configuration time (a Gradle property is a Configuration Cache input) and passed
+    // on as a plain Map, so no Project reference is captured.
+    val problemSeverities = RoborazziProblems.parseSeverities(
+      project.providers.gradlePropertiesPrefixedBy("roborazzi").get()
+    )
 
     // Layer 1 of the JUnit Platform reporting diagnostics: report setup mistakes during
     // configuration so they surface before any task runs. The execution-time doFirst added in
@@ -723,7 +716,7 @@ abstract class RoborazziPlugin : Plugin<Project> {
     registerJUnitPlatformReportingConfigurationDiagnostics(
       project = project,
       testTaskCollections = junitPlatformReportingTestTasks,
-      suppressedDiagnostics = suppressedDiagnostics,
+      severities = problemSeverities,
       detectedFromDeclaredDependency = junitPlatformReportingDetectedAtConfigurationTime,
     )
 

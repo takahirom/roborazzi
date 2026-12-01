@@ -138,7 +138,7 @@ class JUnitPlatformReportingTest {
    * that Gradle cannot render attachments (the platform's fileEntryPublished() is a no-op),
    * so the reporting module cannot do its job. Adding the dependency is an explicit request
    * for attachments, so the plugin fails the build with an error that names the 9.4
-   * requirement rather than silently producing no attachments. Suppressing the id downgrades
+   * requirement rather than silently producing no attachments. Setting its severity to warning downgrades
    * the error to a warning: the build then completes and records normally, for teams that
    * have not yet upgraded the wrapper.
    *
@@ -151,12 +151,12 @@ class JUnitPlatformReportingTest {
    * distribution so it is downloaded at most once.
    */
   @Test
-  fun failsBuildOnOldGradleAndSuppressDowngradesToWarning() {
+  fun failsBuildOnOldGradleAndWarningSeverityLetsItRun() {
     RoborazziGradleRootProject(testProjectDir).appModule.apply {
       gradleVersion = "9.0.0"
       buildGradle.enableJUnitPlatformReporting = true
 
-      // Without suppression the build fails with the old-Gradle error before tests run.
+      // By default the build fails with the old-Gradle error before tests run.
       val failure = recordAndFail(NO_BUILD_CACHE)
       assert(failure.output.contains(JUNIT_PLATFORM_REPORTING_LOG_PREFIX)) {
         "Expected a JUnit Platform reporting error on old Gradle, but found none.\n${failure.output}"
@@ -164,22 +164,22 @@ class JUnitPlatformReportingTest {
       assert(failure.output.contains("require Gradle 9.4+")) {
         "Expected the old-Gradle error to name the 9.4 requirement.\n${failure.output}"
       }
-      assert(failure.output.contains("Diagnostic id: junitPlatformReporting.oldGradle")) {
+      assert(failure.output.contains("Problem: junitPlatformReporting.oldGradle (error)")) {
         "Expected the error to print its stable, namespaced diagnostic id.\n${failure.output}"
       }
-      assert(failure.output.contains("roborazzi.suppress=junitPlatformReporting.oldGradle")) {
-        "Expected the error to explain how to downgrade it via the roborazzi.suppress property.\n${failure.output}"
+      assert(failure.output.contains("roborazzi.problemSeverity.junitPlatformReporting.oldGradle=warning")) {
+        "Expected the error to explain how to downgrade it with roborazzi.problemSeverity.\n${failure.output}"
       }
 
-      // Suppressing the id downgrades the error to a warning: the build completes and records
+      // Setting its severity to warning downgrades the error to a warning: the build completes and records
       // the golden even though attachments cannot render on this Gradle.
-      val suppressed =
-        recordWithParams("-Proborazzi.suppress=junitPlatformReporting.oldGradle", NO_BUILD_CACHE)
-      assert(suppressed.output.contains(JUNIT_PLATFORM_REPORTING_LOG_PREFIX)) {
-        "Expected the downgraded old-Gradle warning to still surface, but found none.\n${suppressed.output}"
+      val downgraded =
+        recordWithParams("-Proborazzi.problemSeverity.junitPlatformReporting.oldGradle=warning", NO_BUILD_CACHE)
+      assert(downgraded.output.contains(JUNIT_PLATFORM_REPORTING_LOG_PREFIX)) {
+        "Expected the downgraded old-Gradle warning to still surface, but found none.\n${downgraded.output}"
       }
-      assert(suppressed.output.contains("require Gradle 9.4+")) {
-        "Expected the downgraded warning to name the 9.4 requirement.\n${suppressed.output}"
+      assert(downgraded.output.contains("require Gradle 9.4+")) {
+        "Expected the downgraded warning to name the 9.4 requirement.\n${downgraded.output}"
       }
       checkRecordedFileExists(
         "app/build/outputs/roborazzi/com.github.takahirom.integration_test_project.RoborazziTest.testCapture.png"
@@ -193,7 +193,7 @@ class JUnitPlatformReportingTest {
    * requesting `help` — a task that has nothing to do with testing and never realizes a test
    * action — and still getting the doubleExecution error.
    *
-   * Suppressing the id must downgrade the configuration-phase error to a warning exactly as it
+   * Setting its severity to warning must downgrade the configuration-phase error to a warning exactly as it
    * does at execution time, since both layers report through the same code path: `help` then
    * succeeds with the message still printed.
    */
@@ -210,7 +210,7 @@ class JUnitPlatformReportingTest {
       assert(failure.output.contains("every test runs twice")) {
         "Expected the configuration-phase error to explain the double execution.\n${failure.output}"
       }
-      assert(failure.output.contains("Diagnostic id: junitPlatformReporting.doubleExecution")) {
+      assert(failure.output.contains("Problem: junitPlatformReporting.doubleExecution (error)")) {
         "Expected the configuration-phase error to print its stable, namespaced diagnostic id.\n${failure.output}"
       }
       // The test task never executed, so the failure cannot have come from its doFirst.
@@ -218,25 +218,33 @@ class JUnitPlatformReportingTest {
         "Expected `help` not to execute the test task at all.\n${failure.output}"
       }
 
-      // Suppression works the same in the configuration phase: `help` succeeds, message stays.
+      // The severity works the same in the configuration phase: `help` succeeds, message stays.
       // Run with the Configuration Cache on so the same invocation also proves that the new
       // configuration-phase work reports normally while a CC entry is being stored, and does not
       // introduce a CC incompatibility.
-      val suppressed = helpWithParams(
-        "-Proborazzi.suppress=junitPlatformReporting.doubleExecution",
+      val downgraded = helpWithParams(
+        "-Proborazzi.problemSeverity.junitPlatformReporting.doubleExecution=warning",
         "--configuration-cache"
       )
-      assert(suppressed.output.contains(JUNIT_PLATFORM_REPORTING_LOG_PREFIX)) {
-        "Expected the downgraded configuration-phase warning to still surface.\n${suppressed.output}"
+      assert(downgraded.output.contains(JUNIT_PLATFORM_REPORTING_LOG_PREFIX)) {
+        "Expected the downgraded configuration-phase warning to still surface.\n${downgraded.output}"
       }
-      assert(suppressed.output.contains("every test runs twice")) {
-        "Expected the downgraded configuration-phase warning to explain the double execution.\n${suppressed.output}"
+      assert(downgraded.output.contains("every test runs twice")) {
+        "Expected the downgraded configuration-phase warning to explain the double execution.\n${downgraded.output}"
       }
-      assert(suppressed.output.contains("Configuration cache entry stored")) {
-        "Expected the Configuration Cache entry to be stored.\n${suppressed.output}"
+      assert(downgraded.output.contains("Configuration cache entry stored")) {
+        "Expected the Configuration Cache entry to be stored.\n${downgraded.output}"
       }
-      assert(!suppressed.output.contains("problems were found storing the configuration cache")) {
-        "Expected no Configuration Cache problems from the configuration-phase diagnostics.\n${suppressed.output}"
+      assert(!downgraded.output.contains("problems were found storing the configuration cache")) {
+        "Expected no Configuration Cache problems from the configuration-phase diagnostics.\n${downgraded.output}"
+      }
+
+      // disabled reports nothing at all.
+      val disabled = helpWithParams(
+        "-Proborazzi.problemSeverity.junitPlatformReporting.doubleExecution=disabled",
+      )
+      assert(!disabled.output.contains(JUNIT_PLATFORM_REPORTING_LOG_PREFIX)) {
+        "Expected a disabled problem not to be reported.\n${disabled.output}"
       }
     }
   }
@@ -299,7 +307,7 @@ class JUnitPlatformReportingTest {
       assert(failure.output.contains("every test runs twice")) {
         "Expected the execution-time backstop to report the double execution.\n${failure.output}"
       }
-      assert(failure.output.contains("Diagnostic id: junitPlatformReporting.doubleExecution")) {
+      assert(failure.output.contains("Problem: junitPlatformReporting.doubleExecution (error)")) {
         "Expected the backstop error to print its stable, namespaced diagnostic id.\n${failure.output}"
       }
     }
@@ -329,11 +337,11 @@ class JUnitPlatformReportingTest {
       assert(result.output.contains("excludeEngines(\"junit-vintage\")")) {
         "Expected the error to include the copy-pasteable excludeEngines fix.\n${result.output}"
       }
-      assert(result.output.contains("Diagnostic id: junitPlatformReporting.doubleExecution")) {
+      assert(result.output.contains("Problem: junitPlatformReporting.doubleExecution (error)")) {
         "Expected the error to print its stable, namespaced diagnostic id.\n${result.output}"
       }
-      assert(result.output.contains("roborazzi.suppress=junitPlatformReporting.doubleExecution")) {
-        "Expected the error to explain how to suppress it via the roborazzi.suppress property.\n${result.output}"
+      assert(result.output.contains("roborazzi.problemSeverity.junitPlatformReporting.doubleExecution=warning")) {
+        "Expected the error to explain how to change its severity with roborazzi.problemSeverity.\n${result.output}"
       }
     }
   }
@@ -364,18 +372,18 @@ class JUnitPlatformReportingTest {
   }
 
   /**
-   * (c3) Suppressing the doubleExecution id downgrades the build error to a warning:
-   * roborazzi.suppress=junitPlatformReporting.doubleExecution. The build then succeeds and
-   * the tests run twice (the warned-about behavior), proving suppression relaxed the error
+   * (c3) Setting the doubleExecution severity to warning downgrades the build error to a warning:
+   * roborazzi.problemSeverity.junitPlatformReporting.doubleExecution=warning. The build then succeeds and
+   * the tests run twice (the warned-about behavior), proving the severity relaxed the error
    * rather than fixing the configuration.
    */
   @Test
-  fun suppressingDoubleExecutionDowngradesErrorToWarning() {
+  fun doubleExecutionWithWarningSeverityRunsTwice() {
     RoborazziGradleRootProject(testProjectDir).appModule.apply {
       buildGradle.enableJUnitPlatformReporting = true
       buildGradle.excludeVintageEngine = false
       val result =
-        recordWithParams("-Proborazzi.suppress=junitPlatformReporting.doubleExecution", NO_BUILD_CACHE)
+        recordWithParams("-Proborazzi.problemSeverity.junitPlatformReporting.doubleExecution=warning", NO_BUILD_CACHE)
 
       // Build succeeds (no exception thrown) but the warning is still surfaced.
       assert(result.output.contains(JUNIT_PLATFORM_REPORTING_LOG_PREFIX)) {
@@ -407,17 +415,17 @@ class JUnitPlatformReportingTest {
    * (d) The reporting dependency is on the test classpath but the Test task was never
    * switched to the JUnit Platform (no useJUnitPlatform). roborazzi-vintage therefore never
    * runs and the whole feature is off, so the plugin fails the build with an error naming the
-   * problem. Suppressing the id downgrades the error to a warning: the build then completes
+   * problem. Setting its severity to warning downgrades the error to a warning: the build then completes
    * and the tests run normally on plain JUnit4 — exactly once (no double execution), so a
    * single golden is recorded and no _2 variant is written.
    */
   @Test
-  fun failsBuildWithoutJUnitPlatformAndSuppressRunsOnce() {
+  fun failsBuildWithoutJUnitPlatformAndWarningSeverityRunsOnce() {
     RoborazziGradleRootProject(testProjectDir).appModule.apply {
       buildGradle.enableJUnitPlatformReporting = true
       buildGradle.applyJUnitPlatform = false
 
-      // Without suppression the build fails because the task is not on the JUnit Platform.
+      // By default the build fails because the task is not on the JUnit Platform.
       val failure = recordAndFail(NO_BUILD_CACHE)
       assert(failure.output.contains(JUNIT_PLATFORM_REPORTING_LOG_PREFIX)) {
         "Expected a JUnit Platform reporting error when useJUnitPlatform is missing, but found none.\n${failure.output}"
@@ -425,20 +433,20 @@ class JUnitPlatformReportingTest {
       assert(failure.output.contains("does not run on the JUnit Platform")) {
         "Expected the error to explain that the task is not on the JUnit Platform.\n${failure.output}"
       }
-      assert(failure.output.contains("Diagnostic id: junitPlatformReporting.notJUnitPlatform")) {
+      assert(failure.output.contains("Problem: junitPlatformReporting.notJUnitPlatform (error)")) {
         "Expected the error to print its stable, namespaced diagnostic id.\n${failure.output}"
       }
 
-      // Suppressing the id downgrades the error to a warning (the message still surfaces),
+      // Setting its severity to warning downgrades the error to a warning (the message still surfaces),
       // and the build completes: plain JUnit4 runs the single test once, no second engine,
       // no _2 golden.
-      val suppressed =
-        recordWithParams("-Proborazzi.suppress=junitPlatformReporting.notJUnitPlatform", NO_BUILD_CACHE)
-      assert(suppressed.output.contains(JUNIT_PLATFORM_REPORTING_LOG_PREFIX)) {
-        "Expected the downgraded notJUnitPlatform warning to still surface, but found none.\n${suppressed.output}"
+      val downgraded =
+        recordWithParams("-Proborazzi.problemSeverity.junitPlatformReporting.notJUnitPlatform=warning", NO_BUILD_CACHE)
+      assert(downgraded.output.contains(JUNIT_PLATFORM_REPORTING_LOG_PREFIX)) {
+        "Expected the downgraded notJUnitPlatform warning to still surface, but found none.\n${downgraded.output}"
       }
-      assert(suppressed.output.contains("does not run on the JUnit Platform")) {
-        "Expected the downgraded warning to explain that the task is not on the JUnit Platform.\n${suppressed.output}"
+      assert(downgraded.output.contains("does not run on the JUnit Platform")) {
+        "Expected the downgraded warning to explain that the task is not on the JUnit Platform.\n${downgraded.output}"
       }
       val xml = junitXml()
       assert(xml.contains("tests=\"1\"")) {
@@ -460,20 +468,20 @@ class JUnitPlatformReportingTest {
    * now a build error (engineNotSelected), not a warning — but it must NOT be misreported as
    * the doubleExecution error the old implementation false-positived here.
    *
-   * Suppressing the engineNotSelected id downgrades the error to a warning: the build then
+   * Setting the engineNotSelected severity to warning downgrades the error to a warning: the build then
    * completes. Because roborazzi-vintage never runs, only the stock engine records the single
    * golden and no _2 duplicate is written.
    */
   @Test
-  fun failsBuildOnExcludeRoborazziVintageAndSuppressDowngradesToWarning() {
+  fun failsBuildOnExcludeRoborazziVintageAndWarningSeverityLetsItRun() {
     RoborazziGradleRootProject(testProjectDir).appModule.apply {
       buildGradle.enableJUnitPlatformReporting = true
       buildGradle.excludeRoborazziVintageEngine = true
 
-      // Without suppression the build fails with the engineNotSelected error.
+      // By default the build fails with the engineNotSelected error.
       val failure = recordAndFail(NO_BUILD_CACHE)
       // It must be the engineNotSelected error, not the doubleExecution false positive.
-      assert(!failure.output.contains("Diagnostic id: junitPlatformReporting.doubleExecution")) {
+      assert(!failure.output.contains("Problem: junitPlatformReporting.doubleExecution (error)")) {
         "Expected no doubleExecution diagnostic for excludeEngines(\"roborazzi-vintage\"), but found one.\n${failure.output}"
       }
       assert(failure.output.contains(JUNIT_PLATFORM_REPORTING_LOG_PREFIX)) {
@@ -482,19 +490,19 @@ class JUnitPlatformReportingTest {
       assert(failure.output.contains("the roborazzi-vintage engine is not in the selected engine set")) {
         "Expected the engineNotSelected error body text.\n${failure.output}"
       }
-      assert(failure.output.contains("Diagnostic id: junitPlatformReporting.engineNotSelected")) {
+      assert(failure.output.contains("Problem: junitPlatformReporting.engineNotSelected (error)")) {
         "Expected the engineNotSelected error to print its stable, namespaced diagnostic id.\n${failure.output}"
       }
 
-      // Suppressing the id downgrades the error to a warning (still surfaced), and the build
+      // Setting its severity to warning downgrades the error to a warning (still surfaced), and the build
       // completes: only the stock engine ran, so a single golden was recorded and no _2.
-      val suppressed =
-        recordWithParams("-Proborazzi.suppress=junitPlatformReporting.engineNotSelected", NO_BUILD_CACHE)
-      assert(suppressed.output.contains(JUNIT_PLATFORM_REPORTING_LOG_PREFIX)) {
-        "Expected the downgraded engineNotSelected warning to still surface, but found none.\n${suppressed.output}"
+      val downgraded =
+        recordWithParams("-Proborazzi.problemSeverity.junitPlatformReporting.engineNotSelected=warning", NO_BUILD_CACHE)
+      assert(downgraded.output.contains(JUNIT_PLATFORM_REPORTING_LOG_PREFIX)) {
+        "Expected the downgraded engineNotSelected warning to still surface, but found none.\n${downgraded.output}"
       }
-      assert(suppressed.output.contains("the roborazzi-vintage engine is not in the selected engine set")) {
-        "Expected the downgraded warning body text.\n${suppressed.output}"
+      assert(downgraded.output.contains("the roborazzi-vintage engine is not in the selected engine set")) {
+        "Expected the downgraded warning body text.\n${downgraded.output}"
       }
       checkRecordedFileExists(
         "app/build/outputs/roborazzi/com.github.takahirom.integration_test_project.RoborazziTest.testCapture.png"
