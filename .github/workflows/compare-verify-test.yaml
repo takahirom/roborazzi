@@ -19,7 +19,6 @@ env:
 
 permissions:
   contents: read
-  actions: read
 
 jobs:
   test:
@@ -36,13 +35,12 @@ jobs:
       - name: Gradle cache
         uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
 
-      - uses: dawidd6/action-download-artifact@268677152d06ba59fcec7a7f0b5d961b6ccd7e1e # v2
-        with:
-          name: screenshot
-          # The artifact already contains sample-android/build/outputs/roborazzi/...
-          # (uploaded with a ** glob), so extract it at the repo root.
-          workflow: StoreScreenshot.yml
-          branch: main
+      # Record the baseline on this runner instead of downloading the one stored
+      # from main: that one may come from another OS, whose rendering differences
+      # alone would produce compare images and fail verify without the string
+      # change below being detected.
+      - name: record baseline
+        run: ./gradlew sample-android:recordRoborazziDebug --stacktrace
 
       - name: compare test
         run: |
