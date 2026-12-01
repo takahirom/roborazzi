@@ -2038,6 +2038,16 @@ This option enables you to define the naming strategy for the recorded image. Th
 roborazzi.record.namingStrategy=testClassAndMethod
 ```
 
+### roborazzi.record.skipIdenticalGolden
+
+Experimental. When `true`, recording first reads the existing golden image and leaves it untouched if the new capture has exactly the same pixels, skipping the image encode. This mainly speeds up formats with slow encoders such as lossless WebP. It only helps when the goldens are already on disk when recording (for example, committed to the repository); without a golden, the image is written as usual. The default value is `false`.
+
+Because an identical golden is not rewritten, changes that do not affect pixels are not applied either, such as the embedded context data or a different encoder setting for the same file path. Delete the golden to force it to be rewritten.
+
+```properties
+roborazzi.record.skipIdenticalGolden=true
+```
+
 ## roborazzi.cleanupOldScreenshots
 
 This option allows you to clean up old screenshots. By default, this option is set to false.

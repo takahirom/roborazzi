@@ -27,7 +27,10 @@ class ProcessOutputImageAndReportTest {
    * A canvas that writes a real (empty) file when saved so that the golden file
    * exists on disk after a recording task saves the actual image to it.
    */
-  private class FakeRoboCanvas : RoboCanvas {
+  private class FakeRoboCanvas(
+    private val pixelDifferences: Int = 100,
+    private val onSave: () -> Unit = {},
+  ) : RoboCanvas {
     override val croppedWidth: Int = 100
     override val croppedHeight: Int = 100
     override val width: Int = 100
@@ -39,6 +42,7 @@ class ProcessOutputImageAndReportTest {
       contextData: Map<String, Any>,
       imageIoFormat: ImageIoFormat,
     ) {
+      onSave()
       File(path).apply { parentFile?.mkdirs() }.writeText("fake image")
     }
 
@@ -49,7 +53,7 @@ class ProcessOutputImageAndReportTest {
     ): ImageComparator.ComparisonResult {
       // Report a difference so the result is treated as changed rather than unchanged.
       return ImageComparator.ComparisonResult(
-        pixelDifferences = 100,
+        pixelDifferences = pixelDifferences,
         pixelCount = 100,
         width = 100,
         height = 100,
@@ -194,5 +198,83 @@ class ProcessOutputImageAndReportTest {
       com.github.takahirom.roborazzi.provideRoborazziContext()
         .clearRuleOverrideOutputDirectory()
     }
+  }
+
+  private fun recordWithSkip(
+    goldenFile: File,
+    newCanvas: RoboCanvas,
+    goldenCanvas: () -> RoboCanvas,
+  ): CaptureResult? {
+    var reported: CaptureResult? = null
+    val previous = System.getProperty("roborazzi.record.skipIdenticalGolden")
+    System.setProperty("roborazzi.record.skipIdenticalGolden", "true")
+    try {
+      processOutputImageAndReport(
+        newRoboCanvas = newCanvas,
+        goldenFile = goldenFile,
+        roborazziOptions = RoborazziOptions(
+          taskType = RoborazziTaskType.Record,
+          reportOptions = RoborazziOptions.ReportOptions(
+            captureResultReporter = object : RoborazziOptions.CaptureResultReporter {
+              override fun report(captureResult: CaptureResult, roborazziTaskType: RoborazziTaskType) {
+                reported = captureResult
+              }
+            }
+          )
+        ),
+        emptyCanvasFactory = { _, _, _, _ -> error("emptyCanvasFactory should not be reached") },
+        canvasFactoryFromFile = { _, _ -> goldenCanvas() },
+        comparisonCanvasFactory = { _, _, _, _ -> error("comparisonCanvasFactory should not be reached") },
+      )
+    } finally {
+      if (previous == null) System.clearProperty("roborazzi.record.skipIdenticalGolden")
+      else System.setProperty("roborazzi.record.skipIdenticalGolden", previous)
+    }
+    return reported
+  }
+
+  @Test
+  fun recordSkipsWritingWhenPixelsAreIdenticalToTheGolden() {
+    val goldenFile = File(temporaryFolder.root, "golden.png").apply { writeText("existing golden") }
+    var saved = false
+
+    val result = recordWithSkip(
+      goldenFile = goldenFile,
+      newCanvas = FakeRoboCanvas(pixelDifferences = 0, onSave = { saved = true }),
+      goldenCanvas = { FakeRoboCanvas() },
+    )
+
+    assertFalse("An identical capture must not re-encode the golden", saved)
+    assertTrue("existing golden" == goldenFile.readText())
+    assertTrue(result is CaptureResult.Recorded)
+  }
+
+  @Test
+  fun recordWritesWhenPixelsDifferFromTheGolden() {
+    val goldenFile = File(temporaryFolder.root, "golden.png").apply { writeText("existing golden") }
+    var saved = false
+
+    val result = recordWithSkip(
+      goldenFile = goldenFile,
+      newCanvas = FakeRoboCanvas(pixelDifferences = 1, onSave = { saved = true }),
+      goldenCanvas = { FakeRoboCanvas() },
+    )
+
+    assertTrue("A changed capture must be written", saved)
+    assertTrue(result is CaptureResult.Recorded)
+  }
+
+  @Test
+  fun recordWritesWithoutLoadingWhenTheGoldenDoesNotExist() {
+    val goldenFile = File(temporaryFolder.root, "golden.png")
+    var saved = false
+
+    recordWithSkip(
+      goldenFile = goldenFile,
+      newCanvas = FakeRoboCanvas(pixelDifferences = 0, onSave = { saved = true }),
+      goldenCanvas = { error("A missing golden must not be loaded") },
+    )
+
+    assertTrue(saved)
   }
 }

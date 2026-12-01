@@ -1,6 +1,7 @@
 package com.github.takahirom.roborazzi
 
 import com.dropbox.differ.ImageComparator
+import com.dropbox.differ.SimpleImageComparator
 import kotlinx.io.files.Path
 
 fun interface EmptyCanvasFactory {
@@ -233,12 +234,18 @@ fun processOutputImageAndReport(
     }
   } else {
     // roborazzi.record is checked before
-    newRoboCanvas.save(
-      path = goldenFilePath,
-      resizeScale = resizeScale,
-      contextData = contextData,
-      imageIoFormat = recordOptions.imageIoFormat,
-    )
+    val identicalToGolden = roborazziRecordSkipIdenticalGolden() &&
+      isIdenticalToGolden(newRoboCanvas, goldenFilePath, roborazziOptions, canvasFactoryFromFile)
+    if (identicalToGolden) {
+      roborazziReportLog("${goldenFilePath.name} is identical to the existing golden. Skipped writing it.")
+    } else {
+      newRoboCanvas.save(
+        path = goldenFilePath,
+        resizeScale = resizeScale,
+        contextData = contextData,
+        imageIoFormat = recordOptions.imageIoFormat,
+      )
+    }
     // The recording task type writes the golden, which is also the annotated
     // image's source.
     reportActualImageWritten(true)
@@ -254,6 +261,37 @@ fun processOutputImageAndReport(
       ),
       roborazziTaskType = taskType
     )
+  }
+}
+
+private fun isIdenticalToGolden(
+  newRoboCanvas: RoboCanvas,
+  goldenFilePath: String,
+  roborazziOptions: RoborazziOptions,
+  canvasFactoryFromFile: CanvasFactoryFromPath,
+): Boolean {
+  if (!roborazziFileExists(goldenFilePath)) return false
+  val recordOptions = roborazziOptions.recordOptions
+  val resizeScale = recordOptions.resizeScale
+  val goldenRoboCanvas = try {
+    canvasFactoryFromFile(goldenFilePath, recordOptions.pixelBitConfig.toBufferedImageType())
+  } catch (e: Exception) {
+    // Recording overwrites the golden anyway, so an unreadable golden is simply rewritten.
+    roborazziReportLog("${goldenFilePath.name} could not be read for the identical check: $e")
+    return false
+  }
+  try {
+    val width = (newRoboCanvas.croppedWidth * resizeScale).toInt()
+    val height = (newRoboCanvas.croppedHeight * resizeScale).toInt()
+    if (goldenRoboCanvas.width != width || goldenRoboCanvas.height != height) return false
+    val result = newRoboCanvas.differ(
+      other = goldenRoboCanvas,
+      resizeScale = resizeScale,
+      imageComparator = SimpleImageComparator(maxDistance = 0F),
+    )
+    return result.pixelDifferences == 0
+  } finally {
+    goldenRoboCanvas.release()
   }
 }
 
