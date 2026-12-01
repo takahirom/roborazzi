@@ -1,7 +1,8 @@
 package com.github.takahirom.roborazzi
 
 import com.dropbox.differ.ImageComparator
-import com.dropbox.differ.SimpleImageComparator
+import com.dropbox.differ.Image
+import com.dropbox.differ.Mask
 import kotlinx.io.files.Path
 
 fun interface EmptyCanvasFactory {
@@ -287,11 +288,42 @@ private fun isIdenticalToGolden(
     val result = newRoboCanvas.differ(
       other = goldenRoboCanvas,
       resizeScale = resizeScale,
-      imageComparator = SimpleImageComparator(maxDistance = 0F),
+      imageComparator = FirstDifferenceImageComparator,
     )
     return result.pixelDifferences == 0
   } finally {
     goldenRoboCanvas.release()
+  }
+}
+
+/**
+ * Reports whether two images have any differing pixel, stopping at the first one found.
+ *
+ * Deciding whether to skip a write only needs to know if the images are identical, so counting
+ * every differing pixel as [com.dropbox.differ.SimpleImageComparator] does would waste a full scan
+ * on every changed image. Pixels are read through [Image.getPixel], so they are equal exactly when
+ * a zero-distance comparison would treat them as equal (for example, transparent pixels whose
+ * color channels differ). The reported [ImageComparator.ComparisonResult.pixelDifferences] is 1
+ * when any pixel differs, not the number of differing pixels.
+ */
+private object FirstDifferenceImageComparator : ImageComparator {
+  override fun compare(left: Image, right: Image, diff: Mask?): ImageComparator.ComparisonResult {
+    val width = left.width
+    val height = left.height
+    val differs = right.width != width || right.height != height || run {
+      for (y in 0 until height) {
+        for (x in 0 until width) {
+          if (left.getPixel(x, y) != right.getPixel(x, y)) return@run true
+        }
+      }
+      false
+    }
+    return ImageComparator.ComparisonResult(
+      pixelDifferences = if (differs) 1 else 0,
+      pixelCount = width * height,
+      width = width,
+      height = height,
+    )
   }
 }
 
