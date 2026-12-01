@@ -39,7 +39,8 @@ jobs:
       - uses: dawidd6/action-download-artifact@268677152d06ba59fcec7a7f0b5d961b6ccd7e1e # v2
         with:
           name: screenshot
-          path: sample-android/build/outputs/roborazzi
+          # The artifact already contains sample-android/build/outputs/roborazzi/...
+          # (uploaded with a ** glob), so extract it at the repo root.
           workflow: StoreScreenshot.yml
           branch: main
 
