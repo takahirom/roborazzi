@@ -367,6 +367,63 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun viewLegendTextLeavesOutViewsBesideAScrollViewThatScrollsTheOtherWay() {
+    // A ScrollView scrolls only vertically, so TalkBack can't bring a button to its right into view.
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      val content = LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
+        clipChildren = false
+        addView(Button(activity).apply { text = "Shown"; isAllCaps = false })
+        addView(Button(activity).apply { text = "Aside"; isAllCaps = false }, LinearLayout.LayoutParams(100, 100).apply { leftMargin = 5000 })
+        addView(TextView(activity).apply { text = "Below"; height = 3000 })
+      }
+      activity.setContentView(ScrollView(activity).apply { addView(content) })
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    assertEquals(
+      """
+      1. "Shown" · Button
+      2. "Below"
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.View(content.getChildAt(0), RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun viewLegendTextReadsAViewMovedIntoItsClippingParentBelowTheScreen() {
+    // The translation moves the button into the frame, so scrolling down brings it into view.
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      val content = LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(TextView(activity).apply { text = "Top"; height = 3000 })
+        addView(FrameLayout(activity).apply {
+          addView(Button(activity).apply {
+            text = "Moved"; isAllCaps = false; translationY = -150f
+            layoutParams = FrameLayout.LayoutParams(100, 100).apply { topMargin = 200 }
+          })
+        }, LinearLayout.LayoutParams(100, 100))
+      }
+      activity.setContentView(ScrollView(activity).apply { addView(content) })
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    assertEquals(
+      """
+      1. "Top"
+      2. "Moved" · Button · offscreen
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.View(content.getChildAt(0), RoborazziOptions())),
+    )
+  }
+
+  @Test
   fun composeLegendTextReadsAndroidViewsWithTheSameBoundsInOrder() {
     composeTestRule.setContent {
       Box {

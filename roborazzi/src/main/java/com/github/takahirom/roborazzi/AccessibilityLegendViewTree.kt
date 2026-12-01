@@ -1,6 +1,7 @@
 package com.github.takahirom.roborazzi
 
 import android.graphics.Rect
+import android.graphics.RectF
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
@@ -59,23 +60,40 @@ internal fun isClippedOut(view: View): Boolean {
 }
 
 /**
- * A scroll view [view] is in can scroll it into view: no View between them clips it out, as a
- * View that clips its children and doesn't scroll would keep it out of view after scrolling.
+ * A scroll view [view] is in can scroll it into view. Scrolling moves [view] only along the axes
+ * the scroll view scrolls on, so [view] must be in view on the other axis. A View between them that
+ * clips its children and doesn't scroll keeps [view] out of view if [view] is outside of it.
  */
 internal fun canScrollIntoView(view: View): Boolean {
   for (ancestor in generateSequence(view.parent as? ViewGroup) { it.parent as? ViewGroup }) {
-    if (ancestor.canScrollVertically(1) || ancestor.canScrollVertically(-1) ||
-      ancestor.canScrollHorizontally(1) || ancestor.canScrollHorizontally(-1)
-    ) {
-      return true
+    val rect = rectIn(ancestor = ancestor, view = view)
+    val scrollsHorizontally = ancestor.canScrollHorizontally(1) || ancestor.canScrollHorizontally(-1)
+    val scrollsVertically = ancestor.canScrollVertically(1) || ancestor.canScrollVertically(-1)
+    if (scrollsHorizontally || scrollsVertically) {
+      return (scrollsHorizontally || rect.right > 0 && rect.left < ancestor.width) &&
+        (scrollsVertically || rect.bottom > 0 && rect.top < ancestor.height)
     }
-    if (ancestor.clipChildren) {
-      val rect = Rect(0, 0, view.width, view.height).also { ancestor.offsetDescendantRectToMyCoords(view, it) }
-      val visible = Rect(ancestor.scrollX, ancestor.scrollY, ancestor.scrollX + ancestor.width, ancestor.scrollY + ancestor.height)
-      if (!Rect.intersects(rect, visible)) return false
+    if (ancestor.clipChildren && !RectF.intersects(rect, RectF(0f, 0f, ancestor.width.toFloat(), ancestor.height.toFloat()))) {
+      return false
     }
   }
   return false
+}
+
+/**
+ * Where [view] is drawn in the visible area of [ancestor], with the transformations of the Views
+ * between them, such as a translation, as Android works out the visible rectangle.
+ */
+internal fun rectIn(ancestor: ViewGroup, view: View): RectF {
+  val rect = RectF(0f, 0f, view.width.toFloat(), view.height.toFloat())
+  var current = view
+  while (current !== ancestor) {
+    if (!current.matrix.isIdentity) current.matrix.mapRect(rect)
+    val parent = current.parent as ViewGroup
+    rect.offset((current.left - parent.scrollX).toFloat(), (current.top - parent.scrollY).toFloat())
+    current = parent
+  }
+  return rect
 }
 
 /**
