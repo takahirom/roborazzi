@@ -668,6 +668,77 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun viewLegendTextReadsAViewThatAnOuterScrollViewBringsIntoViewOnTheOtherAxis() {
+    // The row scrolls sideways and is clipped at the bottom of the outer scroll view, which
+    // scrolls down: together they bring "Deep" into view.
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      val row = LinearLayout(activity).apply {
+        orientation = LinearLayout.HORIZONTAL
+        addView(TextView(activity).apply { text = "Start" }, LinearLayout.LayoutParams(300, 20))
+        addView(Button(activity).apply { text = "Deep"; isAllCaps = false }, LinearLayout.LayoutParams(100, 20).apply { leftMargin = 5000; topMargin = 70 })
+      }
+      activity.setContentView(LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(ScrollView(activity).apply {
+          addView(LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(android.widget.HorizontalScrollView(activity).apply { addView(row) }, LinearLayout.LayoutParams(1000, 100).apply { topMargin = 50 })
+            addView(View(activity), LinearLayout.LayoutParams(1000, 1000))
+          })
+        }, LinearLayout.LayoutParams(1000, 100))
+      })
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    assertEquals(
+      """
+      1. "Start"
+      2. "Deep" · Button · offscreen
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun viewLegendTextLeavesOutAViewClippedAboveAScrollViewInAnotherScrollView() {
+    // The frame clips the inner scroll view at the bottom, and both scroll views scroll only
+    // sideways, so no scrolling brings "Low" into view.
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      val innerRow = LinearLayout(activity).apply {
+        orientation = LinearLayout.HORIZONTAL
+        addView(TextView(activity).apply { text = "Inner" }, LinearLayout.LayoutParams(300, 20))
+        addView(Button(activity).apply { text = "Low"; isAllCaps = false }, LinearLayout.LayoutParams(100, 20).apply { leftMargin = 5000; topMargin = 70 })
+      }
+      val outerRow = LinearLayout(activity).apply {
+        orientation = LinearLayout.HORIZONTAL
+        addView(TextView(activity).apply { text = "Outer" }, LinearLayout.LayoutParams(1000, 20))
+        addView(FrameLayout(activity).apply {
+          addView(android.widget.HorizontalScrollView(activity).apply { addView(innerRow) }, FrameLayout.LayoutParams(1000, 100))
+        }, LinearLayout.LayoutParams(1000, 50).apply { leftMargin = 1000 })
+      }
+      activity.setContentView(LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(android.widget.HorizontalScrollView(activity).apply { addView(outerRow) }, LinearLayout.LayoutParams(1000, 200))
+      })
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    assertEquals(
+      """
+      1. "Outer"
+      2. "Inner" · offscreen
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
+    )
+  }
+
+  @Test
   fun viewLegendTextLeavesOutAPartOfTheScreenInAScrollViewClippedOutByAParentThatDoesNotScroll() {
     // Only the content of the scroll view is captured, and the frame clips the whole scroll view out.
     lateinit var inner: View

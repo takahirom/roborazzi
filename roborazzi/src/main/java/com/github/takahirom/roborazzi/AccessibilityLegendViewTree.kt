@@ -78,49 +78,37 @@ internal fun isClippedOut(view: View): Boolean {
 }
 
 /**
- * A scroll view [view] is in can scroll it into view. Scrolling moves [view] only along the axes
- * the scroll view scrolls on, so [view] must be in view on the other axis, in the scroll view and
- * in the part of the scroll view that is in view. A View between them that clips its children and
- * doesn't scroll keeps [view] out of view if [view] is outside of it. When none of the scroll view
- * is in view, another scroll view must scroll it into view first.
+ * Scrolling can bring [view] into view. Going up from [view], a scroll view can move it anywhere
+ * in its own bounds along the axes it scrolls on, but not along the other axis, where [view] must
+ * be in its bounds. A View that clips its children and doesn't scroll moves nothing, so [view] must
+ * be in its bounds on both axes.
  */
 internal fun canScrollIntoView(view: View): Boolean {
-  for (ancestor in generateSequence(view.parent as? ViewGroup) { it.parent as? ViewGroup }) {
-    val rect = rectIn(ancestor = ancestor, view = view)
-    val scrollsHorizontally = ancestor.canScrollHorizontally(1) || ancestor.canScrollHorizontally(-1)
-    val scrollsVertically = ancestor.canScrollVertically(1) || ancestor.canScrollVertically(-1)
-    if (scrollsHorizontally || scrollsVertically) {
-      val inScrollView = (scrollsHorizontally || rect.right > 0 && rect.left < ancestor.width) &&
-        (scrollsVertically || rect.bottom > 0 && rect.top < ancestor.height)
-      if (!inScrollView) return false
-      val shown = Rect()
-      if (!ancestor.getGlobalVisibleRect(shown)) return canScrollIntoView(ancestor)
-      val root = view.rootView as? ViewGroup ?: return true
-      val inRoot = rectIn(ancestor = root, view = view)
-      return (scrollsHorizontally || inRoot.right > shown.left && inRoot.left < shown.right) &&
-        (scrollsVertically || inRoot.bottom > shown.top && inRoot.top < shown.bottom)
-    }
-    if (ancestor.clipChildren && !RectF.intersects(rect, RectF(0f, 0f, ancestor.width.toFloat(), ancestor.height.toFloat()))) {
-      return false
-    }
-  }
-  return false
-}
-
-/**
- * Where [view] is drawn in the visible area of [ancestor], with the transformations of the Views
- * between them, such as a translation, as Android works out the visible rectangle.
- */
-internal fun rectIn(ancestor: ViewGroup, view: View): RectF {
+  // Where scrolling can put [view], in the coordinates of [current].
   val rect = RectF(0f, 0f, view.width.toFloat(), view.height.toFloat())
   var current = view
-  while (current !== ancestor) {
+  var scrolls = false
+  while (true) {
+    val parent = current.parent as? ViewGroup ?: return scrolls
     if (!current.matrix.isIdentity) current.matrix.mapRect(rect)
-    val parent = current.parent as ViewGroup
     rect.offset((current.left - parent.scrollX).toFloat(), (current.top - parent.scrollY).toFloat())
+    val scrollsHorizontally = parent.canScrollHorizontally(1) || parent.canScrollHorizontally(-1)
+    val scrollsVertically = parent.canScrollVertically(1) || parent.canScrollVertically(-1)
+    if (scrollsHorizontally || scrollsVertically || parent.clipChildren) {
+      val width = parent.width.toFloat()
+      val height = parent.height.toFloat()
+      if (!scrollsHorizontally && (rect.right <= 0 || rect.left >= width)) return false
+      if (!scrollsVertically && (rect.bottom <= 0 || rect.top >= height)) return false
+      rect.set(
+        if (scrollsHorizontally) 0f else rect.left.coerceAtLeast(0f),
+        if (scrollsVertically) 0f else rect.top.coerceAtLeast(0f),
+        if (scrollsHorizontally) width else rect.right.coerceAtMost(width),
+        if (scrollsVertically) height else rect.bottom.coerceAtMost(height),
+      )
+      scrolls = scrolls || scrollsHorizontally || scrollsVertically
+    }
     current = parent
   }
-  return rect
 }
 
 /**
