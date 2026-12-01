@@ -306,7 +306,7 @@ private fun isIdenticalToGolden(
  * color channels differ). The reported [ImageComparator.ComparisonResult.pixelDifferences] is 1
  * when any pixel differs, not the number of differing pixels.
  */
-private object FirstDifferenceImageComparator : ImageComparator {
+internal object FirstDifferenceImageComparator : ImageComparator {
   override fun compare(left: Image, right: Image, diff: Mask?): ImageComparator.ComparisonResult {
     val width = left.width
     val height = left.height

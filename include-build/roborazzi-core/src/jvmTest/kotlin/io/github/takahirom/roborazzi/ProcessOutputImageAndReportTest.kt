@@ -1,15 +1,20 @@
 package io.github.takahirom.roborazzi
 
+import com.dropbox.differ.Color
+import com.dropbox.differ.Image
 import com.dropbox.differ.ImageComparator
 import com.github.takahirom.roborazzi.CaptureResult
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.FirstDifferenceImageComparator
 import com.github.takahirom.roborazzi.ImageIoFormat
 import com.github.takahirom.roborazzi.InternalRoborazziApi
 import com.github.takahirom.roborazzi.RoboCanvas
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.processOutputImageAndReport
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -30,11 +35,14 @@ class ProcessOutputImageAndReportTest {
   private class FakeRoboCanvas(
     private val pixelDifferences: Int = 100,
     private val onSave: () -> Unit = {},
+    size: Int = 100,
+    private val onRelease: () -> Unit = {},
   ) : RoboCanvas {
-    override val croppedWidth: Int = 100
-    override val croppedHeight: Int = 100
-    override val width: Int = 100
-    override val height: Int = 100
+    override val croppedWidth: Int = size
+    override val croppedHeight: Int = size
+    override val width: Int = size
+    override val height: Int = size
+    var usedComparator: ImageComparator? = null
 
     override fun save(
       path: String,
@@ -51,6 +59,7 @@ class ProcessOutputImageAndReportTest {
       resizeScale: Double,
       imageComparator: ImageComparator
     ): ImageComparator.ComparisonResult {
+      usedComparator = imageComparator
       // Report a difference so the result is treated as changed rather than unchanged.
       return ImageComparator.ComparisonResult(
         pixelDifferences = pixelDifferences,
@@ -60,7 +69,7 @@ class ProcessOutputImageAndReportTest {
       )
     }
 
-    override fun release() {}
+    override fun release() = onRelease()
   }
 
   @Test
@@ -237,14 +246,18 @@ class ProcessOutputImageAndReportTest {
   fun recordSkipsWritingWhenPixelsAreIdenticalToTheGolden() {
     val goldenFile = File(temporaryFolder.root, "golden.png").apply { writeText("existing golden") }
     var saved = false
+    var goldenReleased = false
+    val newCanvas = FakeRoboCanvas(pixelDifferences = 0, onSave = { saved = true })
 
     val result = recordWithSkip(
       goldenFile = goldenFile,
-      newCanvas = FakeRoboCanvas(pixelDifferences = 0, onSave = { saved = true }),
-      goldenCanvas = { FakeRoboCanvas() },
+      newCanvas = newCanvas,
+      goldenCanvas = { FakeRoboCanvas(onRelease = { goldenReleased = true }) },
     )
 
     assertFalse("An identical capture must not re-encode the golden", saved)
+    assertSame(FirstDifferenceImageComparator, newCanvas.usedComparator)
+    assertTrue("The decoded golden must be released", goldenReleased)
     assertTrue("existing golden" == goldenFile.readText())
     assertTrue(result is CaptureResult.Recorded)
   }
@@ -283,5 +296,81 @@ class ProcessOutputImageAndReportTest {
     // caught and treated as "not identical".
     assertFalse("A missing golden must not be loaded", loaded)
     assertTrue(saved)
+  }
+
+  @Test
+  fun recordWritesWhenTheGoldenSizeDiffers() {
+    val goldenFile = File(temporaryFolder.root, "golden.png").apply { writeText("existing golden") }
+    var saved = false
+
+    recordWithSkip(
+      goldenFile = goldenFile,
+      newCanvas = FakeRoboCanvas(pixelDifferences = 0, onSave = { saved = true }),
+      goldenCanvas = { FakeRoboCanvas(size = 50) },
+    )
+
+    assertTrue("A capture of a different size must be written", saved)
+  }
+
+  @Test
+  fun recordWritesWhenTheGoldenCannotBeRead() {
+    val goldenFile = File(temporaryFolder.root, "golden.png").apply { writeText("broken golden") }
+    var saved = false
+
+    recordWithSkip(
+      goldenFile = goldenFile,
+      newCanvas = FakeRoboCanvas(pixelDifferences = 0, onSave = { saved = true }),
+      goldenCanvas = { error("Unreadable golden") },
+    )
+
+    assertTrue("An unreadable golden must be rewritten", saved)
+  }
+
+  @Test
+  fun recordWritesWhenSkippingIsNotEnabled() {
+    val goldenFile = File(temporaryFolder.root, "golden.png").apply { writeText("existing golden") }
+    var saved = false
+
+    processOutputImageAndReport(
+      newRoboCanvas = FakeRoboCanvas(pixelDifferences = 0, onSave = { saved = true }),
+      goldenFile = goldenFile,
+      roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record),
+      emptyCanvasFactory = { _, _, _, _ -> error("emptyCanvasFactory should not be reached") },
+      canvasFactoryFromFile = { _, _ -> error("The golden must not be loaded when skipping is off") },
+      comparisonCanvasFactory = { _, _, _, _ -> error("comparisonCanvasFactory should not be reached") },
+    )
+
+    assertTrue(saved)
+  }
+
+  private class ArgbImage(
+    override val width: Int,
+    override val height: Int,
+    val pixels: IntArray = IntArray(width * height) { 0xFF336699.toInt() },
+  ) : Image {
+    override fun getPixel(x: Int, y: Int): Color = Color(pixels[y * width + x])
+  }
+
+  @Test
+  fun firstDifferenceComparatorReportsIdenticalImagesAsEqual() {
+    val result = FirstDifferenceImageComparator.compare(ArgbImage(4, 3), ArgbImage(4, 3), null)
+
+    assertEquals(0, result.pixelDifferences)
+    assertEquals(12, result.pixelCount)
+  }
+
+  @Test
+  fun firstDifferenceComparatorFindsADifferenceInTheLastPixel() {
+    val changed = ArgbImage(4, 3).apply { pixels[pixels.lastIndex] = 0xFF336698.toInt() }
+
+    val result = FirstDifferenceImageComparator.compare(ArgbImage(4, 3), changed, null)
+
+    assertEquals(1, result.pixelDifferences)
+  }
+
+  @Test
+  fun firstDifferenceComparatorTreatsDifferentSizesAsDifferent() {
+    assertEquals(1, FirstDifferenceImageComparator.compare(ArgbImage(4, 3), ArgbImage(3, 4), null).pixelDifferences)
+    assertEquals(1, FirstDifferenceImageComparator.compare(ArgbImage(4, 3), ArgbImage(4, 2), null).pixelDifferences)
   }
 }
