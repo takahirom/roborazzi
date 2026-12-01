@@ -413,6 +413,30 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun composeLegendTextReadsNodesInAColumnThatCantBeScrolledInsideOneThatCan() {
+    // The outer Column scrolls the inner one, with the text in it, into view.
+    composeTestRule.setContent {
+      Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+        Text(text = "Top")
+        Spacer(modifier = Modifier.height(2000.dp))
+        Column(modifier = Modifier.height(100.dp).verticalScroll(rememberScrollState(), enabled = false)) {
+          Text(text = "Inner")
+        }
+      }
+    }
+
+    val node = composeTestRule.onRoot().fetchSemanticsNode()
+
+    assertEquals(
+      """
+      1. "Top"
+      2. "Inner" · offscreen
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions())),
+    )
+  }
+
+  @Test
   fun composeLegendTextReadsOffscreenNodesWithTheSameRulesAsOnscreenOnes() {
     // Compose gives no node info for a node out of its viewport, so the legend builds it from the
     // semantics. Each item here is read the same on and off the screen.

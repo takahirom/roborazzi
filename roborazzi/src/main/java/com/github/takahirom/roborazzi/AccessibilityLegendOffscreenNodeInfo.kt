@@ -41,13 +41,14 @@ internal fun offscreenNodeInfo(node: SemanticsNode, resources: Resources): Acces
  * node clipped out by one into view.
  */
 internal fun canScrollIntoView(node: SemanticsNode): Boolean {
+  // A parent with scrolling turned off still has a scroll range, but no action to scroll with: it
+  // only clips, like a parent that doesn't scroll.
   val scrolling = generateSequence(node.parent) { it.parent }.firstOrNull {
-    it.config.contains(SemanticsProperties.VerticalScrollAxisRange) ||
-      it.config.contains(SemanticsProperties.HorizontalScrollAxisRange)
+    it.config.contains(SemanticsActions.ScrollBy) && (
+      it.config.contains(SemanticsProperties.VerticalScrollAxisRange) ||
+        it.config.contains(SemanticsProperties.HorizontalScrollAxisRange)
+      )
   } ?: return false
-  // A parent that can't scroll, such as one with scrolling disabled, still has a scroll range, but
-  // no action to scroll with.
-  if (!scrolling.config.contains(SemanticsActions.ScrollBy)) return false
   // The coordinates of a node are inside its modifiers, so this leaves out the clip of the
   // scrolling parent itself and keeps the clips of the parents in between.
   val rect = scrolling.layoutInfo.coordinates.localBoundingBoxOf(node.layoutInfo.coordinates, clipBounds = true)
@@ -353,11 +354,11 @@ internal fun isTransparent(node: SemanticsNode): Boolean =
 
 /** In an object, so that a screen without Compose UI doesn't load the Compose UI class. */
 internal object TransparentMethod {
-  val method = try {
-    SemanticsNode::class.java.getDeclaredMethod("isTransparent\$ui_release").apply { isAccessible = true }
-  } catch (e: Exception) {
-    null
-  }
+  // An internal getter is named after the module, such as isTransparent$ui_release, and the
+  // module name changes between Compose UI versions.
+  val method = SemanticsNode::class.java.declaredMethods
+    .firstOrNull { it.name.startsWith("isTransparent\$") && it.parameterCount == 0 }
+    ?.apply { isAccessible = true }
 }
 
 /** A node without children that is not merged into an ancestor. */
