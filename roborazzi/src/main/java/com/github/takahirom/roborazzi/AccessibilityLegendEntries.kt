@@ -165,10 +165,26 @@ internal fun View.locationInWindow(): Rect {
 
 /**
  * Compose computes the traversal order only while a screen reader is on, so turn one on in
- * Robolectric for the duration of [block] and restore the previous state afterwards.
+ * Robolectric for the duration of [block] and restore the previous state afterwards. From API 34,
+ * the requests also come from an accessibility tool, as TalkBack's do: Compose gives no node info
+ * for a node with isSensitiveData to other requests.
  */
 internal fun <T> withScreenReader(context: Context, block: () -> T): T {
   val manager = context.getSystemService(AccessibilityManager::class.java) ?: return block()
+  if (Build.VERSION.SDK_INT < 34) return withScreenReaderOn(manager, block)
+  val wasFromTool = manager.isRequestFromAccessibilityTool
+  // Hidden in the SDK: Android sets it for each request from an accessibility service.
+  val setFromTool = AccessibilityManager::class.java
+    .getMethod("setRequestFromAccessibilityTool", Boolean::class.javaPrimitiveType)
+  setFromTool.invoke(manager, true)
+  try {
+    return withScreenReaderOn(manager, block)
+  } finally {
+    setFromTool.invoke(manager, wasFromTool)
+  }
+}
+
+private fun <T> withScreenReaderOn(manager: AccessibilityManager, block: () -> T): T {
   val shadow = try {
     Shadows.shadowOf(manager)
   } catch (e: NoClassDefFoundError) {

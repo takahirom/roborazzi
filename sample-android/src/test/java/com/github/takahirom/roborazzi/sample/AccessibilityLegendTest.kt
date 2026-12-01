@@ -320,6 +320,36 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun legendReadsTheTreeAsAnAccessibilityTool() {
+    // Compose gives no node info for a node with isSensitiveData unless the request comes from an
+    // accessibility tool, which TalkBack is. This View names what it sees the request come from.
+    val manager = composeTestRule.activity.getSystemService(AccessibilityManager::class.java)
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      activity.setContentView(
+        TextView(activity).apply {
+          text = "Request"
+          ViewCompat.setAccessibilityDelegate(this, object : AccessibilityDelegateCompat() {
+            override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
+              super.onInitializeAccessibilityNodeInfo(host, info)
+              info.text = if (manager.isRequestFromAccessibilityTool) "From a tool" else "From an app"
+            }
+          })
+        },
+      )
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    assertEquals(
+      """1. "From a tool"""",
+      accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
+    )
+    assertFalse(manager.isRequestFromAccessibilityTool)
+  }
+
+  @Test
   fun viewLegendTextReadsTheTextOfAViewWithAnEmptyContentDescription() {
     composeTestRule.runOnUiThread {
       val activity = composeTestRule.activity
