@@ -36,8 +36,9 @@ internal fun offscreenNodeInfo(node: SemanticsNode, resources: Resources): Acces
 
 /**
  * Whether scrolling can bring [node] into view: it is in the content of the closest parent that
- * scrolls, and no parent in between clips it out. Scrolling moves a parent that clips and its
- * content together, so it can't bring a node clipped out by one into view.
+ * scrolls, no parent in between clips it out, and it is in view on an axis the parent doesn't
+ * scroll on. Scrolling moves a parent that clips and its content together, so it can't bring a
+ * node clipped out by one into view.
  */
 internal fun canScrollIntoView(node: SemanticsNode): Boolean {
   val scrolling = generateSequence(node.parent) { it.parent }.firstOrNull {
@@ -46,8 +47,12 @@ internal fun canScrollIntoView(node: SemanticsNode): Boolean {
   } ?: return false
   // The coordinates of a node are inside its modifiers, so this leaves out the clip of the
   // scrolling parent itself and keeps the clips of the parents in between.
-  return !scrolling.layoutInfo.coordinates
-    .localBoundingBoxOf(node.layoutInfo.coordinates, clipBounds = true).isEmpty
+  val rect = scrolling.layoutInfo.coordinates.localBoundingBoxOf(node.layoutInfo.coordinates, clipBounds = true)
+  if (rect.isEmpty) return false
+  val scrollsHorizontally = scrolling.config.contains(SemanticsProperties.HorizontalScrollAxisRange)
+  val scrollsVertically = scrolling.config.contains(SemanticsProperties.VerticalScrollAxisRange)
+  return (scrollsHorizontally || rect.right > 0 && rect.left < scrolling.size.width) &&
+    (scrollsVertically || rect.bottom > 0 && rect.top < scrolling.size.height)
 }
 
 /**

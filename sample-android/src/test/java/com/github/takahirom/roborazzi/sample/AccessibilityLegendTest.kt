@@ -345,6 +345,30 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun composeLegendTextLeavesOutNodesBesideAColumnThatScrollsTheOtherWay() {
+    // The Column scrolls only vertically, so TalkBack can't bring a text to its right into view.
+    composeTestRule.setContent {
+      Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+        Text(text = "Shown")
+        Text(text = "Aside", modifier = Modifier.offset(x = 5000.dp))
+        Spacer(modifier = Modifier.height(2000.dp))
+        Text(text = "Below")
+      }
+    }
+
+    val node = composeTestRule.onRoot().fetchSemanticsNode()
+    val root = RoboComponent.Compose(node, RoborazziOptions())
+
+    assertEquals(
+      """
+      1. "Shown"
+      2. "Below" · offscreen
+      """.trimIndent(),
+      accessibilityLegendText(root),
+    )
+  }
+
+  @Test
   fun composeLegendTextReadsOffscreenNodesWithTheSameRulesAsOnscreenOnes() {
     // Compose gives no node info for a node out of its viewport, so the legend builds it from the
     // semantics. Each item here is read the same on and off the screen.
