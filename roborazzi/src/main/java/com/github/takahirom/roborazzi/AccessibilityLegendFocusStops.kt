@@ -125,10 +125,11 @@ internal fun isActionable(node: A11yNode): Boolean = with(node.info) {
  * A list or a scroll view: TalkBack moves into its items instead of reading it as one. A
  * RecyclerView is a list even when it can't scroll, but a LazyColumn that can't scroll is not:
  * TalkBack reads each row of a short RecyclerView as one stop, and each text of a short LazyColumn
- * row as its own (E11b and E11c).
+ * row as its own (E11b and E11c). A slider is not a list though it has scroll actions, which
+ * adjust its value: TalkBack reads it as one stop even when its thumb is a child node (C10a).
  */
 internal fun isContainer(node: A11yNode): Boolean = node.children.isNotEmpty() && (
-  node.info.className == RECYCLER_VIEW || node.info.has(ActionKind.Scroll)
+  node.info.className == RECYCLER_VIEW || node.info.has(ActionKind.Scroll) && node.info.rangeInfo == null
   )
 
 internal const val RECYCLER_VIEW = "androidx.recyclerview.widget.RecyclerView"

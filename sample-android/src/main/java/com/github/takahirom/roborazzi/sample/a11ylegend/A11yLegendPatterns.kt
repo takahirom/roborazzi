@@ -24,6 +24,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -74,6 +75,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -421,6 +423,16 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
   },
   A11yLegendPattern.Compose("C10", "slider") {
     Slider(value = 30f, onValueChange = {}, valueRange = 0f..100f)
+  },
+  // A thumb with semantics of its own, as every background has from Compose 1.13. It doesn't make
+  // the slider a list for TalkBack, though the slider has a child and scroll actions.
+  A11yLegendPattern.Compose("C10a", "slider-with-thumb-node") {
+    Slider(
+      value = 30f,
+      onValueChange = {},
+      valueRange = 0f..100f,
+      thumb = { Box(Modifier.size(20.dp).testTag("thumb")) },
+    )
   },
   A11yLegendPattern.Compose("C12", "text-field-with-error") {
     OutlinedTextField(

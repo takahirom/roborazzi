@@ -271,6 +271,12 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 |---|---|---|---|
 | 1 | 30 percent.. Slider | "Swipe up" or "Swipe down" to adjust | ⚠ NO LABEL · Slider · 30 percent.<br>value: 30 of 0–100 |
 
+## C10a-slider-with-thumb-node
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | 30 percent.. Slider | "Swipe up" or "Swipe down" to adjust | ⚠ NO LABEL · Slider · 30 percent.<br>value: 30 of 0–100 |
+
 ## C12-text-field-with-error
 
 | # | TalkBack says | TalkBack hints | Legend |
