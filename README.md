@@ -698,6 +698,43 @@ For a machine-readable version of the UI tree for tools and AI agents, see
 Roborazzi Accessibility Checks is a library that integrates accessibility checks into Roborazzi.
 Please refer to [Accessibility Check](https://github.com/takahirom/roborazzi/blob/main/roborazzi-accessibility-check/README.md)
 
+## Accessibility legend
+
+The `AccessibilityLegend` capture type (experimental) renders the screenshot next to a legend of the elements a screen
+reader focuses, numbered in traversal order. It is recorded and verified like any other screenshot, so a changed label,
+role, state or order shows up as a golden diff.
+
+```kotlin
+composeTestRule.onRoot().captureRoboImage(
+  roborazziOptions = RoborazziOptions(
+    captureType = RoborazziOptions.CaptureType.AccessibilityLegend(),
+  ),
+)
+```
+
+<img src="https://github.com/user-attachments/assets/0a05ee3d-befb-46ca-8554-187df0dacd53" alt="Accessibility legend example" width="600" />
+
+For each element the legend shows:
+
+- the label: content description or text; for a clickable container, the texts of its descendants;
+- the role (Button, Checkbox, Switch, Tab, Slider, Heading, EditText, …), the state (checked, selected, disabled or a
+  state description) and the value of sliders and progress bars;
+- for text fields, the value, hint, error and whether it is a password;
+- live regions and pane titles;
+- `⚠ NO LABEL` for a clickable element without a label.
+
+The numbers sit in a column next to the screenshot, so they don't cover the UI. Colors come from a hash of the element's
+text, so inserting an element rarely recolors the others.
+
+Compose content is read from the merged semantics tree in the order Compose reports to screen readers. Views are read
+from `AccessibilityNodeInfo`, so `AccessibilityDelegate`s are taken into account. Compose computes the order only while
+a screen reader is on, so the capture turns one on in Robolectric while it reads the tree and restores the previous
+state afterwards. The screenshot itself is taken before that.
+
+The legend approximates what TalkBack reads; it doesn't run TalkBack. It works on Android with Robolectric only.
+Views that expose virtual children through their own `AccessibilityNodeProvider` (for example charts or custom widgets)
+are not expanded: their virtual children don't appear in the legend.
+
 ## Roborazzi options
 
 Please check out [RoborazziOptions](https://github.com/takahirom/roborazzi/blob/main/include-build/roborazzi-core/src/commonJvmMain/kotlin/com/github/takahirom/roborazzi/RoborazziOptions.kt) for available Roborazzi options.
@@ -791,6 +828,11 @@ Each box's number is the same `n` as in the JSON, so an agent can point at
 The annotated image is a **display artifact of the current run only** — never
 compared, never failing a capture, never treated as a golden. Opt out with
 `UiTreeDumpOptions(annotateImage = false)`.
+
+The annotated image is only written for the default screenshot capture type. Other
+capture types, such as `CaptureType.Dump()`, place the screenshot among other
+content, so the boxes would be drawn in the wrong place; for them only the sidecar
+is written.
 
 ## Primary use case: letting an AI agent prove its UI fixes
 
@@ -2120,18 +2162,20 @@ roborazzi.dumpUiTree=true
 
 Some Roborazzi messages report something that is probably a mistake but may be intentional. For example, a setting passed from Gradle may not be applied by a custom preview tester. Each of these problems has an ID, and each message shows its ID and how to change its severity.
 
-This option sets the severity of each problem by ID. The levels are `error`, `warning`, and `disabled`.
+These options set the severity of each problem, with one property per problem ID: `roborazzi.problemSeverity.<id>`. The levels are `error`, `warning`, and `disabled`.
+
+These options are experimental: the property names, the problem IDs, and the levels may change.
 
 ```properties
-roborazzi.problemSeverity=composePreview.renderScaleMismatch:warning
+roborazzi.problemSeverity.composePreview.renderScaleMismatch=warning
 ```
 
 - You can raise a problem to `error` or lower it to `warning` or `disabled`.
-- Separate several problems with commas, for example `<id>:warning,<id>:disabled`.
 - `disabled` only stops the report. It does not change how settings are applied or how screenshots are compared.
-- An unknown ID or level, or the same ID listed twice, fails the build, so typos are not silently ignored.
-- Invalid settings, such as a negative render scale, and screenshot comparison failures are not problems and cannot be changed by this option.
-- When Roborazzi does not pass `roborazzi.*` Gradle properties to the test, such as when you run tests from the IDE without Gradle or turn on recording with `test.systemProperty("roborazzi.test.record", "true")`, pass the same value as a system property: `-Droborazzi.problemSeverity=...`.
+- Set them in the root project's `gradle.properties` or with `-P`. Like other `roborazzi.*` properties, they are not read from a subproject's `gradle.properties`.
+- An unknown ID or level fails the build, and so does `roborazzi.problemSeverity` without an ID. A typo in the `roborazzi.problemSeverity` part itself is not detected.
+- A warning reported while tests run is printed to the test's standard error, which Gradle shows only with `--info` or when [`testLogging`](https://docs.gradle.org/current/dsl/org.gradle.api.tasks.testing.logging.TestLoggingContainer.html) shows standard streams.
+- Invalid settings, such as a negative render scale, and screenshot comparison failures are not problems and cannot be changed by these options.
 
 | Problem ID | Default | Reported when |
 |---|---|---|

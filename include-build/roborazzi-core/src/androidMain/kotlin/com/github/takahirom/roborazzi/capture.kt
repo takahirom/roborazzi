@@ -129,25 +129,42 @@ sealed interface RoboComponent : RoboComponentTree {
      */
     private val windowRects: List<Pair<Root, Rect>> = resolveWindowRects(rootsOrderByDepth)
 
+    /** The decor view of each window with the screen rect it occupies, bottom window first. */
+    @InternalRoborazziApi
+    val windows: List<Pair<android.view.View, Rect>> = windowRects.map { (root, rect) -> root.decorView to rect }
+
     override val image: Bitmap? = if (roborazziOptions.shouldTakeBitmap) {
       val bitmap = Bitmap.createBitmap(width, height, roborazziOptions.recordOptions.pixelBitConfig.toBitmapConfig())
       val canvas = Canvas(bitmap)
-      windowRects.forEach { (root, outRect) ->
-        val layoutParams = root.windowLayoutParams.get()
-        val decorView = root.decorView
-        if ((layoutParams.flags and WindowManager.LayoutParams.FLAG_DIM_BEHIND) != 0) {
-          val alpha = (layoutParams.dimAmount * 255).toInt()
-          val color = Color.argb(alpha, 0, 0, 0)
-          val paint = Paint().apply { this.color = color }
-          canvas.drawRect(Rect(0, 0, width, height), paint)
+      try {
+        windowRects.forEach { (root, outRect) ->
+          val layoutParams = root.windowLayoutParams.get()
+          val decorView = root.decorView
+          if ((layoutParams.flags and WindowManager.LayoutParams.FLAG_DIM_BEHIND) != 0) {
+            val alpha = (layoutParams.dimAmount * 255).toInt()
+            val color = Color.argb(alpha, 0, 0, 0)
+            val paint = Paint().apply { this.color = color }
+            canvas.drawRect(Rect(0, 0, width, height), paint)
+          }
+          decorView.fetchImage(
+            recordOptions = roborazziOptions.recordOptions,
+          )?.let { windowBitmap ->
+            try {
+              canvas.drawBitmap(windowBitmap, outRect.left.toFloat(), outRect.top.toFloat(), null)
+            } finally {
+              // This private capture has been copied into the software canvas synchronously.
+              windowBitmap.recycle()
+            }
+          }
         }
-        decorView.fetchImage(
-          recordOptions = roborazziOptions.recordOptions,
-        )?.let {
-          canvas.drawBitmap(it, outRect.left.toFloat(), outRect.top.toFloat(), null)
-        }
+        bitmap
+      } catch (failure: Throwable) {
+        bitmap.recycle()
+        throw failure
+      } finally {
+        // Release the native canvas's reference to its target before transferring ownership.
+        canvas.setBitmap(null)
       }
-      bitmap
     } else {
       null
     }
@@ -197,6 +214,9 @@ sealed interface RoboComponent : RoboComponentTree {
     override val children: List<RoboComponent> = roborazziOptions
       .captureType
       .roboComponentChildVisitor(view, roborazziOptions, windowOffset)
+
+    @InternalRoborazziApi
+    val androidView: android.view.View = view
 
     val id: Int = view.id
 
@@ -296,6 +316,10 @@ sealed interface RoboComponent : RoboComponentTree {
     override val children: List<RoboComponent> = roborazziOptions
       .captureType
       .roboComponentChildVisitor(node, roborazziOptions, windowOffset)
+
+    @InternalRoborazziApi
+    val semanticsNode: SemanticsNode = node
+
     // Lazy: printToString() walks the semantics config and is only needed by the
     // UI tree dump feature (off by default), so it must not run on every capture.
     override val text: String by lazy { node.printToString() }
