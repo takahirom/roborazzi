@@ -26,7 +26,8 @@ permissions:
 
 jobs:
   test:
-    runs-on: macos-latest
+    # PRs run on ubuntu to free macOS runner slots; pushes to main stay on macOS.
+    runs-on: ${{ github.event_name == 'push' && 'macos-latest' || 'ubuntu-latest' }}
 
     steps:
       - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3
