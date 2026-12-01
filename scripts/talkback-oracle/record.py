@@ -34,8 +34,10 @@ NAVIGATE_TIMEOUT = 5.0
 FOCUS_TIMEOUT = 5.0
 HINT_TIMEOUT = 4.0
 
-FOCUS = re.compile(r"viewAccessibilityFocused: \((\d+)\) , ttsOutput=\{(.*)\}, isInitialFocus")
-HINT = re.compile(r"speakHintText: \((\d+)\) , hint=\{(.*)\}, hintType")
+# Element ids can be negative, such as the ids of Compose nodes.
+FOCUS = re.compile(r"viewAccessibilityFocused: \((-?\d+)\) , ttsOutput=\{(.*)\}, isInitialFocus")
+# TalkBack logs the hint of each focused element, with hint={} when it has none, before the focus.
+HINT = re.compile(r"speakHintText: \((-?\d+)\) , hint=\{(.*)\}, hintType")
 # TalkBack logs whether a swipe moved the focus. At either end of the screen it doesn't, and the next
 # swipe wraps the focus to the other end.
 NAVIGATE = re.compile(r"execute\(\) success=(true|false) for part=Part= focusDirection= action=NAVIGATE")
@@ -57,7 +59,9 @@ class Console:
         self.sock.recv(4096)
         self.sock.sendall(f"auth {token}\n".encode())
         time.sleep(0.05)
-        self.sock.recv(4096)
+        reply = self.sock.recv(4096).decode(errors="replace")
+        if "OK" not in reply:
+            raise RuntimeError(f"The emulator console refused the auth token: {reply.strip()}")
         size = adb("shell", "wm", "size").split()[-1]
         self.width, self.height = (int(v) for v in size.split("x"))
 
@@ -89,11 +93,12 @@ class Console:
 
 
 def focus_events():
-    """Focus stops in the log since the last clear, as (element id, spoken text, hint). TalkBack
-    logs the same id each time it focuses an element, until the pattern is opened again."""
+    """Focus stops in the log since the last clear, as (element id, spoken text, hint). The hint is
+    None until TalkBack logs it. TalkBack logs the same id each time it focuses an element, until
+    the pattern is opened again."""
     log = adb("logcat", "-d")
     hints = {m.group(1): m.group(2) for m in HINT.finditer(log)}
-    return [(m.group(1), m.group(2), hints.get(m.group(1), "")) for m in FOCUS.finditer(log)]
+    return [(m.group(1), m.group(2), hints.get(m.group(1))) for m in FOCUS.finditer(log)]
 
 
 def swipe_and_read(console, direction):
@@ -116,7 +121,8 @@ def swipe_and_read(console, direction):
 
 
 def wait_for_stop():
-    """Waits for a focus event, then for the hint of the last one until HINT_TIMEOUT."""
+    """Waits for a focus event, then for the hint of the last one. None when no focus event
+    comes; fails when the hint doesn't, so that a slow hint is never recorded as no hint."""
     deadline = time.time() + FOCUS_TIMEOUT
     events = focus_events()
     while not events and time.time() < deadline:
@@ -125,7 +131,9 @@ def wait_for_stop():
     if not events:
         return None
     deadline = time.time() + HINT_TIMEOUT
-    while not events[-1][2] and time.time() < deadline:
+    while events[-1][2] is None:
+        if time.time() > deadline:
+            raise RuntimeError(f"No hint logged for {events[-1][1]!r} in {HINT_TIMEOUT}s")
         time.sleep(0.2)
         events = focus_events()
     return events[-1]
@@ -138,6 +146,9 @@ def record(console, pattern_id):
     if "Status: ok" not in out:
         raise RuntimeError(f"{pattern_id}: the pattern didn't start. Is the test APK installed?\n{out}")
     time.sleep(2)
+    # An id the installed APK doesn't know crashes the activity.
+    if subprocess.run(["adb", "-s", SERIAL, "shell", "pidof", PACKAGE], capture_output=True).returncode != 0:
+        raise RuntimeError(f"{pattern_id}: the pattern crashed. Is the test APK built from this checkout?")
     first = wait_for_stop()
     # Walk back to the first element of the window.
     for _ in range(MAX_STOPS):
@@ -215,10 +226,18 @@ def main():
     console = Console()
     for pattern_id in ids:
         stops = record(console, pattern_id)
-        lines = [f"{i + 1}. {text} | {hint}".rstrip(" |") for i, (_, text, hint) in enumerate(stops)]
-        with open(os.path.join(OUT_DIR, f"{pattern_id}-{names[pattern_id]}.txt"), "w") as f:
+        lines = [f"{i + 1}. {text}" + (f" | {hint}" if hint else "") for i, (_, text, hint) in enumerate(stops)]
+        path = os.path.join(OUT_DIR, f"{pattern_id}-{names[pattern_id]}.txt")
+        # A recording of the pattern under an earlier name.
+        for name in os.listdir(OUT_DIR):
+            if name.startswith(f"{pattern_id}-") and os.path.join(OUT_DIR, name) != path:
+                os.remove(os.path.join(OUT_DIR, name))
+        with open(path, "w") as f:
             f.write(header + "\n".join(lines) + "\n")
         print(f"== {pattern_id}\n" + "\n".join(lines), flush=True)
+    stale = [n for n in os.listdir(OUT_DIR) if n.endswith(".txt") and n.split("-")[0] not in names]
+    if stale:
+        print(f"Recordings of patterns that no longer exist: {' '.join(sorted(stale))}", flush=True)
 
 
 if __name__ == "__main__":

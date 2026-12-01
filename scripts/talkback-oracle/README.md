@@ -50,9 +50,16 @@ Touches are sent through the emulator console, because TalkBack ignores the ones
   TalkBack says, so two elements read the same way are recorded as two stops. It fails when the
   focus comes back to a recorded element before the end.
 - The script fails instead of writing a recording when an adb command fails, when the pattern
-  doesn't start, when TalkBack doesn't log a swipe or the focus event after it (usually TalkBack is
-  off or its log level is not VERBOSE), when the swipe after the focus moved nowhere doesn't wrap to a recorded stop, or when
-  a pattern has more than 60 focus stops.
+  doesn't start or crashes (usually the installed test APK doesn't have the pattern), when TalkBack
+  doesn't log a swipe, the focus event after it or the hint of the focused element (usually
+  TalkBack is off or its log level is not VERBOSE), when the swipe after the focus moved nowhere
+  doesn't wrap to a recorded stop, or when a pattern has more than 60 focus stops.
+- What TalkBack says first at a stop depends on where the focus came from: it adds the list or
+  the window it enters, such as "In list", only when the focus comes from outside it. The script
+  moves the focus forward from the first element, so a recording has what TalkBack says when the
+  user swipes through the screen in order.
+- Recording a pattern again removes its recording under an earlier name. A recording of a pattern
+  that no longer exists is listed at the end, to be removed by hand.
 - Turn TalkBack off when done in Settings > Accessibility > TalkBack. When TalkBack is the only
   accessibility service on, `adb -s emulator-5554 shell settings delete secure
   enabled_accessibility_services` does the same; it turns off every other service too.
