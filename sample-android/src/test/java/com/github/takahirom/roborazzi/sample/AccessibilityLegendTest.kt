@@ -103,6 +103,8 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withLink
@@ -392,6 +394,25 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun composeLegendTextLeavesOutNodesBelowAColumnThatCantBeScrolled() {
+    // Scrolling is turned off, so TalkBack can't bring the text below into view.
+    composeTestRule.setContent {
+      Column(modifier = Modifier.verticalScroll(rememberScrollState(), enabled = false)) {
+        Text(text = "Shown")
+        Spacer(modifier = Modifier.height(2000.dp))
+        Text(text = "Below")
+      }
+    }
+
+    val node = composeTestRule.onRoot().fetchSemanticsNode()
+
+    assertEquals(
+      """1. "Shown"""",
+      accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions())),
+    )
+  }
+
+  @Test
   fun composeLegendTextReadsOffscreenNodesWithTheSameRulesAsOnscreenOnes() {
     // Compose gives no node info for a node out of its viewport, so the legend builds it from the
     // semantics. Each item here is read the same on and off the screen.
@@ -415,6 +436,9 @@ class AccessibilityLegendTest {
         },
       )
       Text(text = "Saved", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+      BasicTextField(value = "Fixed", onValueChange = {}, readOnly = true)
+      BasicTextField(value = "Locked", onValueChange = {}, enabled = false)
+      Text(text = "Faded", modifier = Modifier.alpha(0f))
     }
     composeTestRule.setContent {
       Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
@@ -431,8 +455,8 @@ class AccessibilityLegendTest {
     val onscreen = lines.take(lines.size / 2).map { it.substringAfter(". ") }
     val offscreen = lines.drop(lines.size / 2).map { it.substringAfter(". ") }
 
-    assertEquals("A stop for each item on and off the screen", 12, stops.size)
-    assertTrue(stops.drop(6).all { it.endsWith(" · offscreen") })
+    assertEquals("A stop for each item on and off the screen:\n" + lines.joinToString("\n"), 16, stops.size)
+    assertTrue(stops.drop(8).all { it.endsWith(" · offscreen") })
     assertEquals(onscreen, offscreen.map { it.removeSuffix(" · offscreen") })
   }
 

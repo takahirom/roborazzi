@@ -45,6 +45,9 @@ internal fun canScrollIntoView(node: SemanticsNode): Boolean {
     it.config.contains(SemanticsProperties.VerticalScrollAxisRange) ||
       it.config.contains(SemanticsProperties.HorizontalScrollAxisRange)
   } ?: return false
+  // A parent that can't scroll, such as one with scrolling disabled, still has a scroll range, but
+  // no action to scroll with.
+  if (!scrolling.config.contains(SemanticsActions.ScrollBy)) return false
   // The coordinates of a node are inside its modifiers, so this leaves out the clip of the
   // scrolling parent itself and keeps the clips of the parents in between.
   val rect = scrolling.layoutInfo.coordinates.localBoundingBoxOf(node.layoutInfo.coordinates, clipBounds = true)
@@ -112,6 +115,8 @@ internal fun composeNodeInfo(node: SemanticsNode, resources: Resources): Accessi
   // Hidden from screen readers, so not read once in view either. Matched by name, because
   // HideFromAccessibility is missing before Compose UI 1.8.
   if (config.any { (key, _) -> key.name in HIDDEN_KEYS }) return null
+  // Fully transparent, such as with alpha 0: Compose hides it as well.
+  if (isTransparent(node)) return null
   // A link of a text: Compose gives it no node info, as its text has a span for it.
   if (config.any { (key, _) -> key.name == LINK_KEY }) return null
   val role = config.getOrNull(SemanticsProperties.Role)
@@ -329,7 +334,30 @@ internal fun composeClassName(node: SemanticsNode): String {
     if (config.contains(SemanticsProperties.HorizontalScrollAxisRange)) className = "android.widget.HorizontalScrollView"
     if (config.contains(SemanticsProperties.VerticalScrollAxisRange)) className = "android.widget.ScrollView"
   }
+  // The class name the app gives, which Compose sets last, over the one above. Matched by name,
+  // because AccessibilityClassName is missing in older Compose UI.
+  config.firstOrNull { (key, _) -> key.name == CLASS_NAME_KEY }?.let { (_, value) ->
+    (value as? String)?.let { className = it }
+  }
   return className
+}
+
+internal const val CLASS_NAME_KEY = "AccessibilityClassName"
+
+/**
+ * As Compose decides: the node or a parent is drawn with alpha 0. Compose keeps it internal, so it
+ * is read by reflection, and no node counts as transparent if that fails.
+ */
+internal fun isTransparent(node: SemanticsNode): Boolean =
+  TransparentMethod.method?.invoke(node) as? Boolean ?: false
+
+/** In an object, so that a screen without Compose UI doesn't load the Compose UI class. */
+internal object TransparentMethod {
+  val method = try {
+    SemanticsNode::class.java.getDeclaredMethod("isTransparent\$ui_release").apply { isAccessible = true }
+  } catch (e: Exception) {
+    null
+  }
 }
 
 /** A node without children that is not merged into an ancestor. */
