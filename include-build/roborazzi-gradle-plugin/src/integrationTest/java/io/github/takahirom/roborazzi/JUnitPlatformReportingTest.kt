@@ -134,6 +134,33 @@ class JUnitPlatformReportingTest {
   }
 
   /**
+   * Robolectric's JUnit 5 support and other builds pull in junit-bom 5.14, which resolves the
+   * JUnit Platform to 1.14.x. RoborazziVintageTestEngine is compiled against 1.12.x, whose
+   * ExecutionRequest.create(..., OutputDirectoryProvider) overload no longer exists in 1.14,
+   * so the engine must not depend on a version-specific overload. Without that, every JUnit 4
+   * test fails with NoSuchMethodError before it runs.
+   */
+  @Test
+  fun attachesImagesWithJUnitPlatform114() {
+    RoborazziGradleRootProject(testProjectDir).appModule.apply {
+      buildGradle.enableJUnitPlatformReporting = true
+      buildGradle.junitBomVersion = "5.14.4"
+      recordWithParams(NO_BUILD_CACHE)
+      changeScreen()
+      val verifyResult = verifyAndFail(NO_BUILD_CACHE)
+      verifyResult.shouldDetectChangedPngCapture()
+      assert(!verifyResult.output.contains("NoSuchMethodError")) {
+        "Expected the roborazzi-vintage engine to run on JUnit Platform 1.14.\n${verifyResult.output}"
+      }
+
+      val xml = junitXml()
+      assert(xml.contains("testCapture_compare.png") && xml.contains("[[ATTACHMENT|")) {
+        "Expected the compare image to be attached in the JUnit XML on JUnit Platform 1.14.\n$xml"
+      }
+    }
+  }
+
+  /**
    * (b) Older Gradle (predating the 9.4 test-report attachments) with reporting enabled:
    * that Gradle cannot render attachments (the platform's fileEntryPublished() is a no-op),
    * so the reporting module cannot do its job. Adding the dependency is an explicit request

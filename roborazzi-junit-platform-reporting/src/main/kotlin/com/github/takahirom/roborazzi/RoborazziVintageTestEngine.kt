@@ -90,15 +90,11 @@ class RoborazziVintageTestEngine : TestEngine {
       delegate.execute(request)
       return
     }
-    // Use the official ExecutionRequest.create(...) factory (Platform 1.11+) rather than
-    // the deprecated public constructor, and carry the original request's
-    // outputDirectoryProvider through so nothing downstream (e.g. Gradle's file
-    // publishing) loses it.
-    val wrappedRequest = ExecutionRequest.create(
-      request.rootTestDescriptor,
-      FilePublishingEngineExecutionListener(request.engineExecutionListener),
-      request.configurationParameters,
-      request.outputDirectoryProvider
+    // Copy the request with the wrapped listener, keeping everything else it carries
+    // (output directory, store) so nothing downstream loses it. The factory for that differs
+    // between JUnit Platform versions; see withEngineExecutionListener.
+    val wrappedRequest = request.withEngineExecutionListener(
+      FilePublishingEngineExecutionListener(request.engineExecutionListener)
     )
     try {
       delegate.execute(wrappedRequest)

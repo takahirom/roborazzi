@@ -361,6 +361,11 @@ class AppModule(val rootProject: RoborazziGradleRootProject, val testProjectDir:
     // exercises the execution-time backstop layer.
     var declareJUnitPlatformReportingIndirectly = false
 
+    // Only meaningful when enableJUnitPlatformReporting is true. When set, the JUnit BOM of this
+    // version is added to the test dependencies, so the JUnit Platform resolves to its version
+    // instead of the 1.12.x that the reporting module is compiled against.
+    var junitBomVersion: String? = null
+
     init {
       addIncludeBuild()
     }
@@ -492,6 +497,9 @@ dependencies {
         )
       }
       if (enableJUnitPlatformReporting) {
+        val junitBomDependency = junitBomVersion
+          ?.let { "testImplementation(platform(\"org.junit:junit-bom:$it\"))" }
+          .orEmpty()
         val reportingDependencyBlock = if (declareJUnitPlatformReportingIndirectly) {
           """
             val roborazziReportingIndirect by configurations.creating
@@ -500,6 +508,7 @@ dependencies {
             dependencies {
               roborazziReportingIndirect("io.github.takahirom.roborazzi:roborazzi-junit-platform-reporting")
               testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.12.2")
+              $junitBomDependency
             }
           """.trimIndent()
         } else {
@@ -507,6 +516,7 @@ dependencies {
             dependencies {
               testImplementation("io.github.takahirom.roborazzi:roborazzi-junit-platform-reporting")
               testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.12.2")
+              $junitBomDependency
             }
           """.trimIndent()
         }
