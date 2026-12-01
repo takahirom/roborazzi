@@ -29,16 +29,26 @@ import kotlin.math.roundToInt
  * Compose gives no node info for a node clipped out of view, such as one scrolled out of the
  * screen, but TalkBack scrolls to it, so build the node info Compose gives once it is in view.
  * Null for a node in view without node info, such as a link, which is read as part of its text,
- * and for a node that no parent scrolls into view, which TalkBack can't reach.
+ * and for a node that scrolling can't bring into view, which TalkBack can't reach.
  */
 internal fun offscreenNodeInfo(node: SemanticsNode, resources: Resources): AccessibilityNodeInfo? =
-  if (node.boundsInWindow.isEmpty && hasScrollingAncestor(node)) composeNodeInfo(node, resources) else null
+  if (node.boundsInWindow.isEmpty && canScrollIntoView(node)) composeNodeInfo(node, resources) else null
 
-internal fun hasScrollingAncestor(node: SemanticsNode): Boolean =
-  generateSequence(node.parent) { it.parent }.any {
+/**
+ * Whether scrolling can bring [node] into view: it is in the content of the closest parent that
+ * scrolls, and no parent in between clips it out. Scrolling moves a parent that clips and its
+ * content together, so it can't bring a node clipped out by one into view.
+ */
+internal fun canScrollIntoView(node: SemanticsNode): Boolean {
+  val scrolling = generateSequence(node.parent) { it.parent }.firstOrNull {
     it.config.contains(SemanticsProperties.VerticalScrollAxisRange) ||
       it.config.contains(SemanticsProperties.HorizontalScrollAxisRange)
-  }
+  } ?: return false
+  // The coordinates of a node are inside its modifiers, so this leaves out the clip of the
+  // scrolling parent itself and keeps the clips of the parents in between.
+  return !scrolling.layoutInfo.coordinates
+    .localBoundingBoxOf(node.layoutInfo.coordinates, clipBounds = true).isEmpty
+}
 
 /**
  * The Compose nodes in view that [offscreenNodeInfoComparison] compared, and for each one where the
