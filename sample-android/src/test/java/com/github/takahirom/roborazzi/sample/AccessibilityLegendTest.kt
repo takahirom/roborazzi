@@ -83,6 +83,7 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.github.takahirom.roborazzi.fetchRobolectricWindowRoots
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -563,15 +564,18 @@ class AccessibilityLegendTest {
     }
     composeTestRule.waitForIdle()
     val manager = composeTestRule.activity.getSystemService(AccessibilityManager::class.java)
+    // Fails once the screen reader is on, so the legend must turn it off again.
+    val failure = IllegalStateException("Listener failed")
     val listener = AccessibilityManager.AccessibilityStateChangeListener { enabled ->
-      if (enabled) throw IllegalStateException("Listener failed")
+      if (enabled) throw failure
     }
     manager.addAccessibilityStateChangeListener(listener)
     try {
       val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
-      assertThrows(IllegalStateException::class.java) {
+      val thrown = assertThrows(IllegalStateException::class.java) {
         accessibilityLegendText(RoboComponent.View(content, RoborazziOptions()))
       }
+      assertSame(failure, thrown)
     } finally {
       manager.removeAccessibilityStateChangeListener(listener)
     }
