@@ -22,10 +22,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Compose gives no node info for a node scrolled out of view, so the legend builds it from the
- * semantics. For each Compose node in view of each [A11yLegendPattern], checks that the node info
- * built that way gives the TalkBack rules the same facts as the node info Compose builds, so a
- * node is read the same whether it is in view or not.
+ * Compose gives no node info for a node scrolled out of view, so the legend builds it by calling
+ * the private method of Compose that fills the node info of a node in view. For each Compose node
+ * in view of each [A11yLegendPattern], checks that the node info built that way gives the TalkBack
+ * rules the same facts as the node info Compose gives a screen reader, so a node is read the same
+ * whether it is in view or not, and a change of that method in Compose is caught.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

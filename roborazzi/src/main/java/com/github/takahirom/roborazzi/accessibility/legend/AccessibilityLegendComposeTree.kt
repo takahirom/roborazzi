@@ -41,7 +41,7 @@ internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
   val positions = traversalPositions(infos)
   val androidViewHolders = androidViewHolders(root.view)
   fun build(node: SemanticsNode): List<A11yNode> {
-    val info = (infos[node.id] ?: offscreenNodeInfo(node, root.view.resources))?.let(::factsOf) ?: return emptyList()
+    val info = (infos[node.id] ?: offscreenNodeInfo(node, root.view))?.let(::factsOf) ?: return emptyList()
     androidViewHolders[node.layoutInfo]?.let { holder ->
       // Compose gives screen readers the holder View of an AndroidView in place of its node, and
       // TalkBack stops at the Views in it as in a View layout (F4b).
