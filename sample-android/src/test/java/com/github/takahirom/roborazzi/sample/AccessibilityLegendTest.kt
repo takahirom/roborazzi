@@ -54,6 +54,7 @@ import androidx.core.view.AccessibilityDelegateCompat
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
@@ -473,6 +474,48 @@ class AccessibilityLegendTest {
       """
       1. "Outer"
       2. "Inner" · offscreen
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun composeLegendTextLeavesOutANodeOutsideAScrollingColumnThatHasNothingToScroll() {
+    // The text is drawn below the Column without making its content taller, so the Column has
+    // nothing to scroll and can't bring the text into view.
+    composeTestRule.setContent {
+      Column {
+        Column(modifier = Modifier.size(width = 300.dp, height = 100.dp).verticalScroll(rememberScrollState())) {
+          Text(text = "Shown")
+          Text(text = "Below", modifier = Modifier.offset(y = 200.dp))
+        }
+      }
+    }
+
+    val node = composeTestRule.onRoot().fetchSemanticsNode()
+
+    assertEquals("1. \"Shown\"", accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions())))
+  }
+
+  @Test
+  fun composeLegendTextReadsAFlippedNodeThatARowBringsIntoView() {
+    // The text is flipped upside down in place, so the Row can still scroll it into view.
+    composeTestRule.setContent {
+      Box(modifier = Modifier.width(300.dp)) {
+        Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
+          Text(text = "Shown", modifier = Modifier.width(300.dp))
+          Spacer(modifier = Modifier.width(2000.dp))
+          Text(text = "Flipped", modifier = Modifier.graphicsLayer(scaleY = -1f))
+        }
+      }
+    }
+
+    val node = composeTestRule.onRoot().fetchSemanticsNode()
+
+    assertEquals(
+      """
+      1. "Shown"
+      2. "Flipped" · offscreen
       """.trimIndent(),
       accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions())),
     )

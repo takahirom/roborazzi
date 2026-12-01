@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import java.lang.reflect.Field
 import java.lang.reflect.Method
@@ -36,19 +37,17 @@ internal fun canScrollIntoView(node: SemanticsNode): Boolean {
   var from = node.layoutInfo.coordinates
   var rect = Rect(Offset.Zero, from.size.toSize())
   var scrolls = false
-  // A parent with scrolling turned off still has a scroll range, but no action to scroll with: it
-  // only clips, like a parent that doesn't scroll.
+  // A parent with scrolling turned off still has a scroll range, but no action to scroll with, and
+  // a parent with nothing to scroll has a range of 0: either only clips, like a parent that doesn't
+  // scroll.
   val scrollingParents = generateSequence(node.parent) { it.parent }.filter {
-    it.config.contains(SemanticsActions.ScrollBy) && (
-      it.config.contains(SemanticsProperties.VerticalScrollAxisRange) ||
-        it.config.contains(SemanticsProperties.HorizontalScrollAxisRange)
-      )
+    it.config.contains(SemanticsActions.ScrollBy) && (scrollsHorizontally(it) || scrollsVertically(it))
   }
   for (scrolling in scrollingParents) {
     val to = scrolling.layoutInfo.coordinates
     rect = rectIn(to = to, from = from, rect = rect) ?: return false
-    val scrollsHorizontally = scrolling.config.contains(SemanticsProperties.HorizontalScrollAxisRange)
-    val scrollsVertically = scrolling.config.contains(SemanticsProperties.VerticalScrollAxisRange)
+    val scrollsHorizontally = scrollsHorizontally(scrolling)
+    val scrollsVertically = scrollsVertically(scrolling)
     val width = to.size.width.toFloat()
     val height = to.size.height.toFloat()
     if (!scrollsHorizontally && (rect.right <= 0 || rect.left >= width)) return false
@@ -76,9 +75,23 @@ internal fun canScrollIntoView(node: SemanticsNode): Boolean {
 private fun rectIn(to: LayoutCoordinates, from: LayoutCoordinates, rect: Rect): Rect? {
   val clip = to.localBoundingBoxOf(from, clipBounds = true)
   if (clip.isEmpty) return null
-  val moved = rect.translate(to.localPositionOf(from, Offset.Zero))
+  // Map each corner, so that a scale, a rotation or a flip between them moves [rect] as drawn.
+  val corners = listOf(rect.topLeft, rect.topRight, rect.bottomLeft, rect.bottomRight)
+    .map { to.localPositionOf(from, it) }
+  val moved = Rect(
+    left = corners.minOf { it.x },
+    top = corners.minOf { it.y },
+    right = corners.maxOf { it.x },
+    bottom = corners.maxOf { it.y },
+  )
   return moved.intersect(clip).takeUnless { it.isEmpty }
 }
+
+private fun scrollsHorizontally(node: SemanticsNode): Boolean =
+  node.config.getOrNull(SemanticsProperties.HorizontalScrollAxisRange)?.let { it.maxValue() > 0f } == true
+
+private fun scrollsVertically(node: SemanticsNode): Boolean =
+  node.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.let { it.maxValue() > 0f } == true
 
 /**
  * The Compose nodes in view that [offscreenNodeInfoComparison] compared, and for each one where the
