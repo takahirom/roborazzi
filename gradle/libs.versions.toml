@@ -45,6 +45,7 @@ androidx-compose-ui-tooling = "1.4.0"
 androidx-compose-ui-tooling-preview = "1.8.3"
 androidx-constraintlayout = "2.1.4"
 androidx-core-ktx = "1.8.0"
+androidx-recyclerview = "1.1.0"
 androidx-lifecycle = "2.6.1"
 androidx-navigation = "2.7.7"
 androidx-test-espresso-core = "3.5.1"
@@ -100,6 +101,7 @@ androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling", versi
 androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview", version.ref = "androidx-compose-ui-tooling-preview" }
 androidx-constraintlayout = { module = "androidx.constraintlayout:constraintlayout", version.ref = "androidx-constraintlayout" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx-core-ktx" }
+androidx-recyclerview = { module = "androidx.recyclerview:recyclerview", version.ref = "androidx-recyclerview" }
 androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "androidx-lifecycle" }
 androidx-navigation-fragment-ktx = { module = "androidx.navigation:navigation-fragment-ktx", version.ref = "androidx-navigation" }
 androidx-navigation-ui-ktx = { module = "androidx.navigation:navigation-ui-ktx", version.ref = "androidx-navigation" }

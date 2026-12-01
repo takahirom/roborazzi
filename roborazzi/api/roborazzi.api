@@ -1,9 +1,26 @@
 public final class com/github/takahirom/roborazzi/AccessibilityLegendEntriesKt {
+	public static final fun accessibilityLegendStops (Lcom/github/takahirom/roborazzi/RoboComponent;)Ljava/util/List;
 	public static final fun accessibilityLegendText (Lcom/github/takahirom/roborazzi/RoboComponent;)Ljava/lang/String;
 }
 
 public final class com/github/takahirom/roborazzi/AccessibilityLegendKt {
 	public static final fun AccessibilityLegend (Lcom/github/takahirom/roborazzi/RoborazziOptions$CaptureType$Companion;)Lcom/github/takahirom/roborazzi/RoborazziOptions$CaptureType;
+}
+
+public final class com/github/takahirom/roborazzi/AccessibilityLegendStop {
+	public fun <init> (Ljava/lang/String;ZLjava/lang/String;ZLjava/util/List;ZLjava/util/List;ZZLjava/lang/String;Z)V
+	public final fun getActions ()Ljava/util/List;
+	public final fun getClickable ()Z
+	public final fun getHasAction ()Z
+	public final fun getHasActionsMenu ()Z
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getLine ()Ljava/lang/String;
+	public final fun getNotClickable ()Z
+	public final fun getOffscreen ()Z
+	public final fun getPosition ()Ljava/lang/String;
+	public final fun getProblem ()Z
+	public final fun getRole ()Ljava/lang/String;
+	public final fun getStates ()Ljava/util/List;
 }
 
 public final class com/github/takahirom/roborazzi/CaptureDumpKt {

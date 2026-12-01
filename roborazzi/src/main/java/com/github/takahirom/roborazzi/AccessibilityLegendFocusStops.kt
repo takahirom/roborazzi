@@ -1,0 +1,170 @@
+package com.github.takahirom.roborazzi
+
+import android.graphics.Rect
+import androidx.recyclerview.widget.RecyclerView
+import com.github.takahirom.roborazzi.NodeFacts.ActionKind
+
+/** [collection] is the nearest ancestor of [node] that TalkBack reads a position in. */
+internal class Stop(val node: A11yNode, val sortKey: List<Int>, val collection: A11yNode?)
+
+/**
+ * The order of the nodes under one Compose root, or of the Views outside of any. A node Compose
+ * doesn't order is read after the ordered node before it in the tree. A Compose root starts a new
+ * order, which [prefix], the key of the root in the order around it, places as a whole.
+ */
+internal class TraversalOrder(private val prefix: List<Int>) {
+  private var lastPosition = -1
+  private var sequence = 0
+
+  fun visit(node: A11yNode) {
+    node.traversalPosition?.let {
+      lastPosition = it
+      sequence = 0
+    }
+  }
+
+  fun keyOf(node: A11yNode): List<Int> =
+    prefix + (node.traversalPosition?.let { listOf(it, 0) } ?: listOf(lastPosition, ++sequence))
+
+  fun inner(): TraversalOrder = TraversalOrder(prefix + listOf(lastPosition, ++sequence))
+}
+
+internal val SORT_KEY_ORDER = Comparator<List<Int>> { a, b ->
+  a.zip(b).firstOrNull { (x, y) -> x != y }?.let { (x, y) -> x.compareTo(y) } ?: a.size.compareTo(b.size)
+}
+
+/** Walks [tree] in TalkBack order and adds an entry for each focus stop and pane. */
+internal fun collectStops(tree: A11yNode, walk: LegendWalk) {
+  withoutHidden(tree, walk)?.let { collectVisibleStops(tree = it, walk = walk) }
+}
+
+/** [node] without what TalkBack can't reach, so the rules below don't need to check for it. */
+internal fun withoutHidden(node: A11yNode, walk: LegendWalk): A11yNode? {
+  if (isHidden(node, walk)) return null
+  return node.copy(children = node.children.mapNotNull { withoutHidden(it, walk) })
+}
+
+internal fun collectVisibleStops(tree: A11yNode, walk: LegendWalk) {
+  val stops = mutableListOf<Stop>()
+  val panes = mutableListOf<A11yNode>()
+  fun visit(
+    node: A11yNode,
+    insideStop: Boolean,
+    inContainer: Boolean,
+    collection: A11yNode?,
+    outerOrder: TraversalOrder,
+  ) {
+    val order = if (node.ordersTraversal) outerOrder.inner() else outerOrder
+    order.visit(node)
+    // An actionable node inside a focus stop still gets its own stop, and is not read with it.
+    val stop = (!insideStop || isActionable(node)) &&
+      (node.isFocusStop || inContainer && isScrollItem(node))
+    if (stop) {
+      stops += Stop(node = node, sortKey = order.keyOf(node), collection = collection)
+    } else if (!insideStop && paneTitle(node) != null && ownLabel(node) == null) {
+      panes += node
+    }
+    // TalkBack doesn't see a collection that is not important for accessibility, such as a
+    // RadioGroup, so it reads no position in it.
+    val childCollection =
+      node.takeIf { it.info.collectionInfo != null && it.info.isImportantForAccessibility }
+        ?: collection
+    node.children.forEach {
+      visit(
+        it,
+        insideStop = (insideStop || stop) && !isContainer(node),
+        inContainer = isContainer(node),
+        collection = childCollection,
+        outerOrder = order,
+      )
+    }
+  }
+  visit(tree, insideStop = false, inContainer = false, collection = null, outerOrder = TraversalOrder(emptyList()))
+  val base = walk.entries.size
+  stops.sortedWith(compareBy(SORT_KEY_ORDER) { it.sortKey })
+    .forEachIndexed { index, stop ->
+      val position = stop.collection?.let { positionIn(collection = it, item = stop.node) }
+      walk.entries += entryOf(stop.node, walk, order = base + index, position = position)
+    }
+  panes.forEach { pane ->
+    walk.entries += AccessibilityLegendEntry(
+      line = "",
+      details = emptyList(),
+      bounds = pane.bounds.relativeTo(walk.origin),
+      offscreen = isOffscreen(pane, walk),
+      container = "pane \"${paneTitle(pane)}\": announced when shown",
+    )
+  }
+}
+
+/**
+ * Hidden from TalkBack with its descendants: hideFromAccessibility, invisibleToUser, alpha 0. An
+ * element scrolled out of the screen is not visible to the user either, but TalkBack scrolls to
+ * it, so it stays in the legend marked as offscreen.
+ */
+internal fun isHidden(node: A11yNode, walk: LegendWalk): Boolean =
+  !node.info.isVisibleToUser && !isOffscreen(node, walk)
+
+internal fun isOffscreen(node: A11yNode, walk: LegendWalk): Boolean {
+  val rect = node.bounds.relativeTo(walk.origin)
+  return rect.isEmpty || !Rect.intersects(rect, walk.screen)
+}
+
+/**
+ * TalkBack can move its focus to the node: clickable or long clickable, by its flag or its action,
+ * focusable, or marked for screen readers.
+ */
+internal fun isActionable(node: A11yNode): Boolean = with(node.info) {
+  isClickable || isLongClickable || isFocusable || has(ActionKind.Click) || has(ActionKind.LongClick) ||
+    isScreenReaderFocusable
+}
+
+/**
+ * A list or a scroll view: TalkBack moves into its items instead of reading it as one. A
+ * RecyclerView is a list even when it can't scroll, but a LazyColumn that can't scroll is not:
+ * TalkBack reads each row of a short RecyclerView as one stop, and each text of a short LazyColumn
+ * row as its own (E11b and E11c).
+ */
+internal fun isContainer(node: A11yNode): Boolean = node.children.isNotEmpty() && (
+  node.info.className == RECYCLER_VIEW || node.info.has(ActionKind.Scroll)
+  )
+
+internal const val RECYCLER_VIEW = "androidx.recyclerview.widget.RecyclerView"
+
+/**
+ * A focus stop is an actionable node that has something to read or no children, or a node with
+ * something to read outside of any actionable node.
+ */
+internal fun isFocusStopNode(node: A11yNode): Boolean {
+  if (!node.info.isImportantForAccessibility || isContainer(node)) return false
+  return if (isActionable(node)) {
+    node.children.isEmpty() || speaks(node) || node.readChildren.any(::speaks)
+  } else {
+    speaks(node) || paneTitle(node) == null && liveRegion(node) != null && node.readChildren.any(::speaks)
+  }
+}
+
+/** TalkBack stops at an item of a list or a scroll view that has something to read. */
+internal fun isScrollItem(node: A11yNode): Boolean = node.info.isImportantForAccessibility &&
+  !isContainer(node) && (speaks(node) || node.readChildren.any(::speaks))
+
+/** The node has its own text, description or state to read. */
+internal fun speaks(node: A11yNode): Boolean = with(node.info) {
+  ownLabel(node) != null || stateDescriptionOf(this) != null || isCheckable || rangeInfo != null ||
+    isEditable
+}
+
+/**
+ * The descendants TalkBack reads as part of [node], in order: the ones that are not focus stops
+ * or in a list. A node with a content description is read by it alone, without its descendants.
+ */
+internal fun readChildrenOf(node: A11yNode): List<A11yNode> {
+  if (node.info.contentDescription.toLabel() != null) return emptyList()
+  return node.children.flatMap { child ->
+    when {
+      isActionable(child) && child.isFocusStop -> emptyList()
+      isContainer(child) -> emptyList()
+      else -> listOf(child) + child.readChildren
+    }
+  }
+}
