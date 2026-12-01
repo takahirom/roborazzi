@@ -2,7 +2,8 @@
 
 `record.py` records what TalkBack says on an emulator for each accessibility legend pattern in
 `sample-android/src/main/java/com/github/takahirom/roborazzi/sample/a11ylegend/A11yLegendPatterns.kt`.
-The recordings are in `sample-android/src/test/resources/talkback-oracle`.
+The recordings in `sample-android/src/test/resources/talkback-oracle` are the expected answers of
+`A11yLegendTalkBackOracleTest`, which checks the legend of each pattern against them in Robolectric.
 
 Record again when you add a pattern, change one, or want to check a newer TalkBack.
 
@@ -43,6 +44,19 @@ it to the first element on the screen; the script checks that it does. It writes
 
 Touches are sent through the emulator console, because TalkBack ignores the ones from
 `adb shell input`.
+
+Afterwards, run the test and check the legend of the changed patterns:
+
+```sh
+./gradlew :sample-android:testDebugUnitTest --tests '*A11yLegendTalkBackOracleTest*'
+```
+
+The legend of each pattern is pinned in `sample-android/src/test/resources/legend-expected`. When it
+changes on purpose, copy the new one from `sample-android/build/legend-actual`.
+
+To read the recordings and the legends side by side, open
+`sample-android/src/test/resources/legend-vs-talkback.md`, which `A11yLegendComparisonTableTest`
+keeps up to date in the same way.
 
 ## Limits
 
