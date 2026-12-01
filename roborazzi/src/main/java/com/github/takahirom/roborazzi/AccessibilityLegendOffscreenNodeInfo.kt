@@ -3,6 +3,7 @@ package com.github.takahirom.roborazzi
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -23,8 +24,9 @@ internal fun offscreenNodeInfo(node: SemanticsNode, view: View): AccessibilityNo
 /**
  * Whether scrolling can bring [node] into view: it is in the content of the closest parent that
  * scrolls, no parent in between clips it out, and it is in view on an axis the parent doesn't
- * scroll on. Scrolling moves a parent that clips and its content together, so it can't bring a
- * node clipped out by one into view.
+ * scroll on, in the parent and in the part of the parent that is in view. Scrolling moves a parent
+ * that clips and its content together, so it can't bring a node clipped out by one into view. When
+ * none of the scrolling parent is in view, another one must scroll it into view first.
  */
 internal fun canScrollIntoView(node: SemanticsNode): Boolean {
   // A parent with scrolling turned off still has a scroll range, but no action to scroll with: it
@@ -41,8 +43,14 @@ internal fun canScrollIntoView(node: SemanticsNode): Boolean {
   if (rect.isEmpty) return false
   val scrollsHorizontally = scrolling.config.contains(SemanticsProperties.HorizontalScrollAxisRange)
   val scrollsVertically = scrolling.config.contains(SemanticsProperties.VerticalScrollAxisRange)
-  return (scrollsHorizontally || rect.right > 0 && rect.left < scrolling.size.width) &&
+  val inScrollingParent = (scrollsHorizontally || rect.right > 0 && rect.left < scrolling.size.width) &&
     (scrollsVertically || rect.bottom > 0 && rect.top < scrolling.size.height)
+  if (!inScrollingParent) return false
+  val shown = scrolling.boundsInWindow
+  if (shown.isEmpty) return canScrollIntoView(scrolling)
+  val inWindow = rect.translate(scrolling.layoutInfo.coordinates.positionInWindow())
+  return (scrollsHorizontally || inWindow.right > shown.left && inWindow.left < shown.right) &&
+    (scrollsVertically || inWindow.bottom > shown.top && inWindow.top < shown.bottom)
 }
 
 /**

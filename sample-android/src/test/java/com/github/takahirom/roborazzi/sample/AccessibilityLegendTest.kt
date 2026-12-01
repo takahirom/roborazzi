@@ -54,6 +54,8 @@ import androidx.core.view.AccessibilityDelegateCompat
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.error
@@ -365,6 +367,55 @@ class AccessibilityLegendTest {
 
     assertEquals(
       "1. \"Shown\"",
+      accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun composeLegendTextLeavesOutAPartOfTheScreenInAScrollingColumnClippedOutByAParentThatDoesNotScroll() {
+    // Only the content of the scrolling Column is captured, and the box clips all of the scrolling
+    // Column out.
+    composeTestRule.setContent {
+      Column {
+        Box(modifier = Modifier.size(50.dp).clipToBounds()) {
+          Column(modifier = Modifier.offset(y = 100.dp).verticalScroll(rememberScrollState())) {
+            Column(modifier = Modifier.testTag("content")) {
+              Text(text = "Inside")
+              Spacer(modifier = Modifier.height(2000.dp))
+            }
+          }
+        }
+        Text(text = "Shown")
+      }
+    }
+
+    val node = composeTestRule.onNodeWithTag("content").fetchSemanticsNode()
+
+    assertEquals("", accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions())))
+  }
+
+  @Test
+  fun composeLegendTextLeavesOutNodesARowCanMoveOnlyAlongAClipAboveIt() {
+    // The box clips the bottom half of the Row. Scrolling sideways brings "Reachable" into view,
+    // but not "Low", which is in the clipped half.
+    composeTestRule.setContent {
+      Box(modifier = Modifier.size(width = 300.dp, height = 50.dp).clipToBounds()) {
+        Row(modifier = Modifier.offset(y = 25.dp).height(50.dp).horizontalScroll(rememberScrollState())) {
+          Text(text = "Shown", modifier = Modifier.width(300.dp))
+          Spacer(modifier = Modifier.width(2000.dp))
+          Text(text = "Reachable", modifier = Modifier.align(Alignment.Top))
+          Text(text = "Low", modifier = Modifier.align(Alignment.Bottom))
+        }
+      }
+    }
+
+    val node = composeTestRule.onRoot().fetchSemanticsNode()
+
+    assertEquals(
+      """
+      1. "Shown"
+      2. "Reachable" · offscreen
+      """.trimIndent(),
       accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions())),
     )
   }
