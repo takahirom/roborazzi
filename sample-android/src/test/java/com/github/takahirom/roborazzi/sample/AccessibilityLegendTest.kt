@@ -394,6 +394,36 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun viewLegendTextLeavesOutViewsInAScrollViewClippedOutByAParentThatDoesNotScroll() {
+    // The frame clips the whole ScrollView out, so no scrolling brings its content into view.
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      val content = LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(FrameLayout(activity).apply {
+          addView(ScrollView(activity).apply {
+            addView(LinearLayout(activity).apply {
+              orientation = LinearLayout.VERTICAL
+              addView(TextView(activity).apply { text = "Inside" })
+              addView(TextView(activity).apply { text = "Far"; height = 3000 })
+            })
+          }, FrameLayout.LayoutParams(100, 100).apply { topMargin = 200 })
+        }, LinearLayout.LayoutParams(100, 100))
+        addView(Button(activity).apply { text = "Shown"; isAllCaps = false })
+      }
+      activity.setContentView(content)
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    assertEquals(
+      "1. \"Shown\" · Button",
+      accessibilityLegendText(RoboComponent.View(content.getChildAt(0), RoborazziOptions())),
+    )
+  }
+
+  @Test
   fun viewLegendTextReadsAViewMovedIntoItsClippingParentBelowTheScreen() {
     // The translation moves the button into the frame, so scrolling down brings it into view.
     composeTestRule.runOnUiThread {
