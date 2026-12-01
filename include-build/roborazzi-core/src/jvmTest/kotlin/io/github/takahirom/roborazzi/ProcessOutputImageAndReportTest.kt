@@ -268,13 +268,20 @@ class ProcessOutputImageAndReportTest {
   fun recordWritesWithoutLoadingWhenTheGoldenDoesNotExist() {
     val goldenFile = File(temporaryFolder.root, "golden.png")
     var saved = false
+    var loaded = false
 
     recordWithSkip(
       goldenFile = goldenFile,
       newCanvas = FakeRoboCanvas(pixelDifferences = 0, onSave = { saved = true }),
-      goldenCanvas = { error("A missing golden must not be loaded") },
+      goldenCanvas = {
+        loaded = true
+        FakeRoboCanvas()
+      },
     )
 
+    // Checked here, not by throwing from the factory, because a failure to load the golden is
+    // caught and treated as "not identical".
+    assertFalse("A missing golden must not be loaded", loaded)
     assertTrue(saved)
   }
 }
