@@ -4,7 +4,7 @@
 See README.md in this directory for the setup. For each pattern id this script launches
 A11yLegendPatternActivity on the emulator, moves TalkBack focus to the first element, then swipes
 right through every element and writes the spoken text and hint of each focus stop to
-sample-android/src/test/resources/talkback-oracle/<id>.txt.
+sample-android/src/test/resources/talkback-oracle/<id>-<name>.txt.
 
 usage: record.py [PATTERN_ID ...]   (no ids: every pattern in A11yLegendPatterns.kt)
 """
@@ -199,7 +199,13 @@ def talkback_version():
 
 
 def main():
-    ids = sys.argv[1:] or re.findall(r'A11yLegendPattern\.\w+\("(\w+)"\)', open(PATTERNS_KT).read())
+    names = dict(re.findall(r'A11yLegendPattern\.\w+\("(\w+)", "([\w-]+)"\)', open(PATTERNS_KT).read()))
+    if not names:
+        sys.exit(f"No patterns found in {PATTERNS_KT}")
+    ids = sys.argv[1:] or list(names)
+    unknown = [pattern_id for pattern_id in ids if pattern_id not in names]
+    if unknown:
+        sys.exit(f"Unknown patterns: {' '.join(unknown)}")
     os.makedirs(OUT_DIR, exist_ok=True)
     header = (
         f"# TalkBack {talkback_version()}, API {adb('shell', 'getprop', 'ro.build.version.sdk').strip()}"
@@ -210,7 +216,7 @@ def main():
     for pattern_id in ids:
         stops = record(console, pattern_id)
         lines = [f"{i + 1}. {text} | {hint}".rstrip(" |") for i, (_, text, hint) in enumerate(stops)]
-        with open(os.path.join(OUT_DIR, f"{pattern_id}.txt"), "w") as f:
+        with open(os.path.join(OUT_DIR, f"{pattern_id}-{names[pattern_id]}.txt"), "w") as f:
             f.write(header + "\n".join(lines) + "\n")
         print(f"== {pattern_id}\n" + "\n".join(lines), flush=True)
 

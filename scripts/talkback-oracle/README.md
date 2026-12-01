@@ -6,6 +6,10 @@ The recordings are in `sample-android/src/test/resources/talkback-oracle`.
 
 Record again when you add a pattern, change one, or want to check a newer TalkBack.
 
+Each pattern has a short id, such as `D5`, and a name that says what it shows, such as
+`check-box-switch-and-radio-buttons`. The script takes the id, and the files of the pattern are named
+by both, such as `talkback-oracle/D5-check-box-switch-and-radio-buttons.txt`.
+
 ## Setup
 
 1. Start an emulator with Google Play services (the recordings were made on API 36 with TalkBack

@@ -111,10 +111,26 @@ import androidx.recyclerview.widget.RecyclerView
  * scripts/talkback-oracle/README.md) and in Robolectric by the legend tests, so both see the same UI.
  */
 sealed interface A11yLegendPattern {
+  /** A short key, such as "D5", that the activity and scripts/talkback-oracle/record.py take. */
   val id: String
 
-  class Compose(override val id: String, val content: @Composable () -> Unit) : A11yLegendPattern
-  class Views(override val id: String, val create: (Context) -> View) : A11yLegendPattern
+  /** What the pattern shows, such as "check-box-switch-and-radio-buttons". */
+  val name: String
+
+  /** The name of the files of the pattern, such as its TalkBack recording, and of its tests. */
+  val fileName: String get() = "$id-$name"
+
+  class Compose(
+    override val id: String,
+    override val name: String,
+    val content: @Composable () -> Unit,
+  ) : A11yLegendPattern
+
+  class Views(
+    override val id: String,
+    override val name: String,
+    val create: (Context) -> View,
+  ) : A11yLegendPattern
 }
 
 private val share = android.R.drawable.ic_menu_share
@@ -122,44 +138,44 @@ private val star = android.R.drawable.btn_star_big_on
 
 val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
   // region A. Compose basics
-  A11yLegendPattern.Compose("A1") { Text("Volume") },
-  A11yLegendPattern.Compose("A2") {
+  A11yLegendPattern.Compose("A1", "text") { Text("Volume") },
+  A11yLegendPattern.Compose("A2", "buttons") {
     Column {
       Button(onClick = {}) { Text("Save") }
       TextButton(onClick = {}) { Text("Cancel") }
     }
   },
-  A11yLegendPattern.Compose("A3") {
+  A11yLegendPattern.Compose("A3", "button-with-icon-and-text") {
     Button(onClick = {}) {
       Icon(painterResource(share), contentDescription = "Add")
       Text("Item")
     }
   },
-  A11yLegendPattern.Compose("A4") {
+  A11yLegendPattern.Compose("A4", "icon-button") {
     IconButton(onClick = {}) { Icon(painterResource(share), contentDescription = "Share") }
   },
-  A11yLegendPattern.Compose("A5") {
+  A11yLegendPattern.Compose("A5", "icon-button-without-description") {
     IconButton(onClick = {}) { Icon(painterResource(share), contentDescription = null) }
   },
-  A11yLegendPattern.Compose("A6") {
+  A11yLegendPattern.Compose("A6", "images") {
     Column {
       Image(painterResource(star), contentDescription = null)
       Image(painterResource(star), contentDescription = "Logo")
     }
   },
-  A11yLegendPattern.Compose("A7") {
+  A11yLegendPattern.Compose("A7", "text-with-description") {
     Text("12", modifier = Modifier.semantics { contentDescription = "12 unread" })
   },
-  A11yLegendPattern.Compose("A8") {
+  A11yLegendPattern.Compose("A8", "heading") {
     Column {
       Text("Account", modifier = Modifier.semantics { heading() })
       Text("Body")
     }
   },
-  A11yLegendPattern.Compose("A9") {
+  A11yLegendPattern.Compose("A9", "disabled-button") {
     Button(onClick = {}, enabled = false) { Text("Save") }
   },
-  A11yLegendPattern.Compose("A10") {
+  A11yLegendPattern.Compose("A10", "fab-card-list-item-and-chip") {
     Column {
       FloatingActionButton(onClick = {}) {
         Icon(painterResource(share), contentDescription = "Compose")
@@ -174,48 +190,48 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
   },
   // endregion
   // region B. Compose merging / structure
-  A11yLegendPattern.Compose("B1") {
+  A11yLegendPattern.Compose("B1", "clickable-row-of-texts") {
     Row(modifier = Modifier.clickable {}) {
       Text("Alpha")
       Spacer(Modifier.width(16.dp))
       Text("Beta")
     }
   },
-  A11yLegendPattern.Compose("B2") {
+  A11yLegendPattern.Compose("B2", "clickable-row-with-icon") {
     Row(modifier = Modifier.clickable {}) {
       Icon(painterResource(star), contentDescription = "Star")
       Text("Favorite")
     }
   },
-  A11yLegendPattern.Compose("B3") {
+  A11yLegendPattern.Compose("B3", "clickable-row-with-icon-button") {
     Row(modifier = Modifier.fillMaxWidth().clickable {}) {
       Text("Title")
       Spacer(Modifier.width(16.dp))
       IconButton(onClick = {}) { Icon(painterResource(share), contentDescription = "More") }
     }
   },
-  A11yLegendPattern.Compose("B4") {
+  A11yLegendPattern.Compose("B4", "merged-row-with-click-label") {
     Row(modifier = Modifier.semantics(mergeDescendants = true) {}) {
       Text("Inbox")
       Spacer(Modifier.width(16.dp))
       Text("Open", modifier = Modifier.semantics { onClick(label = "Open inbox") { true } })
     }
   },
-  A11yLegendPattern.Compose("B5a") {
+  A11yLegendPattern.Compose("B5a", "merged-row-with-switch") {
     Row(modifier = Modifier.semantics(mergeDescendants = true) {}) {
       Text("Wi-Fi")
       Spacer(Modifier.width(16.dp))
       Switch(checked = true, onCheckedChange = {})
     }
   },
-  A11yLegendPattern.Compose("B5b") {
+  A11yLegendPattern.Compose("B5b", "merged-row-with-long-click") {
     Row(modifier = Modifier.semantics(mergeDescendants = true) {}) {
       Text("Message")
       Spacer(Modifier.width(16.dp))
       Text("Hold", modifier = Modifier.semantics { onLongClick(label = "Copy") { true } })
     }
   },
-  A11yLegendPattern.Compose("B5c") {
+  A11yLegendPattern.Compose("B5c", "merged-row-with-custom-action") {
     Row(modifier = Modifier.semantics(mergeDescendants = true) {}) {
       Text("Message")
       Spacer(Modifier.width(16.dp))
@@ -227,26 +243,26 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       )
     }
   },
-  A11yLegendPattern.Compose("B6") {
+  A11yLegendPattern.Compose("B6", "merged-row-of-texts") {
     Row(modifier = Modifier.semantics(mergeDescendants = true) {}) {
       Text("Alpha")
       Spacer(Modifier.width(16.dp))
       Text("Beta")
     }
   },
-  A11yLegendPattern.Compose("B7") {
+  A11yLegendPattern.Compose("B7", "clear-and-set-semantics") {
     Box(modifier = Modifier.clearAndSetSemantics { contentDescription = "Summary" }) {
       Text("Child text")
     }
   },
-  A11yLegendPattern.Compose("B8") {
+  A11yLegendPattern.Compose("B8", "clickable-row-with-hidden-text") {
     Row(modifier = Modifier.clickable {}) {
       Text("Visible")
       Spacer(Modifier.width(16.dp))
       Text("Secret", modifier = Modifier.semantics { hideFromAccessibility() })
     }
   },
-  A11yLegendPattern.Compose("B9") {
+  A11yLegendPattern.Compose("B9", "hidden-texts") {
     Column {
       Text("Shown")
       @Suppress("DEPRECATION")
@@ -255,13 +271,13 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       Text("Transparent", modifier = Modifier.alpha(0f))
     }
   },
-  A11yLegendPattern.Compose("B11a") {
+  A11yLegendPattern.Compose("B11a", "traversal-index") {
     Column {
       Text("Second", modifier = Modifier.semantics { traversalIndex = 1f })
       Text("First", modifier = Modifier.semantics { traversalIndex = 0f })
     }
   },
-  A11yLegendPattern.Compose("B11b") {
+  A11yLegendPattern.Compose("B11b", "traversal-groups") {
     Row {
       Column(modifier = Modifier.semantics { isTraversalGroup = true }) {
         Text("Left top")
@@ -274,7 +290,7 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       }
     }
   },
-  A11yLegendPattern.Compose("B12") {
+  A11yLegendPattern.Compose("B12", "lazy-column") {
     LazyColumn {
       items(30) { index ->
         Text(
@@ -286,14 +302,14 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
   },
   // endregion
   // region C. Compose state / actions
-  A11yLegendPattern.Compose("C1") {
+  A11yLegendPattern.Compose("C1", "switch-row") {
     Row(modifier = Modifier.toggleable(value = true, role = Role.Switch, onValueChange = {})) {
       Text("Save passwords")
       Spacer(Modifier.width(16.dp))
       Switch(checked = true, onCheckedChange = null)
     }
   },
-  A11yLegendPattern.Compose("C2") {
+  A11yLegendPattern.Compose("C2", "checkbox-rows") {
     Column {
       Row(modifier = Modifier.toggleable(value = false, role = Role.Checkbox, onValueChange = {})) {
         Checkbox(checked = false, onCheckedChange = null)
@@ -311,13 +327,13 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       }
     }
   },
-  A11yLegendPattern.Compose("C3") {
+  A11yLegendPattern.Compose("C3", "switch-and-checkbox-without-label") {
     Column {
       Switch(checked = true, onCheckedChange = {})
       Checkbox(checked = false, onCheckedChange = {})
     }
   },
-  A11yLegendPattern.Compose("C4") {
+  A11yLegendPattern.Compose("C4", "radio-button-rows") {
     Column(modifier = Modifier.selectableGroup()) {
       listOf("Small" to true, "Medium" to false).forEach { (label, selected) ->
         Row(
@@ -329,13 +345,13 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       }
     }
   },
-  A11yLegendPattern.Compose("C5a") {
+  A11yLegendPattern.Compose("C5a", "tab-row") {
     TabRow(selectedTabIndex = 0) {
       Tab(selected = true, onClick = {}, text = { Text("Inbox") })
       Tab(selected = false, onClick = {}, text = { Text("Sent") })
     }
   },
-  A11yLegendPattern.Compose("C5b") {
+  A11yLegendPattern.Compose("C5b", "navigation-bar") {
     NavigationBar {
       NavigationBarItem(
         selected = true,
@@ -351,7 +367,7 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       )
     }
   },
-  A11yLegendPattern.Compose("C6") {
+  A11yLegendPattern.Compose("C6", "click-and-long-click-labels") {
     Text(
       "Message",
       modifier = Modifier.combinedClickable(
@@ -362,10 +378,10 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       ),
     )
   },
-  A11yLegendPattern.Compose("C7") {
+  A11yLegendPattern.Compose("C7", "click-label") {
     Text("Message", modifier = Modifier.clickable(onClickLabel = "Open") {})
   },
-  A11yLegendPattern.Compose("C8") {
+  A11yLegendPattern.Compose("C8", "custom-actions") {
     Row(
       modifier = Modifier.clickable {}.semantics {
         customActions = listOf(
@@ -377,7 +393,7 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       Text("Email from Anna")
     }
   },
-  A11yLegendPattern.Compose("C9") {
+  A11yLegendPattern.Compose("C9", "state-description-and-expand") {
     Column {
       Text(
         "Details",
@@ -392,10 +408,10 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       )
     }
   },
-  A11yLegendPattern.Compose("C10") {
+  A11yLegendPattern.Compose("C10", "slider") {
     Slider(value = 30f, onValueChange = {}, valueRange = 0f..100f)
   },
-  A11yLegendPattern.Compose("C12") {
+  A11yLegendPattern.Compose("C12", "text-field-with-error") {
     OutlinedTextField(
       value = "anna@",
       onValueChange = {},
@@ -404,14 +420,14 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       supportingText = { Text("Invalid address") },
     )
   },
-  A11yLegendPattern.Compose("C13") {
+  A11yLegendPattern.Compose("C13", "text-field-placeholder") {
     Column {
       TextField(value = "", onValueChange = {}, placeholder = { Text("Search") })
       Spacer(Modifier.height(16.dp))
       BasicTextField(value = "", onValueChange = {}, modifier = Modifier.width(200.dp))
     }
   },
-  A11yLegendPattern.Compose("C14") {
+  A11yLegendPattern.Compose("C14", "password-text-field") {
     TextField(
       value = "secret",
       onValueChange = {},
@@ -419,7 +435,7 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       visualTransformation = PasswordVisualTransformation(),
     )
   },
-  A11yLegendPattern.Compose("C15") {
+  A11yLegendPattern.Compose("C15", "link-in-text") {
     Text(
       buildAnnotatedString {
         append("Read the ")
@@ -430,7 +446,7 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
   },
   // endregion
   // region D. Views basics
-  A11yLegendPattern.Views("D1") { context ->
+  A11yLegendPattern.Views("D1", "text-views") { context ->
     column(
       context,
       TextView(context).apply {
@@ -440,7 +456,7 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       TextView(context).apply { text = "Body" },
     )
   },
-  A11yLegendPattern.Views("D2") { context ->
+  A11yLegendPattern.Views("D2", "buttons") { context ->
     column(
       context,
       Button(context).apply { text = "Send" },
@@ -450,7 +466,7 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       },
     )
   },
-  A11yLegendPattern.Views("D3") { context ->
+  A11yLegendPattern.Views("D3", "image-buttons") { context ->
     column(
       context,
       ImageButton(context).apply {
@@ -460,7 +476,7 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       ImageButton(context).apply { setImageResource(share) },
     )
   },
-  A11yLegendPattern.Views("D4") { context ->
+  A11yLegendPattern.Views("D4", "image-views") { context ->
     column(
       context,
       ImageView(context).apply {
@@ -470,7 +486,7 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       ImageView(context).apply { setImageResource(star) },
     )
   },
-  A11yLegendPattern.Views("D5") { context ->
+  A11yLegendPattern.Views("D5", "check-box-switch-and-radio-buttons") { context ->
     column(
       context,
       CheckBox(context).apply { text = "Remember me" },
@@ -491,7 +507,7 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       },
     )
   },
-  A11yLegendPattern.Views("D6") { context ->
+  A11yLegendPattern.Views("D6", "edit-texts") { context ->
     column(
       context,
       EditText(context).apply {
@@ -509,7 +525,7 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       },
     )
   },
-  A11yLegendPattern.Views("D7") { context ->
+  A11yLegendPattern.Views("D7", "label-for-edit-text") { context ->
     val edit = EditText(context).apply { id = View.generateViewId() }
     column(
       context,
@@ -520,7 +536,7 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       edit,
     )
   },
-  A11yLegendPattern.Views("D9") { context ->
+  A11yLegendPattern.Views("D9", "seek-bar-and-progress-bar") { context ->
     column(
       context,
       SeekBar(context).apply {
@@ -533,13 +549,13 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       },
     )
   },
-  A11yLegendPattern.Views("D10") { context ->
+  A11yLegendPattern.Views("D10", "disabled-button") { context ->
     column(context, Button(context).apply {
       text = "Save"
       isEnabled = false
     })
   },
-  A11yLegendPattern.Views("D11") { context ->
+  A11yLegendPattern.Views("D11", "state-description-and-actions") { context ->
     column(
       context,
       TextView(context).apply {
@@ -566,13 +582,13 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
   },
   // endregion
   // region E. Views structure
-  A11yLegendPattern.Views("E1") { context ->
+  A11yLegendPattern.Views("E1", "clickable-row-of-texts") { context ->
     row(context, label(context, "Alpha"), label(context, "Beta")).apply { setOnClickListener {} }
   },
-  A11yLegendPattern.Views("E2") { context ->
+  A11yLegendPattern.Views("E2", "focusable-row-of-texts") { context ->
     row(context, label(context, "Alpha"), label(context, "Beta")).apply { isFocusable = true }
   },
-  A11yLegendPattern.Views("E3") { context ->
+  A11yLegendPattern.Views("E3", "clickable-row-with-image-button") { context ->
     row(
       context,
       label(context, "Title"),
@@ -582,7 +598,7 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       },
     ).apply { setOnClickListener {} }
   },
-  A11yLegendPattern.Views("E4") { context ->
+  A11yLegendPattern.Views("E4", "clickable-row-with-check-box") { context ->
     row(
       context,
       label(context, "Wi-Fi"),
@@ -593,13 +609,13 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       },
     ).apply { setOnClickListener {} }
   },
-  A11yLegendPattern.Views("E5") { context ->
+  A11yLegendPattern.Views("E5", "clickable-row-with-description") { context ->
     row(context, label(context, "Child text")).apply {
       contentDescription = "Summary"
       setOnClickListener {}
     }
   },
-  A11yLegendPattern.Views("E6") { context ->
+  A11yLegendPattern.Views("E6", "not-important-for-accessibility") { context ->
     column(
       context,
       label(context, "Shown"),
@@ -611,12 +627,12 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       },
     )
   },
-  A11yLegendPattern.Views("E7") { context ->
+  A11yLegendPattern.Views("E7", "screen-reader-focusable-row") { context ->
     row(context, label(context, "Alpha"), label(context, "Beta")).apply {
       ViewCompat.setScreenReaderFocusable(this, true)
     }
   },
-  A11yLegendPattern.Views("E9") { context ->
+  A11yLegendPattern.Views("E9", "recycler-view-clickable-rows") { context ->
     RecyclerView(context).apply {
       layoutManager = LinearLayoutManager(context)
       adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
@@ -636,7 +652,7 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       }
     }
   },
-  A11yLegendPattern.Views("E11") { context ->
+  A11yLegendPattern.Views("E11", "recycler-view-rows-of-texts") { context ->
     // Rows that are not clickable and hold two texts each.
     RecyclerView(context).apply {
       layoutManager = LinearLayoutManager(context)
@@ -656,7 +672,7 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       }
     }
   },
-  A11yLegendPattern.Views("E10") { context ->
+  A11yLegendPattern.Views("E10", "invisible-views") { context ->
     column(
       context,
       label(context, "Shown"),
@@ -667,7 +683,7 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
   },
   // endregion
   // region F. Cross-cutting
-  A11yLegendPattern.Compose("F1") {
+  A11yLegendPattern.Compose("F1", "alert-dialog") {
     Text("Inbox")
     AlertDialog(
       onDismissRequest = {},
@@ -675,7 +691,7 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       confirmButton = { TextButton(onClick = {}) { Text("Delete") } },
     )
   },
-  A11yLegendPattern.Compose("F2a") {
+  A11yLegendPattern.Compose("F2a", "dropdown-menu") {
     Box {
       Text("Anchor")
       DropdownMenu(expanded = true, onDismissRequest = {}) {
@@ -684,19 +700,19 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       }
     }
   },
-  A11yLegendPattern.Compose("F2b") {
+  A11yLegendPattern.Compose("F2b", "popup") {
     Box {
       Text("Anchor")
       Popup { Text("Popup text") }
     }
   },
-  A11yLegendPattern.Compose("F4") {
+  A11yLegendPattern.Compose("F4", "android-view-in-compose") {
     Column {
       Text("Compose text")
       AndroidView(factory = { context -> Button(context).apply { text = "Native" } })
     }
   },
-  A11yLegendPattern.Views("F5") { context ->
+  A11yLegendPattern.Views("F5", "compose-view-in-views") { context ->
     column(
       context,
       label(context, "View top"),
@@ -704,12 +720,12 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       label(context, "View bottom"),
     )
   },
-  A11yLegendPattern.Compose("F6") {
+  A11yLegendPattern.Compose("F6", "vertical-scroll-column") {
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
       repeat(40) { index -> Text("Line $index", modifier = Modifier.padding(vertical = 8.dp)) }
     }
   },
-  A11yLegendPattern.Compose("F7a") {
+  A11yLegendPattern.Compose("F7a", "scaffold") {
     Scaffold(
       topBar = { TopAppBar(title = { Text("Title") }) },
       bottomBar = { BottomAppBar { Text("Bottom") } },
@@ -717,7 +733,7 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       Text("Content", modifier = Modifier.padding(padding))
     }
   },
-  A11yLegendPattern.Compose("F7b") {
+  A11yLegendPattern.Compose("F7b", "rtl-row") {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
       Row {
         Text("Start")
@@ -726,7 +742,7 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       }
     }
   },
-  A11yLegendPattern.Compose("F7c") {
+  A11yLegendPattern.Compose("F7c", "two-columns") {
     Row {
       Column {
         Text("Left top")
@@ -743,7 +759,7 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
   // region G. What a focus stop reads inside a descendant with a content description
   // TalkBack reads such a descendant by its description. These check whether it also reads the
   // checked box and the text inside it.
-  A11yLegendPattern.Views("G1") { context ->
+  A11yLegendPattern.Views("G1", "views-card-description-over-check-box") { context ->
     column(
       context,
       row(
@@ -764,7 +780,7 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       label(context, "After"),
     )
   },
-  A11yLegendPattern.Compose("G2") {
+  A11yLegendPattern.Compose("G2", "compose-card-description-over-checkbox") {
     Column {
       Row(modifier = Modifier.clickable {}) {
         Text("Order")
