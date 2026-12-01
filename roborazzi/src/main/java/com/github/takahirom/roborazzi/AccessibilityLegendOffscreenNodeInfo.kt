@@ -3,7 +3,11 @@ package com.github.takahirom.roborazzi
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
-import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -22,35 +26,58 @@ internal fun offscreenNodeInfo(node: SemanticsNode, view: View): AccessibilityNo
   if (node.boundsInWindow.isEmpty && canScrollIntoView(node)) composeNodeInfo(node, view) else null
 
 /**
- * Whether scrolling can bring [node] into view: it is in the content of the closest parent that
- * scrolls, no parent in between clips it out, and it is in view on an axis the parent doesn't
- * scroll on, in the parent and in the part of the parent that is in view. Scrolling moves a parent
- * that clips and its content together, so it can't bring a node clipped out by one into view. When
- * none of the scrolling parent is in view, another one must scroll it into view first.
+ * Whether scrolling can bring [node] into view. Going up from [node], a parent that scrolls can
+ * move it anywhere in its own bounds along the axes it scrolls on, but not along the other axis,
+ * where [node] must be in its bounds. A parent that clips and doesn't scroll moves nothing, so
+ * [node] must be in its clip on both axes.
  */
 internal fun canScrollIntoView(node: SemanticsNode): Boolean {
+  // Where scrolling can put [node], in the coordinates of [from].
+  var from = node.layoutInfo.coordinates
+  var rect = Rect(Offset.Zero, from.size.toSize())
+  var scrolls = false
   // A parent with scrolling turned off still has a scroll range, but no action to scroll with: it
   // only clips, like a parent that doesn't scroll.
-  val scrolling = generateSequence(node.parent) { it.parent }.firstOrNull {
+  val scrollingParents = generateSequence(node.parent) { it.parent }.filter {
     it.config.contains(SemanticsActions.ScrollBy) && (
       it.config.contains(SemanticsProperties.VerticalScrollAxisRange) ||
         it.config.contains(SemanticsProperties.HorizontalScrollAxisRange)
       )
-  } ?: return false
-  // The coordinates of a node are inside its modifiers, so this leaves out the clip of the
-  // scrolling parent itself and keeps the clips of the parents in between.
-  val rect = scrolling.layoutInfo.coordinates.localBoundingBoxOf(node.layoutInfo.coordinates, clipBounds = true)
-  if (rect.isEmpty) return false
-  val scrollsHorizontally = scrolling.config.contains(SemanticsProperties.HorizontalScrollAxisRange)
-  val scrollsVertically = scrolling.config.contains(SemanticsProperties.VerticalScrollAxisRange)
-  val inScrollingParent = (scrollsHorizontally || rect.right > 0 && rect.left < scrolling.size.width) &&
-    (scrollsVertically || rect.bottom > 0 && rect.top < scrolling.size.height)
-  if (!inScrollingParent) return false
-  val shown = scrolling.boundsInWindow
-  if (shown.isEmpty) return canScrollIntoView(scrolling)
-  val inWindow = rect.translate(scrolling.layoutInfo.coordinates.positionInWindow())
-  return (scrollsHorizontally || inWindow.right > shown.left && inWindow.left < shown.right) &&
-    (scrollsVertically || inWindow.bottom > shown.top && inWindow.top < shown.bottom)
+  }
+  for (scrolling in scrollingParents) {
+    val to = scrolling.layoutInfo.coordinates
+    rect = rectIn(to = to, from = from, rect = rect) ?: return false
+    val scrollsHorizontally = scrolling.config.contains(SemanticsProperties.HorizontalScrollAxisRange)
+    val scrollsVertically = scrolling.config.contains(SemanticsProperties.VerticalScrollAxisRange)
+    val width = to.size.width.toFloat()
+    val height = to.size.height.toFloat()
+    if (!scrollsHorizontally && (rect.right <= 0 || rect.left >= width)) return false
+    if (!scrollsVertically && (rect.bottom <= 0 || rect.top >= height)) return false
+    rect = Rect(
+      left = if (scrollsHorizontally) 0f else rect.left.coerceAtLeast(0f),
+      top = if (scrollsVertically) 0f else rect.top.coerceAtLeast(0f),
+      right = if (scrollsHorizontally) width else rect.right.coerceAtMost(width),
+      bottom = if (scrollsVertically) height else rect.bottom.coerceAtMost(height),
+    )
+    from = to
+    scrolls = true
+  }
+  if (!scrolls) return false
+  val root = from.findRootCoordinates()
+  val inRoot = rectIn(to = root, from = from, rect = rect) ?: return false
+  return inRoot.overlaps(Rect(Offset.Zero, root.size.toSize()))
+}
+
+/**
+ * [rect] in the coordinates of [from] moved into the coordinates of [to], without what the parents
+ * between them clip out. The coordinates of a node are inside its modifiers, so the clip of a
+ * scrolling parent itself applies only from the parent above it.
+ */
+private fun rectIn(to: LayoutCoordinates, from: LayoutCoordinates, rect: Rect): Rect? {
+  val clip = to.localBoundingBoxOf(from, clipBounds = true)
+  if (clip.isEmpty) return null
+  val moved = rect.translate(to.localPositionOf(from, Offset.Zero))
+  return moved.intersect(clip).takeUnless { it.isEmpty }
 }
 
 /**

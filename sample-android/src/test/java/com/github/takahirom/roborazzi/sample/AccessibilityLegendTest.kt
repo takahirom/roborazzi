@@ -54,6 +54,7 @@ import androidx.core.view.AccessibilityDelegateCompat
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -415,6 +416,63 @@ class AccessibilityLegendTest {
       """
       1. "Shown"
       2. "Reachable" · offscreen
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun composeLegendTextReadsANodeThatAnOuterScrollingColumnBringsIntoViewOnTheOtherAxis() {
+    // The Row scrolls sideways and is clipped at the bottom of the outer Column, which scrolls
+    // down: together they bring "Deep" into view.
+    composeTestRule.setContent {
+      Column(modifier = Modifier.size(width = 300.dp, height = 50.dp).verticalScroll(rememberScrollState())) {
+        Row(modifier = Modifier.height(100.dp).horizontalScroll(rememberScrollState())) {
+          Text(text = "Start", modifier = Modifier.width(300.dp))
+          Spacer(modifier = Modifier.width(2000.dp))
+          Text(text = "Deep", modifier = Modifier.align(Alignment.Bottom))
+        }
+        Spacer(modifier = Modifier.height(500.dp))
+      }
+    }
+
+    val node = composeTestRule.onRoot().fetchSemanticsNode()
+
+    assertEquals(
+      """
+      1. "Start"
+      2. "Deep" · offscreen
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun composeLegendTextLeavesOutANodeClippedAboveARowInAnotherRow() {
+    // The box clips the inner Row at the bottom, and both Rows scroll only sideways, so no
+    // scrolling brings "Low" into view.
+    composeTestRule.setContent {
+      Row(modifier = Modifier.size(width = 300.dp, height = 100.dp).horizontalScroll(rememberScrollState())) {
+        Text(text = "Outer", modifier = Modifier.width(300.dp))
+        Box(modifier = Modifier.size(width = 300.dp, height = 50.dp).clipToBounds()) {
+          Row(
+            modifier = Modifier.wrapContentHeight(align = Alignment.Top, unbounded = true).height(100.dp)
+              .horizontalScroll(rememberScrollState()),
+          ) {
+            Text(text = "Inner", modifier = Modifier.width(300.dp))
+            Spacer(modifier = Modifier.width(2000.dp))
+            Text(text = "Low", modifier = Modifier.align(Alignment.Bottom))
+          }
+        }
+      }
+    }
+
+    val node = composeTestRule.onRoot().fetchSemanticsNode()
+
+    assertEquals(
+      """
+      1. "Outer"
+      2. "Inner" · offscreen
       """.trimIndent(),
       accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions())),
     )
