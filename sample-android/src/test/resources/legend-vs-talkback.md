@@ -679,26 +679,26 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 | 18 | Line 17 |  | "Line 17" |
 | 19 | Line 18 |  | "Line 18" |
 | 20 | Line 19 |  | "Line 19" |
-| 21 | Line 20 |  |  |
-| 22 | Line 21 |  |  |
-| 23 | Line 22 |  |  |
-| 24 | Line 23 |  |  |
-| 25 | Line 24 |  |  |
-| 26 | Line 25 |  |  |
-| 27 | Line 26 |  |  |
-| 28 | Line 27 |  |  |
-| 29 | Line 28 |  |  |
-| 30 | Line 29 |  |  |
-| 31 | Line 30 |  |  |
-| 32 | Line 31 |  |  |
-| 33 | Line 32 |  |  |
-| 34 | Line 33 |  |  |
-| 35 | Line 34 |  |  |
-| 36 | Line 35 |  |  |
-| 37 | Line 36 |  |  |
-| 38 | Line 37 |  |  |
-| 39 | Line 38 |  |  |
-| 40 | Line 39 |  |  |
+| 21 | Line 20 |  | "Line 20" · offscreen |
+| 22 | Line 21 |  | "Line 21" · offscreen |
+| 23 | Line 22 |  | "Line 22" · offscreen |
+| 24 | Line 23 |  | "Line 23" · offscreen |
+| 25 | Line 24 |  | "Line 24" · offscreen |
+| 26 | Line 25 |  | "Line 25" · offscreen |
+| 27 | Line 26 |  | "Line 26" · offscreen |
+| 28 | Line 27 |  | "Line 27" · offscreen |
+| 29 | Line 28 |  | "Line 28" · offscreen |
+| 30 | Line 29 |  | "Line 29" · offscreen |
+| 31 | Line 30 |  | "Line 30" · offscreen |
+| 32 | Line 31 |  | "Line 31" · offscreen |
+| 33 | Line 32 |  | "Line 32" · offscreen |
+| 34 | Line 33 |  | "Line 33" · offscreen |
+| 35 | Line 34 |  | "Line 34" · offscreen |
+| 36 | Line 35 |  | "Line 35" · offscreen |
+| 37 | Line 36 |  | "Line 36" · offscreen |
+| 38 | Line 37 |  | "Line 37" · offscreen |
+| 39 | Line 38 |  | "Line 38" · offscreen |
+| 40 | Line 39 |  | "Line 39" · offscreen |
 
 ## F6b-short-vertical-scroll-column
 

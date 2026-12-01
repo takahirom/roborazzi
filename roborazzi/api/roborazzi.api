@@ -6,6 +6,10 @@ public final class com/github/takahirom/roborazzi/AccessibilityLegendKt {
 	public static final fun AccessibilityLegend (Lcom/github/takahirom/roborazzi/RoborazziOptions$CaptureType$Companion;)Lcom/github/takahirom/roborazzi/RoborazziOptions$CaptureType;
 }
 
+public final class com/github/takahirom/roborazzi/AccessibilityLegendOffscreenNodeInfoKt {
+	public static final fun offscreenNodeInfoComparison (Lcom/github/takahirom/roborazzi/RoboComponent$Screen;)Lcom/github/takahirom/roborazzi/OffscreenNodeInfoComparison;
+}
+
 public final class com/github/takahirom/roborazzi/CaptureDumpKt {
 	public static final fun findTextPoint (Lcom/github/takahirom/roborazzi/AwtRoboCanvas;IIII)Lkotlin/Pair;
 	public static final fun formattedTextList (Ljava/lang/String;)Ljava/util/List;
@@ -19,6 +23,12 @@ public final class com/github/takahirom/roborazzi/CaptureInternalResult {
 	public final fun getSaveAllImage ()Lkotlin/jvm/functions/Function1;
 	public final fun getSaveGif ()Lkotlin/jvm/functions/Function1;
 	public final fun getSaveLastImage ()Lkotlin/jvm/functions/Function1;
+}
+
+public final class com/github/takahirom/roborazzi/OffscreenNodeInfoComparison {
+	public fun <init> (ILjava/util/List;)V
+	public final fun getCompared ()I
+	public final fun getMismatches ()Ljava/util/List;
 }
 
 public final class com/github/takahirom/roborazzi/RoboVideoOptions {

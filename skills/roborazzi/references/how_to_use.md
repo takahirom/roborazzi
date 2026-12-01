@@ -366,8 +366,6 @@ Known limitations:
 - A list that is longer than the screen shows only the items on the screenshot. TalkBack scrolls the list and reads the
   other items too, but `LazyColumn` and `RecyclerView` don't create the items outside of the screen, so they are not in
   the tree when the legend is made.
-- An element of a Compose scroll view, such as a `Column` with `verticalScroll`, that is scrolled out of the screen is
-  left out: Compose gives no `AccessibilityNodeInfo` for it.
 - A View that is a live region announces the changes of its children too, so the legend shows it on the focus stops
   inside it. Compose announces a change from the node that changed, so a Compose live region is shown only on a focus
   stop that declares it. The recordings check where TalkBack stops in a live region, not what it says when the region

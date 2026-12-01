@@ -94,6 +94,18 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withLink
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -268,6 +280,84 @@ class AccessibilityLegendTest {
       """.trimIndent(),
       accessibilityLegendText(root),
     )
+  }
+
+  @Test
+  fun composeLegendTextReadsOffscreenElementsLikeOnscreenOnes() {
+    composeTestRule.setContent {
+      Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+        Text(text = "Top")
+        Spacer(modifier = Modifier.height(2000.dp))
+        Row(modifier = Modifier.clickable {}) {
+          Text(text = "Alpha")
+          Text(text = "Beta")
+        }
+        Row(modifier = Modifier.semantics(mergeDescendants = true) {}) {
+          Text(text = "Gamma")
+          Text(text = "Delta")
+        }
+        Text(text = "Hidden", modifier = Modifier.semantics { hideFromAccessibility() })
+        Text(text = "Last")
+      }
+    }
+
+    val node = composeTestRule.onRoot().fetchSemanticsNode()
+    val root = RoboComponent.Compose(node, RoborazziOptions())
+
+    assertEquals(
+      """
+      1. "Top"
+      2. "Alpha, Beta" · clickable · offscreen
+      3. "Gamma, Delta" · offscreen
+      4. "Last" · offscreen
+      """.trimIndent(),
+      accessibilityLegendText(root),
+    )
+  }
+
+  @Test
+  fun composeLegendTextReadsOffscreenNodesWithTheSameRulesAsOnscreenOnes() {
+    // Compose gives no node info for a node out of its viewport, so the legend builds it from the
+    // semantics. Each item here is read the same on and off the screen.
+    val items = @Composable {
+      Text(text = "Partly", modifier = Modifier.semantics { toggleableState = ToggleableState.Indeterminate })
+      Text(text = "More", modifier = Modifier.semantics { expand { true } })
+      Row(modifier = Modifier.clickable {}.semantics { contentDescription = "Order" }) {
+        Text(text = "Gift", modifier = Modifier.semantics { toggleableState = ToggleableState.On })
+      }
+      Text(
+        text = "Off",
+        modifier = Modifier.semantics {
+          disabled()
+          customActions = listOf(CustomAccessibilityAction("Share") { true })
+        },
+      )
+      Text(
+        buildAnnotatedString {
+          append("Read the ")
+          withLink(LinkAnnotation.Url("https://example.com/terms")) { append("terms") }
+        },
+      )
+      Text(text = "Saved", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    }
+    composeTestRule.setContent {
+      Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+        items()
+        Spacer(modifier = Modifier.height(2000.dp))
+        items()
+      }
+    }
+
+    val node = composeTestRule.onRoot().fetchSemanticsNode()
+    // Each stop with the lines under it, such as the live region.
+    val lines = accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions())).lines()
+    val stops = lines.filter { Regex("""\d+\. .*""").matches(it) }.map { it.substringAfter(". ") }
+    val onscreen = lines.take(lines.size / 2).map { it.substringAfter(". ") }
+    val offscreen = lines.drop(lines.size / 2).map { it.substringAfter(". ") }
+
+    assertEquals("A stop for each item on and off the screen", 12, stops.size)
+    assertTrue(stops.drop(6).all { it.endsWith(" · offscreen") })
+    assertEquals(onscreen, offscreen.map { it.removeSuffix(" · offscreen") })
   }
 
   @Test
