@@ -151,6 +151,8 @@ internal fun composeNodeInfo(node: SemanticsNode, resources: Resources): Accessi
       error = it
     }
     isFocusable = config.contains(SemanticsProperties.Focused)
+    // As Compose does, even when disabled: a focusable node that is not focused can take the focus.
+    if (config.getOrNull(SemanticsProperties.Focused) == false) addAction(AccessibilityAction.ACTION_FOCUS)
     isCheckable = checkable
     // `==`, not `when`: a `when` on a Compose enum goes into the file's shared WhenMappings, which
     // a screen without Compose UI also loads.
