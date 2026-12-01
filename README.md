@@ -1054,7 +1054,7 @@ does not copy them into the report directory.
 The plugin detects the setup mistakes below and **fails the build** with a
 self-contained message: problem, impact, copy-pasteable fix, and a stable problem
 **id**. If a check doesn't apply to your situation, change its severity with
-[`roborazzi.problemSeverity.<id>`](gradle_properties_options.md#roborazzi-problemseverity)
+[`roborazzi.problemSeverity.<id>`](https://takahirom.github.io/roborazzi/gradle-properties-options.html#roborazzi-problemseverity)
 (`error`, `warning`, or `disabled`), one property per id:
 
 ```properties
@@ -2182,7 +2182,7 @@ roborazzi.problemSeverity.composePreview.renderScaleMismatch=warning
 | Problem ID | Default | Reported when |
 |---|---|---|
 | `composePreview.renderScaleMismatch` | `error` | A custom `ComposePreviewTester` does not apply the `renderScale` configured for the generated preview tests, or declared with `@RoboComposePreviewOptions(renderScale = ...)` on a preview. |
-| `junitPlatformReporting.oldGradle` | `error` | `roborazzi-junit-platform-reporting` is used on Gradle older than 9.4, which cannot show attachments. See [JUnit Platform reporting](junit_platform_reporting.md#troubleshooting). |
+| `junitPlatformReporting.oldGradle` | `error` | `roborazzi-junit-platform-reporting` is used on Gradle older than 9.4, which cannot show attachments. See [JUnit Platform reporting](https://takahirom.github.io/roborazzi/junit-platform-reporting.html#troubleshooting). |
 | `junitPlatformReporting.notJUnitPlatform` | `error` | `roborazzi-junit-platform-reporting` is used, but the `Test` task does not run on the JUnit Platform. |
 | `junitPlatformReporting.engineNotSelected` | `error` | `roborazzi-junit-platform-reporting` is used, but the engine filters leave out `roborazzi-vintage`. |
 | `junitPlatformReporting.doubleExecution` | `error` | `roborazzi-junit-platform-reporting` is used, and the stock `junit-vintage` engine also runs, so every test runs twice. |

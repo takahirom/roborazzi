@@ -91,7 +91,7 @@ roborazzi.problemSeverity.composePreview.renderScaleMismatch=warning
 | Problem ID | Default | Reported when |
 |---|---|---|
 | `composePreview.renderScaleMismatch` | `error` | A custom `ComposePreviewTester` does not apply the `renderScale` configured for the generated preview tests, or declared with `@RoboComposePreviewOptions(renderScale = ...)` on a preview. |
-| `junitPlatformReporting.oldGradle` | `error` | `roborazzi-junit-platform-reporting` is used on Gradle older than 9.4, which cannot show attachments. See [JUnit Platform reporting](junit_platform_reporting.md#troubleshooting). |
+| `junitPlatformReporting.oldGradle` | `error` | `roborazzi-junit-platform-reporting` is used on Gradle older than 9.4, which cannot show attachments. See [JUnit Platform reporting](https://takahirom.github.io/roborazzi/junit-platform-reporting.html#troubleshooting). |
 | `junitPlatformReporting.notJUnitPlatform` | `error` | `roborazzi-junit-platform-reporting` is used, but the `Test` task does not run on the JUnit Platform. |
 | `junitPlatformReporting.engineNotSelected` | `error` | `roborazzi-junit-platform-reporting` is used, but the engine filters leave out `roborazzi-vintage`. |
 | `junitPlatformReporting.doubleExecution` | `error` | `roborazzi-junit-platform-reporting` is used, and the stock `junit-vintage` engine also runs, so every test runs twice. |

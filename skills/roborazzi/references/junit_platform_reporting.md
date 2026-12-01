@@ -59,7 +59,7 @@ does not copy them into the report directory.
 The plugin detects the setup mistakes below and **fails the build** with a
 self-contained message: problem, impact, copy-pasteable fix, and a stable problem
 **id**. If a check doesn't apply to your situation, change its severity with
-[`roborazzi.problemSeverity.<id>`](gradle_properties_options.md#roborazzi-problemseverity)
+[`roborazzi.problemSeverity.<id>`](https://takahirom.github.io/roborazzi/gradle-properties-options.html#roborazzi-problemseverity)
 (`error`, `warning`, or `disabled`), one property per id:
 
 ```properties
