@@ -2038,6 +2038,16 @@ This option enables you to define the naming strategy for the recorded image. Th
 roborazzi.record.namingStrategy=testClassAndMethod
 ```
 
+### roborazzi.record.image.png.parallel
+
+**Experimental.** When set to `true`, PNG images are compressed on several threads instead of one. Writing a large screenshot becomes several times faster on a multi-core machine. The default value is `false`.
+
+The decoded pixels and the text metadata are the same as with the default writer, but the file bytes are not, so turning this on rewrites the existing PNG files the next time they are recorded. The file size stays about the same. Only ARGB images are written this way; other images use the default writer.
+
+```properties
+roborazzi.record.image.png.parallel=true
+```
+
 ## roborazzi.cleanupOldScreenshots
 
 This option allows you to clean up old screenshots. By default, this option is set to false.
