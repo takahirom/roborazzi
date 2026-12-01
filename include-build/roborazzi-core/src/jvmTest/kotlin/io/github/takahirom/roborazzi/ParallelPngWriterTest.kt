@@ -114,7 +114,7 @@ class ParallelPngWriterTest {
       JvmImageIoFormat().awtImageWriter.write(file, emptyMap(), image)
       assertContentEquals(parallel, file.readBytes())
     }
-    withPngFile { file ->
+    withPngProperty("false") { file ->
       JvmImageIoFormat().awtImageWriter.write(file, emptyMap(), image)
       assertFalse(parallel.contentEquals(file.readBytes()), "Disabled, the JDK writer should be used")
     }
@@ -150,9 +150,11 @@ class ParallelPngWriterTest {
     assertTrue(ParallelPngWriter.writeIfSupported(file, context, image))
   }
 
-  private fun <T> withParallelPng(block: (File) -> T): T {
+  private fun <T> withParallelPng(block: (File) -> T): T = withPngProperty("true", block)
+
+  private fun <T> withPngProperty(value: String, block: (File) -> T): T {
     val previous = System.getProperty(PROPERTY)
-    System.setProperty(PROPERTY, "true")
+    System.setProperty(PROPERTY, value)
     try {
       return withPngFile(block)
     } finally {
