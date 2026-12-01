@@ -345,6 +345,29 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun composeLegendTextLeavesOutNodesInAScrollingColumnClippedOutByAParentThatDoesNotScroll() {
+    // The box clips the whole scrolling Column out, so no scrolling brings its content into view.
+    composeTestRule.setContent {
+      Column {
+        Box(modifier = Modifier.size(50.dp).clipToBounds()) {
+          Column(modifier = Modifier.offset(y = 100.dp).verticalScroll(rememberScrollState())) {
+            Text(text = "Inside")
+            Spacer(modifier = Modifier.height(2000.dp))
+          }
+        }
+        Text(text = "Shown")
+      }
+    }
+
+    val node = composeTestRule.onRoot().fetchSemanticsNode()
+
+    assertEquals(
+      "1. \"Shown\"",
+      accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions())),
+    )
+  }
+
+  @Test
   fun composeLegendTextLeavesOutNodesBesideAColumnThatScrollsTheOtherWay() {
     // The Column scrolls only vertically, so TalkBack can't bring a text to its right into view.
     composeTestRule.setContent {
