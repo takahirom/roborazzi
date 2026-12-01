@@ -387,6 +387,31 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun composeLegendTextFollowsTheTraversalOrderThroughAnAndroidView() {
+    composeTestRule.setContent {
+      Column {
+        Text(text = "Third", modifier = Modifier.semantics { traversalIndex = 2f })
+        AndroidView(
+          factory = { Button(it).apply { text = "Second"; isAllCaps = false; setOnClickListener {} } },
+          modifier = Modifier.size(100.dp).semantics { traversalIndex = 1f },
+        )
+        Text(text = "First", modifier = Modifier.semantics { traversalIndex = 0f })
+      }
+    }
+
+    val node = composeTestRule.onRoot().fetchSemanticsNode()
+
+    assertEquals(
+      """
+      1. "First"
+      2. "Second" · Button
+      3. "Third"
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions())),
+    )
+  }
+
+  @Test
   fun captureRestoresAccessibilityState() {
     composeTestRule.setContent { ComposeScreen() }
     val manager = composeTestRule.activity.getSystemService(AccessibilityManager::class.java)
