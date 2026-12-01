@@ -166,19 +166,23 @@ internal fun View.locationInWindow(): Rect {
 /**
  * Compose computes the traversal order only while a screen reader is on, so turn one on in
  * Robolectric for the duration of [block] and restore the previous state afterwards. From API 34,
- * the requests also come from an accessibility tool, as TalkBack's do: Compose gives no node info
- * for a node with isSensitiveData to other requests.
+ * the requests in [block] also come from an accessibility tool, as TalkBack's do: Compose gives no
+ * node info for a node with isSensitiveData to other requests.
  */
 internal fun <T> withScreenReader(context: Context, block: () -> T): T {
   val manager = context.getSystemService(AccessibilityManager::class.java) ?: return block()
-  if (Build.VERSION.SDK_INT < 34) return withScreenReaderOn(manager, block)
+  return withScreenReaderOn(manager) { asAccessibilityTool(manager, block) }
+}
+
+private fun <T> asAccessibilityTool(manager: AccessibilityManager, block: () -> T): T {
+  if (Build.VERSION.SDK_INT < 34) return block()
   val wasFromTool = manager.isRequestFromAccessibilityTool
   // Hidden in the SDK: Android sets it for each request from an accessibility service.
   val setFromTool = AccessibilityManager::class.java
     .getMethod("setRequestFromAccessibilityTool", Boolean::class.javaPrimitiveType)
   setFromTool.invoke(manager, true)
   try {
-    return withScreenReaderOn(manager, block)
+    return block()
   } finally {
     setFromTool.invoke(manager, wasFromTool)
   }
@@ -201,11 +205,11 @@ private fun <T> withScreenReaderOn(manager: AccessibilityManager, block: () -> T
   val screenReader = AccessibilityServiceInfo().apply {
     feedbackType = AccessibilityServiceInfo.FEEDBACK_SPOKEN
   }
-  shadow.setEnabledAccessibilityServiceList(listOf(screenReader))
-  shadow.setTouchExplorationEnabled(true)
-  shadow.setEnabled(true)
-  Shadows.shadowOf(Looper.getMainLooper()).idle()
   try {
+    shadow.setEnabledAccessibilityServiceList(listOf(screenReader))
+    shadow.setTouchExplorationEnabled(true)
+    shadow.setEnabled(true)
+    Shadows.shadowOf(Looper.getMainLooper()).idle()
     return block()
   } finally {
     shadow.setEnabledAccessibilityServiceList(previousServices)

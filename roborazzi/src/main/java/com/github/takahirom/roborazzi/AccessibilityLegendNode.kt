@@ -116,7 +116,12 @@ internal fun factsOf(info: AccessibilityNodeInfo): NodeFacts = NodeFacts(
     else -> null
   }?.toString(),
   hintText = info.hintText?.toString(),
-  paneTitle = if (Build.VERSION.SDK_INT >= 28) info.paneTitle?.toString() else null,
+  // Below API 28, AndroidX keeps the pane title in the extras, as it does the flags below.
+  paneTitle = when {
+    hasAccessibilityCompat -> AccessibilityNodeInfoCompat.wrap(info).paneTitle
+    Build.VERSION.SDK_INT >= 28 -> info.paneTitle
+    else -> null
+  }?.toString(),
   error = info.error?.toString(),
   className = info.className?.toString(),
   isEditable = info.isEditable,
@@ -128,13 +133,17 @@ internal fun factsOf(info: AccessibilityNodeInfo): NodeFacts = NodeFacts(
   isClickable = info.isClickable,
   isLongClickable = info.isLongClickable,
   isFocusable = info.isFocusable,
-  // Below API 28, AndroidX keeps the flag in the extras, but AndroidX Core may be missing.
+  // Below API 28, AndroidX keeps the flags in the extras, but AndroidX Core may be missing.
   isScreenReaderFocusable = when {
     hasAccessibilityCompat -> AccessibilityNodeInfoCompat.wrap(info).isScreenReaderFocusable
     Build.VERSION.SDK_INT >= 28 -> info.isScreenReaderFocusable
     else -> false
   },
-  isHeading = Build.VERSION.SDK_INT >= 28 && info.isHeading,
+  isHeading = when {
+    hasAccessibilityCompat -> AccessibilityNodeInfoCompat.wrap(info).isHeading
+    Build.VERSION.SDK_INT >= 28 -> info.isHeading
+    else -> false
+  },
   isImportantForAccessibility = info.isImportantForAccessibility,
   isVisibleToUser = info.isVisibleToUser,
   liveRegion = info.liveRegion,

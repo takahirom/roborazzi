@@ -17,17 +17,13 @@ internal fun buildViewTree(view: View): A11yNode? {
   if (hasCompose && view is ViewRootForTest) {
     return buildComposeTree(startNode = view.semanticsOwner.unmergedRootSemanticsNode)
   }
-  val children = ArrayList<View>()
-  if (hasRecyclerView && RecyclerViewItems.isList(view)) {
-    RecyclerViewItems.addChildrenForAccessibility(list = view, children = children)
-  } else if (view is ViewGroup) {
-    view.addChildrenForAccessibility(children)
-  }
   val clippedOut = isClippedOut(view)
   // TalkBack reaches a View clipped out of view only when it can scroll the View into view.
   if (clippedOut && !canScrollIntoView(view)) return null
   val location = IntArray(2).also(view::getLocationInWindow)
-  val info = view.createAccessibilityNodeInfo()
+  // An accessibility node provider can give no node for its View, and then TalkBack reaches
+  // neither the View nor what is in it.
+  val info = view.createAccessibilityNodeInfo() ?: return null
   if (hasRecyclerView) RecyclerViewItems.addItemInfo(item = view, info = info)
   return A11yNode(
     info = factsOf(info),
@@ -38,12 +34,34 @@ internal fun buildViewTree(view: View): A11yNode? {
     } else {
       Rect(location[0], location[1], location[0] + view.width, location[1] + view.height)
     },
-    children = children.mapNotNull(::buildViewTree),
+    children = childrenForAccessibility(view).flatMap(::nodesOf),
     source = NodeSource.View(
       text = (view as? TextView)?.text,
       labeledBy = if (info.isEditable) labeledBy(view) else null,
     ),
   )
+}
+
+/**
+ * The nodes [view] gives its parent. A View with no size is not visible to the user, and scrolling
+ * doesn't give it a size, so TalkBack never moves to it, but its children may be drawn outside of
+ * it, and they take its place.
+ */
+private fun nodesOf(view: View): List<A11yNode> =
+  if (view.visibility == View.VISIBLE && (view.width == 0 || view.height == 0)) {
+    childrenForAccessibility(view).flatMap(::nodesOf)
+  } else {
+    listOfNotNull(buildViewTree(view))
+  }
+
+private fun childrenForAccessibility(view: View): List<View> {
+  val children = ArrayList<View>()
+  if (hasRecyclerView && RecyclerViewItems.isList(view)) {
+    RecyclerViewItems.addChildrenForAccessibility(list = view, children = children)
+  } else if (view is ViewGroup) {
+    view.addChildrenForAccessibility(children)
+  }
+  return children
 }
 
 /** [view] or a View it is in has alpha 0. */
@@ -61,8 +79,10 @@ internal fun isClippedOut(view: View): Boolean {
 
 /**
  * A scroll view [view] is in can scroll it into view. Scrolling moves [view] only along the axes
- * the scroll view scrolls on, so [view] must be in view on the other axis. A View between them that
- * clips its children and doesn't scroll keeps [view] out of view if [view] is outside of it.
+ * the scroll view scrolls on, so [view] must be in view on the other axis, in the scroll view and
+ * in the part of the scroll view that is in view. A View between them that clips its children and
+ * doesn't scroll keeps [view] out of view if [view] is outside of it. When none of the scroll view
+ * is in view, another scroll view must scroll it into view first.
  */
 internal fun canScrollIntoView(view: View): Boolean {
   for (ancestor in generateSequence(view.parent as? ViewGroup) { it.parent as? ViewGroup }) {
@@ -70,8 +90,15 @@ internal fun canScrollIntoView(view: View): Boolean {
     val scrollsHorizontally = ancestor.canScrollHorizontally(1) || ancestor.canScrollHorizontally(-1)
     val scrollsVertically = ancestor.canScrollVertically(1) || ancestor.canScrollVertically(-1)
     if (scrollsHorizontally || scrollsVertically) {
-      return (scrollsHorizontally || rect.right > 0 && rect.left < ancestor.width) &&
+      val inScrollView = (scrollsHorizontally || rect.right > 0 && rect.left < ancestor.width) &&
         (scrollsVertically || rect.bottom > 0 && rect.top < ancestor.height)
+      if (!inScrollView) return false
+      val shown = Rect()
+      if (!ancestor.getGlobalVisibleRect(shown)) return canScrollIntoView(ancestor)
+      val root = view.rootView as? ViewGroup ?: return true
+      val inRoot = rectIn(ancestor = root, view = view)
+      return (scrollsHorizontally || inRoot.right > shown.left && inRoot.left < shown.right) &&
+        (scrollsVertically || inRoot.bottom > shown.top && inRoot.top < shown.bottom)
     }
     if (ancestor.clipChildren && !RectF.intersects(rect, RectF(0f, 0f, ancestor.width.toFloat(), ancestor.height.toFloat()))) {
       return false

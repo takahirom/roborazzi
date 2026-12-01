@@ -12,6 +12,8 @@ import android.widget.FrameLayout
 import android.widget.ScrollView
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityManager
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityNodeProvider
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
@@ -525,6 +527,198 @@ class AccessibilityLegendTest {
       3. "Third"
       """.trimIndent(),
       accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun legendTurnsOnTheToolFlagOnlyWhileItReadsTheTree() {
+    // A listener runs while the screen reader turns on and off, and its requests are not from a tool.
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      activity.setContentView(TextView(activity).apply { text = "Name" })
+    }
+    composeTestRule.waitForIdle()
+    val manager = composeTestRule.activity.getSystemService(AccessibilityManager::class.java)
+    val seen = mutableListOf<Boolean>()
+    val listener = AccessibilityManager.AccessibilityStateChangeListener {
+      seen += manager.isRequestFromAccessibilityTool
+    }
+    manager.addAccessibilityStateChangeListener(listener)
+    try {
+      val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+      accessibilityLegendText(RoboComponent.View(content, RoborazziOptions()))
+    } finally {
+      manager.removeAccessibilityStateChangeListener(listener)
+    }
+
+    assertEquals(listOf(false, false), seen)
+  }
+
+  @Test
+  fun legendRestoresAccessibilityStateWhenTurningOnTheScreenReaderFails() {
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      activity.setContentView(TextView(activity).apply { text = "Name" })
+    }
+    composeTestRule.waitForIdle()
+    val manager = composeTestRule.activity.getSystemService(AccessibilityManager::class.java)
+    val listener = AccessibilityManager.AccessibilityStateChangeListener { enabled ->
+      if (enabled) throw IllegalStateException("Listener failed")
+    }
+    manager.addAccessibilityStateChangeListener(listener)
+    try {
+      val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+      assertThrows(IllegalStateException::class.java) {
+        accessibilityLegendText(RoboComponent.View(content, RoborazziOptions()))
+      }
+    } finally {
+      manager.removeAccessibilityStateChangeListener(listener)
+    }
+
+    assertFalse(manager.isEnabled)
+    assertFalse(manager.isTouchExplorationEnabled)
+    assertEquals(
+      emptyList<Any>(),
+      manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK),
+    )
+  }
+
+  @Test
+  fun viewLegendTextLeavesOutAViewWhoseProviderGivesNoNodeForIt() {
+    // A screen reader gets no node for the frame, so it reaches nothing inside it either.
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      activity.setContentView(LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(object : FrameLayout(activity) {
+          override fun getAccessibilityNodeProvider() = object : AccessibilityNodeProvider() {
+            override fun createAccessibilityNodeInfo(virtualViewId: Int): AccessibilityNodeInfo? = null
+          }
+        }.apply { addView(Button(activity).apply { text = "Inside"; isAllCaps = false }) })
+        addView(Button(activity).apply { text = "Shown"; isAllCaps = false })
+      })
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    assertEquals("1. \"Shown\" · Button", accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())))
+  }
+
+  @Test
+  fun viewLegendTextLeavesOutAViewWithoutSizeButReadsWhatItDrawsOutsideOfIt() {
+    // A View with no size is not visible to the user, and scrolling doesn't give it a size, but
+    // Android reads a child it draws outside of itself as visible.
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      activity.setContentView(LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
+        clipChildren = false
+        addView(Button(activity).apply { text = "Flat"; isAllCaps = false }, LinearLayout.LayoutParams(100, 0))
+        addView(FrameLayout(activity).apply {
+          clipChildren = false
+          addView(Button(activity).apply { text = "Outside"; isAllCaps = false }, FrameLayout.LayoutParams(300, 100))
+        }, LinearLayout.LayoutParams(100, 0))
+        addView(Button(activity).apply { text = "Shown"; isAllCaps = false })
+      })
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    assertEquals(
+      """
+      1. "Outside" · Button
+      2. "Shown" · Button
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun viewLegendTextLeavesOutViewsAScrollViewCanMoveOnlyAlongAClipAboveIt() {
+    // The frame clips the bottom half of the scroll view. Scrolling sideways brings "Reachable" into
+    // view, but not "Low", which is in the clipped half.
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      val row = LinearLayout(activity).apply {
+        orientation = LinearLayout.HORIZONTAL
+        addView(TextView(activity).apply { text = "Shown" }, LinearLayout.LayoutParams(300, 20))
+        addView(Button(activity).apply { text = "Reachable"; isAllCaps = false }, LinearLayout.LayoutParams(100, 20).apply { leftMargin = 5000; topMargin = 20 })
+        addView(Button(activity).apply { text = "Low"; isAllCaps = false }, LinearLayout.LayoutParams(100, 20).apply { leftMargin = 100; topMargin = 70 })
+      }
+      activity.setContentView(LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(FrameLayout(activity).apply {
+          addView(android.widget.HorizontalScrollView(activity).apply { addView(row) }, FrameLayout.LayoutParams(1000, 100).apply { topMargin = 50 })
+        }, LinearLayout.LayoutParams(1000, 100))
+      })
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    assertEquals(
+      """
+      1. "Shown"
+      2. "Reachable" · Button · offscreen
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun viewLegendTextLeavesOutAPartOfTheScreenInAScrollViewClippedOutByAParentThatDoesNotScroll() {
+    // Only the content of the scroll view is captured, and the frame clips the whole scroll view out.
+    lateinit var inner: View
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      inner = LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(TextView(activity).apply { text = "Inside" })
+        addView(TextView(activity).apply { text = "Far"; height = 3000 })
+      }
+      activity.setContentView(LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(FrameLayout(activity).apply {
+          addView(ScrollView(activity).apply { addView(inner) }, FrameLayout.LayoutParams(100, 100).apply { topMargin = 200 })
+        }, LinearLayout.LayoutParams(100, 100))
+        addView(Button(activity).apply { text = "Shown"; isAllCaps = false })
+      })
+    }
+    composeTestRule.waitForIdle()
+
+    assertEquals("", accessibilityLegendText(RoboComponent.View(inner, RoborazziOptions())))
+  }
+
+  @Test
+  @Config(sdk = [27])
+  fun viewLegendTextReadsAHeadingAndAPaneTitleFromAndroidXBeforeApi28() {
+    // ViewCompat keeps the heading and the pane title in the node extras before API 28.
+    composeTestRule.activityRule.scenario.onActivity { activity ->
+      activity.setContentView(LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(TextView(activity).apply {
+          text = "Account"
+          ViewCompat.setAccessibilityHeading(this, true)
+        })
+        addView(LinearLayout(activity).apply {
+          ViewCompat.setAccessibilityPaneTitle(this, "Filters")
+          addView(TextView(activity).apply { text = "Unread only" })
+        })
+      })
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    assertEquals(
+      """
+      1. "Account" · Heading
+      2. "Unread only"
+      [pane "Filters": announced when shown]
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
     )
   }
 
