@@ -112,11 +112,11 @@ internal fun isOffscreen(node: A11yNode, walk: LegendWalk): Boolean {
 
 /**
  * TalkBack can move its focus to the node: clickable or long clickable, by its flag or its action,
- * focusable, or marked for screen readers.
+ * focusable, by its flag or its action, or marked for screen readers.
  */
 internal fun isActionable(node: A11yNode): Boolean = with(node.info) {
   isClickable || isLongClickable || isFocusable || has(ActionKind.Click) || has(ActionKind.LongClick) ||
-    isScreenReaderFocusable
+    has(ActionKind.Focus) || isScreenReaderFocusable
 }
 
 /**

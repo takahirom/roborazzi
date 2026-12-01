@@ -8,7 +8,6 @@ public final class com/github/takahirom/roborazzi/AccessibilityLegendKt {
 }
 
 public final class com/github/takahirom/roborazzi/AccessibilityLegendStop {
-	public fun <init> (Ljava/lang/String;ZLjava/lang/String;ZLjava/util/List;ZLjava/util/List;ZZLjava/lang/String;Z)V
 	public final fun getActions ()Ljava/util/List;
 	public final fun getClickable ()Z
 	public final fun getHasAction ()Z

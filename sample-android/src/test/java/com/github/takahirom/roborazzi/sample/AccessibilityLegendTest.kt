@@ -4,6 +4,11 @@ package com.github.takahirom.roborazzi.sample
 
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.view.View
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.platform.testTag
+import android.widget.FrameLayout
 import android.widget.ScrollView
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityManager
@@ -255,6 +260,109 @@ class AccessibilityLegendTest {
       2. "Read second"
       """.trimIndent(),
       accessibilityLegendText(root),
+    )
+  }
+
+  @Test
+  fun composeLegendTextReadsAPartlyClippedAndroidViewInAPartOfTheScreen() {
+    composeTestRule.setContent {
+      Box(modifier = Modifier.testTag("part")) {
+        Box(modifier = Modifier.size(100.dp).clipToBounds()) {
+          AndroidView(
+            factory = { Button(it).apply { text = "Embedded"; isAllCaps = false; setOnClickListener {} } },
+            modifier = Modifier.offset(x = 50.dp).size(100.dp),
+          )
+        }
+      }
+    }
+
+    val node = composeTestRule.onNodeWithTag("part").fetchSemanticsNode()
+
+    assertEquals(
+      "1. \"Embedded\" · Button",
+      accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun viewLegendTextGivesAStopToAViewWithTheFocusAction() {
+    // TalkBack moves its focus to a node with the focus action, as to a focusable one.
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      activity.setContentView(
+        LinearLayout(activity).apply {
+          orientation = LinearLayout.VERTICAL
+          setOnClickListener {}
+          addView(TextView(activity).apply { text = "Row" })
+          addView(TextView(activity).apply {
+            text = "Focus"
+            ViewCompat.setAccessibilityDelegate(this, object : AccessibilityDelegateCompat() {
+              override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
+                super.onInitializeAccessibilityNodeInfo(host, info)
+                info.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_FOCUS)
+              }
+            })
+          })
+        },
+      )
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    assertEquals(
+      """
+      1. "Row" · clickable
+      2. "Focus"
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun viewLegendTextReadsTheTextOfAViewWithAnEmptyContentDescription() {
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      activity.setContentView(TextView(activity).apply { text = "Name"; contentDescription = "" })
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    assertEquals("1. \"Name\"", accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())))
+  }
+
+  @Test
+  fun viewLegendTextLeavesOutViewsClippedOutByAParentThatDoesNotScroll() {
+    // Scrolling the ScrollView moves the frame and the button together, so TalkBack can't bring the
+    // button into view.
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      val content = LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(FrameLayout(activity).apply {
+          addView(Button(activity).apply {
+            text = "Clipped"; isAllCaps = false
+            layoutParams = FrameLayout.LayoutParams(100, 100).apply { topMargin = 200 }
+          })
+        }, LinearLayout.LayoutParams(100, 100))
+        addView(Button(activity).apply { text = "Shown"; isAllCaps = false })
+        addView(TextView(activity).apply { text = "Below"; height = 3000 })
+        addView(Button(activity).apply { text = "Last"; isAllCaps = false })
+      }
+      activity.setContentView(ScrollView(activity).apply { addView(content) })
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    assertEquals(
+      """
+      1. "Shown" · Button
+      2. "Below"
+      3. "Last" · Button · offscreen
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.View(content.getChildAt(0), RoborazziOptions())),
     )
   }
 

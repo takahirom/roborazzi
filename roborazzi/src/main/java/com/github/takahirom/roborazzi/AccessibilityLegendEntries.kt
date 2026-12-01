@@ -42,7 +42,7 @@ internal data class AccessibilityLegendEntry(
  * actions menu: custom actions, links, expand and collapse. [position] is the position in a list or a group, such as "2 of 3".
  */
 @InternalRoborazziApi
-class AccessibilityLegendStop(
+class AccessibilityLegendStop internal constructor(
   val label: String?,
   val problem: Boolean,
   val role: String?,

@@ -8,7 +8,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 internal fun ownLabel(node: A11yNode): String? =
-  (node.info.contentDescription ?: node.info.text.takeUnless { node.info.isEditable }).toLabel()
+  node.info.contentDescription.toLabel() ?: node.info.text.takeUnless { node.info.isEditable }.toLabel()
 
 /**
  * What TalkBack reads as the name of a focus stop: its content description, or else its text
@@ -83,7 +83,7 @@ internal fun actions(info: NodeFacts): List<String> = buildList {
       }
 
       ActionKind.Custom -> add("$MENU_ACTION${action.label}")
-      ActionKind.Expand, ActionKind.Collapse, ActionKind.Scroll -> Unit
+      ActionKind.Focus, ActionKind.Expand, ActionKind.Collapse, ActionKind.Scroll -> Unit
     }
   }
 }

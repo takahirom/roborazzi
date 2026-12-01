@@ -22,6 +22,9 @@ internal fun buildViewTree(view: View): A11yNode? {
   } else if (view is ViewGroup) {
     view.addChildrenForAccessibility(children)
   }
+  val clippedOut = isClippedOut(view)
+  // TalkBack reaches a View clipped out of view only when it can scroll the View into view.
+  if (clippedOut && !canScrollIntoView(view)) return null
   val location = IntArray(2).also(view::getLocationInWindow)
   val info = view.createAccessibilityNodeInfo()
   if (hasRecyclerView) RecyclerViewItems.addItemInfo(item = view, info = info)
@@ -29,7 +32,7 @@ internal fun buildViewTree(view: View): A11yNode? {
     info = factsOf(info),
     // A View clipped out of a scroll view gets empty bounds, as a Compose node does: TalkBack
     // scrolls to it.
-    bounds = if (isClippedOut(view)) {
+    bounds = if (clippedOut) {
       Rect()
     } else {
       Rect(location[0], location[1], location[0] + view.width, location[1] + view.height)
@@ -53,6 +56,26 @@ internal fun isTransparent(view: View): Boolean =
 internal fun isClippedOut(view: View): Boolean {
   if (view.width == 0 || view.height == 0 || !view.isShown) return false
   return !view.getGlobalVisibleRect(Rect())
+}
+
+/**
+ * A scroll view [view] is in can scroll it into view: no View between them clips it out, as a
+ * View that clips its children and doesn't scroll would keep it out of view after scrolling.
+ */
+internal fun canScrollIntoView(view: View): Boolean {
+  for (ancestor in generateSequence(view.parent as? ViewGroup) { it.parent as? ViewGroup }) {
+    if (ancestor.canScrollVertically(1) || ancestor.canScrollVertically(-1) ||
+      ancestor.canScrollHorizontally(1) || ancestor.canScrollHorizontally(-1)
+    ) {
+      return true
+    }
+    if (ancestor.clipChildren) {
+      val rect = Rect(0, 0, view.width, view.height).also { ancestor.offsetDescendantRectToMyCoords(view, it) }
+      val visible = Rect(ancestor.scrollX, ancestor.scrollY, ancestor.scrollX + ancestor.width, ancestor.scrollY + ancestor.height)
+      if (!Rect.intersects(rect, visible)) return false
+    }
+  }
+  return false
 }
 
 /**

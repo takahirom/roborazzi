@@ -59,8 +59,14 @@ internal fun buildComposeTree(startNode: SemanticsNode): A11yNode? {
         }
       children.add(0, A11yNode(info = factsOf(childInfo), bounds = bounds, children = emptyList(), source = NodeSource.Compose(role = null, isHeading = false)))
     }
-    // A View in an AndroidView is read where its node is.
-    embedded[bounds]?.removeFirstOrNull()?.let { view -> buildViewTree(view)?.let(children::add) }
+    // A View in an AndroidView is read where its node is. The holder of the View has the whole
+    // size of the node, even where an ancestor clips the node.
+    val unclipped = node.positionInWindow.let { position ->
+      val left = position.x.roundToInt()
+      val top = position.y.roundToInt()
+      Rect(left, top, left + node.size.width, top + node.size.height)
+    }
+    embedded[unclipped]?.removeFirstOrNull()?.let { view -> buildViewTree(view)?.let(children::add) }
     return A11yNode(
       info = info,
       bounds = bounds,

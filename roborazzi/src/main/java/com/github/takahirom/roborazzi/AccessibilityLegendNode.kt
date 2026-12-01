@@ -60,7 +60,7 @@ internal sealed interface NodeSource {
  */
 internal data class NodeFacts(
   val text: String?,
-  /** The texts of the links in [text]. */
+  /** The texts of the links in [text], none for a password, whose text TalkBack doesn't read. */
   val links: List<String>,
   val contentDescription: String?,
   val stateDescription: String?,
@@ -93,8 +93,11 @@ internal data class NodeFacts(
   data class CollectionItem(val rowIndex: Int, val columnIndex: Int)
   data class Action(val kind: ActionKind, val label: String?)
 
-  /** [Custom] is any other action with a label, which TalkBack lists in its actions menu. */
-  enum class ActionKind { Click, LongClick, Expand, Collapse, Scroll, Custom }
+  /**
+   * [Focus] makes a node actionable for TalkBack, as a click does. [Custom] is any other action
+   * with a label, which TalkBack lists in its actions menu.
+   */
+  enum class ActionKind { Click, LongClick, Focus, Expand, Collapse, Scroll, Custom }
 
   fun has(kind: ActionKind): Boolean = actions.any { it.kind == kind }
 }
@@ -102,7 +105,7 @@ internal data class NodeFacts(
 @Suppress("DEPRECATION")
 internal fun factsOf(info: AccessibilityNodeInfo): NodeFacts = NodeFacts(
   text = info.text?.toString(),
-  links = (info.text as? Spanned)?.let { text ->
+  links = (info.text as? Spanned)?.takeUnless { info.isPassword }?.let { text ->
     text.getSpans(0, text.length, ClickableSpan::class.java).map { span ->
       text.subSequence(text.getSpanStart(span), text.getSpanEnd(span)).toString()
     }
@@ -111,7 +114,7 @@ internal fun factsOf(info: AccessibilityNodeInfo): NodeFacts = NodeFacts(
   // Below API 30, AndroidX keeps the state description in the extras.
   stateDescription = when {
     Build.VERSION.SDK_INT >= 30 -> info.stateDescription
-    hasAccessibilityCompat -> AccessibilityNodeInfoCompat.wrap(info).stateDescription
+    hasCompatStateDescription -> AccessibilityNodeInfoCompat.wrap(info).stateDescription
     else -> null
   }?.toString(),
   hintText = info.hintText?.toString(),
@@ -146,6 +149,7 @@ internal fun factsOf(info: AccessibilityNodeInfo): NodeFacts = NodeFacts(
     val kind = when (action.id) {
       AccessibilityNodeInfo.ACTION_CLICK -> NodeFacts.ActionKind.Click
       AccessibilityNodeInfo.ACTION_LONG_CLICK -> NodeFacts.ActionKind.LongClick
+      AccessibilityNodeInfo.ACTION_FOCUS -> NodeFacts.ActionKind.Focus
       AccessibilityAction.ACTION_EXPAND.id -> NodeFacts.ActionKind.Expand
       AccessibilityAction.ACTION_COLLAPSE.id -> NodeFacts.ActionKind.Collapse
       AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD ->
@@ -160,5 +164,13 @@ internal val hasAccessibilityCompat = try {
   Class.forName("androidx.core.view.accessibility.AccessibilityNodeInfoCompat")
   true
 } catch (e: ClassNotFoundException) {
+  false
+}
+
+// AndroidX Core added the state description in 1.5.0.
+internal val hasCompatStateDescription = hasAccessibilityCompat && try {
+  AccessibilityNodeInfoCompat::class.java.getMethod("getStateDescription")
+  true
+} catch (e: NoSuchMethodException) {
   false
 }
