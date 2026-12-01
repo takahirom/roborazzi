@@ -869,6 +869,24 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       Text("After")
     }
   },
+  // A group with a content description that can't be clicked or focused: whether TalkBack also
+  // stops at the texts inside it.
+  A11yLegendPattern.Views("G4a", "views-description-group-of-texts") { context ->
+    column(
+      context,
+      row(context, label(context, "Title"), label(context, "Body")).apply { contentDescription = "Card" },
+      label(context, "After"),
+    )
+  },
+  A11yLegendPattern.Compose("G4b", "compose-description-group-of-texts") {
+    Column {
+      Row(modifier = Modifier.semantics { contentDescription = "Card" }) {
+        Text("Title")
+        Text("Body")
+      }
+      Text("After")
+    }
+  },
   // endregion
 )
 

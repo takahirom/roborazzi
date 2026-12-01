@@ -69,10 +69,13 @@ internal fun collectVisibleStops(tree: A11yNode, walk: LegendWalk) {
     val childCollection =
       node.takeIf { it.info.collectionInfo != null && it.info.isImportantForAccessibility }
         ?: collection
+    // TalkBack reads the descendants with an actionable stop or a scroll item, but gives the texts
+    // in a stop it can't act on, such as a group with a content description, stops of their own
+    // (G4a).
     node.children.forEach {
       visit(
         it,
-        insideStop = (insideStop || stop) && !isContainer(node),
+        insideStop = (insideStop || stop && (isActionable(node) || inContainer)) && !isContainer(node),
         inContainer = isContainer(node),
         collection = childCollection,
         outerOrder = order,

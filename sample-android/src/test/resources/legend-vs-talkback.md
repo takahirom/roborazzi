@@ -647,3 +647,21 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 |---|---|---|---|
 | 1 | Order. checked. Gift | Double-tap to activate | "Order, Gift" · clickable · checked |
 | 2 | After |  | "After" |
+
+## G4a-views-description-group-of-texts
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | Card |  | "Card" |
+| 2 | Title |  | "Title" |
+| 3 | Body |  | "Body" |
+| 4 | After |  | "After" |
+
+## G4b-compose-description-group-of-texts
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | Card |  | "Card" |
+| 2 | Title |  | "Title" |
+| 3 | Body |  | "Body" |
+| 4 | After |  | "After" |
