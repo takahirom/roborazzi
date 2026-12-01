@@ -30,8 +30,7 @@ fun roborazziSystemPropertyResultDirectory(): String {
  * When true, PNG images are compressed on several threads, which makes writing large screenshots
  * much faster. Decoded pixels are the same as with the default writer; the file bytes differ.
  */
-@ExperimentalRoborazziApi
-fun roborazziRecordParallelPng(): Boolean {
+internal fun roborazziRecordParallelPng(): Boolean {
   return getSystemProperty("roborazzi.record.image.png.parallel", "false").toBoolean()
 }
 

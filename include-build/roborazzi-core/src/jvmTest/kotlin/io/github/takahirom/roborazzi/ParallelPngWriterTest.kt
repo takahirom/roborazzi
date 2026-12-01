@@ -5,6 +5,9 @@ import com.github.takahirom.roborazzi.ParallelPngWriter
 import java.awt.image.BufferedImage
 import java.io.File
 import java.util.Random
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ForkJoinPool
+import java.util.concurrent.TimeUnit
 import javax.imageio.ImageIO
 import javax.imageio.metadata.IIOMetadataFormatImpl
 import kotlin.test.Test
@@ -114,6 +117,32 @@ class ParallelPngWriterTest {
     withPngFile { file ->
       JvmImageIoFormat().awtImageWriter.write(file, emptyMap(), image)
       assertFalse(parallel.contentEquals(file.readBytes()), "Disabled, the JDK writer should be used")
+    }
+  }
+
+  @Test
+  fun writingFinishesWhileEveryCommonPoolWorkerIsBusy() {
+    val image = noise(200, 1000, seed = 7)
+    val pool = ForkJoinPool.commonPool()
+    val release = CountDownLatch(1)
+    val started = CountDownLatch(pool.parallelism)
+    repeat(pool.parallelism) {
+      pool.execute {
+        started.countDown()
+        release.await()
+      }
+    }
+    try {
+      assertTrue(started.await(10, TimeUnit.SECONDS), "Every worker should be blocked first")
+      withPngFile { file ->
+        val writer = Thread { write(file, emptyMap(), image) }
+        writer.start()
+        writer.join(10_000)
+        assertFalse(writer.isAlive, "The write should not wait for a pool worker")
+        assertPixelsEqual(image, ImageIO.read(file))
+      }
+    } finally {
+      release.countDown()
     }
   }
 

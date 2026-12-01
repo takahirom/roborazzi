@@ -7,8 +7,10 @@ import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletionException
 import java.util.concurrent.ForkJoinPool
-import java.util.concurrent.Future
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.zip.Adler32
 import java.util.zip.CRC32
 import java.util.zip.Deflater
@@ -67,17 +69,7 @@ internal object ParallelPngWriter {
     val opaque = pixels.isOpaque()
     val bytesPerPixel = if (opaque) 3 else 4
     val rowBytes = pixels.width * bytesPerPixel
-    val pool = ForkJoinPool.commonPool()
-    val bands = ArrayList<Future<Band>>()
-    var y0 = 0
-    while (y0 < pixels.height) {
-      val y1 = minOf(pixels.height, y0 + ROWS_PER_BAND)
-      val start = y0
-      bands += pool.submit<Band> {
-        compressBand(pixels, start, y1, bytesPerPixel, rowBytes, last = y1 == pixels.height)
-      }
-      y0 = y1
-    }
+    val bands = compressBands(pixels, bytesPerPixel, rowBytes)
 
     val idat = ByteArrayOutputStream()
     // zlib header: deflate with a 32K window, FLEVEL 1 (fast), matching level 4.
@@ -85,9 +77,8 @@ internal object ParallelPngWriter {
     idat.write(0x5E)
     var adler = 1L
     for (band in bands) {
-      val result = band.get()
-      idat.write(result.compressed)
-      adler = adler32Combine(adler, result.adler, result.length)
+      idat.write(band.compressed)
+      adler = adler32Combine(adler, band.adler, band.length)
     }
     DataOutputStream(idat).writeInt(adler.toInt())
 
@@ -109,6 +100,42 @@ internal object ParallelPngWriter {
   }
 
   private class Band(val compressed: ByteArray, val adler: Long, val length: Long)
+
+  /**
+   * Compresses the bands on the common pool, with the calling thread taking bands too. A band is
+   * only waited for after a running thread has claimed it, so the write finishes even when no pool
+   * thread is available (for example, every worker is busy or the pool's parallelism is 0).
+   */
+  private fun compressBands(pixels: ArgbPixels, bytesPerPixel: Int, rowBytes: Int): List<Band> {
+    val bandCount = (pixels.height + ROWS_PER_BAND - 1) / ROWS_PER_BAND
+    val results = List(bandCount) { CompletableFuture<Band>() }
+    val nextBand = AtomicInteger()
+    val compressRemainingBands = Runnable {
+      while (true) {
+        val index = nextBand.getAndIncrement()
+        if (index >= bandCount) break
+        val y0 = index * ROWS_PER_BAND
+        val y1 = minOf(pixels.height, y0 + ROWS_PER_BAND)
+        try {
+          results[index].complete(
+            compressBand(pixels, y0, y1, bytesPerPixel, rowBytes, last = y1 == pixels.height)
+          )
+        } catch (e: Throwable) {
+          results[index].completeExceptionally(e)
+        }
+      }
+    }
+    val pool = ForkJoinPool.commonPool()
+    repeat(minOf(bandCount - 1, pool.parallelism)) { pool.execute(compressRemainingBands) }
+    compressRemainingBands.run()
+    return results.map { result ->
+      try {
+        result.join()
+      } catch (e: CompletionException) {
+        throw e.cause ?: e
+      }
+    }
+  }
 
   private fun compressBand(
     pixels: ArgbPixels,
@@ -193,7 +220,7 @@ internal object ParallelPngWriter {
       writer.dispose()
     }
     val input = DataInputStream(bytes.toByteArray().inputStream())
-    input.skipNBytes(PNG_SIGNATURE.size.toLong())
+    input.readFully(ByteArray(PNG_SIGNATURE.size))
     val chunks = ArrayList<Pair<String, ByteArray>>()
     while (input.available() > 0) {
       val length = input.readInt()

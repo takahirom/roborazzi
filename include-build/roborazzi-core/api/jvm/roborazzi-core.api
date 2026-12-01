@@ -903,7 +903,6 @@ public final class com/github/takahirom/roborazzi/RoborazziPropertiesKt {
 	public static final fun roborazziDefaultResizeScale ()D
 	public static final fun roborazziEnableContextData ()Z
 	public static final fun roborazziEnabled ()Z
-	public static final fun roborazziRecordParallelPng ()Z
 	public static final fun roborazziRecordingEnabled ()Z
 	public static final fun roborazziSystemPropertyCompareOutputDirectory ()Ljava/lang/String;
 	public static final fun roborazziSystemPropertyImageExtension ()Ljava/lang/String;
