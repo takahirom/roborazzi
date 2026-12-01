@@ -1,7 +1,6 @@
 package com.github.takahirom.roborazzi
 
 import android.graphics.Rect
-import androidx.recyclerview.widget.RecyclerView
 import com.github.takahirom.roborazzi.NodeFacts.ActionKind
 
 /** [collection] is the nearest ancestor of [node] that TalkBack reads a position in. */

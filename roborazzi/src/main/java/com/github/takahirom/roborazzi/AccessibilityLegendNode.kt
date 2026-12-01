@@ -2,12 +2,10 @@ package com.github.takahirom.roborazzi
 
 import android.graphics.Rect
 import android.os.Build
-import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import android.text.Spanned
 import android.text.style.ClickableSpan
-import android.widget.TextView
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import com.github.takahirom.roborazzi.NodeFacts.ActionKind
 
