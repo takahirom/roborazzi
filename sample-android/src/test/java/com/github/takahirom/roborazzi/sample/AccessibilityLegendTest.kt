@@ -316,6 +316,25 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun composeLegendTextLeavesOutNodesClippedOutOfViewByAParentThatDoesNotScroll() {
+    // TalkBack can't scroll to a node that a parent clips without scrolling, and Compose gives it
+    // no node info, so TalkBack never reads it.
+    composeTestRule.setContent {
+      Column {
+        Box(modifier = Modifier.size(50.dp).clipToBounds()) {
+          Text(text = "Clipped", modifier = Modifier.offset(y = 100.dp))
+        }
+        Text(text = "Shown")
+      }
+    }
+
+    val node = composeTestRule.onRoot().fetchSemanticsNode()
+    val root = RoboComponent.Compose(node, RoborazziOptions())
+
+    assertEquals("1. \"Shown\"", accessibilityLegendText(root))
+  }
+
+  @Test
   fun composeLegendTextReadsOffscreenNodesWithTheSameRulesAsOnscreenOnes() {
     // Compose gives no node info for a node out of its viewport, so the legend builds it from the
     // semantics. Each item here is read the same on and off the screen.

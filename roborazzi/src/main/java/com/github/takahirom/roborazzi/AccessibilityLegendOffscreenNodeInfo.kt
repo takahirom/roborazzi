@@ -28,22 +28,31 @@ import kotlin.math.roundToInt
 /**
  * Compose gives no node info for a node clipped out of view, such as one scrolled out of the
  * screen, but TalkBack scrolls to it, so build the node info Compose gives once it is in view.
- * Null for a node in view without node info, such as a link, which is read as part of its text.
+ * Null for a node in view without node info, such as a link, which is read as part of its text,
+ * and for a node that no parent scrolls into view, which TalkBack can't reach.
  */
 internal fun offscreenNodeInfo(node: SemanticsNode, resources: Resources): AccessibilityNodeInfo? =
-  if (node.boundsInWindow.isEmpty) composeNodeInfo(node, resources) else null
+  if (node.boundsInWindow.isEmpty && hasScrollingAncestor(node)) composeNodeInfo(node, resources) else null
+
+internal fun hasScrollingAncestor(node: SemanticsNode): Boolean =
+  generateSequence(node.parent) { it.parent }.any {
+    it.config.contains(SemanticsProperties.VerticalScrollAxisRange) ||
+      it.config.contains(SemanticsProperties.HorizontalScrollAxisRange)
+  }
 
 /**
  * The Compose nodes in view that [offscreenNodeInfoComparison] compared, and for each one where the
  * facts the TalkBack rules read differ between the node info Compose builds and the one
- * [offscreenNodeInfo] builds, the facts that differ.
+ * [composeNodeInfo] builds, the facts that differ. Only the node info is compared: which nodes
+ * [offscreenNodeInfo] builds it for is not.
  */
 @InternalRoborazziApi
 class OffscreenNodeInfoComparison(val compared: Int, val mismatches: List<String>)
 
 /**
  * Compares, for each Compose node in view under [rootComponent] that has node info, the node info
- * Compose builds with the one [offscreenNodeInfo] builds for the node once it is out of view.
+ * Compose builds with the one [composeNodeInfo] builds, which [offscreenNodeInfo] uses for the node
+ * once it is out of view.
  */
 @InternalRoborazziApi
 fun offscreenNodeInfoComparison(rootComponent: RoboComponent.Screen): OffscreenNodeInfoComparison {
