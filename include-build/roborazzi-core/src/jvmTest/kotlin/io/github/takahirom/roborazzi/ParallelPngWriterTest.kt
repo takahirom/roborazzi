@@ -69,7 +69,7 @@ class ParallelPngWriterTest {
       "count" to 7,
       "non_latin" to "日本語 テキスト",
     )
-    val expected = withPngFile { file ->
+    val expected = withPngProperty("false") { file ->
       JvmImageIoFormat().awtImageWriter.write(file, context, image)
       textMetadata(file)
     }
