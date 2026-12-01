@@ -886,6 +886,8 @@ public final class com/github/takahirom/roborazzi/RoborazziProblems {
 	public static final field SeverityPropertyPrefix Ljava/lang/String;
 	public final fun formatMessage (Lcom/github/takahirom/roborazzi/RoborazziProblem;Ljava/lang/String;Lcom/github/takahirom/roborazzi/RoborazziProblemSeverity;)Ljava/lang/String;
 	public final fun getAll ()Ljava/util/List;
+	public final fun getComposePreviewIncludeAndroidResources ()Lcom/github/takahirom/roborazzi/RoborazziProblem;
+	public final fun getComposePreviewPixelCopyRenderMode ()Lcom/github/takahirom/roborazzi/RoborazziProblem;
 	public final fun getComposePreviewRenderScaleMismatch ()Lcom/github/takahirom/roborazzi/RoborazziProblem;
 	public final fun parseSeverities (Ljava/util/Map;)Ljava/util/Map;
 	public final fun report (Lcom/github/takahirom/roborazzi/RoborazziProblem;Ljava/lang/String;Lcom/github/takahirom/roborazzi/RoborazziProblemSeverity;)V
