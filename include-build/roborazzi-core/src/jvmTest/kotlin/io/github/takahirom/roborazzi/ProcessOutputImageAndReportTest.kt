@@ -330,16 +330,26 @@ class ProcessOutputImageAndReportTest {
   fun recordWritesWhenSkippingIsNotEnabled() {
     val goldenFile = File(temporaryFolder.root, "golden.png").apply { writeText("existing golden") }
     var saved = false
+    var loaded = false
+    val previous = System.getProperty("roborazzi.record.skipIdenticalGolden")
+    System.clearProperty("roborazzi.record.skipIdenticalGolden")
+    try {
+      processOutputImageAndReport(
+        newRoboCanvas = FakeRoboCanvas(pixelDifferences = 0, onSave = { saved = true }),
+        goldenFile = goldenFile,
+        roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record),
+        emptyCanvasFactory = { _, _, _, _ -> error("emptyCanvasFactory should not be reached") },
+        canvasFactoryFromFile = { _, _ ->
+          loaded = true
+          FakeRoboCanvas()
+        },
+        comparisonCanvasFactory = { _, _, _, _ -> error("comparisonCanvasFactory should not be reached") },
+      )
+    } finally {
+      if (previous != null) System.setProperty("roborazzi.record.skipIdenticalGolden", previous)
+    }
 
-    processOutputImageAndReport(
-      newRoboCanvas = FakeRoboCanvas(pixelDifferences = 0, onSave = { saved = true }),
-      goldenFile = goldenFile,
-      roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record),
-      emptyCanvasFactory = { _, _, _, _ -> error("emptyCanvasFactory should not be reached") },
-      canvasFactoryFromFile = { _, _ -> error("The golden must not be loaded when skipping is off") },
-      comparisonCanvasFactory = { _, _, _, _ -> error("comparisonCanvasFactory should not be reached") },
-    )
-
+    assertFalse("The golden must not be loaded when skipping is off", loaded)
     assertTrue(saved)
   }
 
