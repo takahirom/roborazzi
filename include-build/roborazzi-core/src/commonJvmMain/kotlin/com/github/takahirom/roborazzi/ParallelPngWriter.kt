@@ -243,7 +243,12 @@ internal object ParallelPngWriter {
     out.writeInt(crc.value.toInt())
   }
 
-  /** Same as zlib's adler32_combine: the checksum of A+B from those of A and B and B's length. */
+  /**
+   * Returns the checksum of A+B from those of A and B and B's length.
+   *
+   * Ported to Kotlin from adler32_combine in zlib (https://zlib.net) by Jean-loup Gailly and
+   * Mark Adler, which is distributed under the zlib License.
+   */
   private fun adler32Combine(adler1: Long, adler2: Long, length2: Long): Long {
     val base = 65521L
     val remainder = length2 % base
