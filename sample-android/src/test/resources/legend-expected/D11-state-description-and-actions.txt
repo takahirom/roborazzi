@@ -1,0 +1,3 @@
+1. "Details" · clickable · Expanded
+2. "Message" · clickable · click: Open
+3. "Email from Anna" · clickable · action: Delete

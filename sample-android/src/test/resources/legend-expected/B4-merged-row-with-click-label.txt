@@ -1,0 +1,2 @@
+1. "Inbox"
+2. "Open" · clickable · click: Open inbox

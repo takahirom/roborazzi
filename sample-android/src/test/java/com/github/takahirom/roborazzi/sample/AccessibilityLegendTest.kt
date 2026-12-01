@@ -3,6 +3,8 @@
 package com.github.takahirom.roborazzi.sample
 
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.view.View
+import android.widget.ScrollView
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityManager
 import android.widget.Button
@@ -13,6 +15,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +31,17 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.core.view.ViewCompat
+import com.github.takahirom.roborazzi.accessibilityLegendStops
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.core.view.AccessibilityDelegateCompat
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -115,17 +130,17 @@ class AccessibilityLegendTest {
       """
       1. "Sound settings" · Heading
       2. "Volume"
-      3. ⚠ NO LABEL · Slider
+      3. ⚠ NO LABEL · Slider · 30 percent.
          value: 30 of 0–100
       4. "Email, Invalid address" · EditText
          value: "anna@"
          ⚠ error: "Invalid address"
-      5. "Save passwords" · Switch · checked
+      5. "Save passwords" · Switch · On
       6. "Downloaded 3 of 5 files"
          live region: Polite, changes are announced
       7. "Unread only"
-      8. "Inbox" · Tab · selected
-      9. "Sent" · Tab
+      8. "Inbox" · Tab · selected, not clickable · 1 of 2
+      9. "Sent" · Tab · 2 of 2
       [pane "Filters": announced when shown]
       """.trimIndent(),
       accessibilityLegendText(root),
@@ -170,11 +185,56 @@ class AccessibilityLegendTest {
       """
       1. "Enabled" · Button · click: Open, long click: Copy
       2. "Disabled" · Button · disabled
-      3. "Selected tab" · Tab · selected
+      3. "Selected tab" · Tab · selected, not clickable
       4. "Other tab" · Tab · click: Switch
       """.trimIndent(),
       accessibilityLegendText(root),
     )
+  }
+
+  @Test
+  fun legendStopHintsAtALongClickOfAStopThatIsNotClickable() {
+    composeTestRule.setContent {
+      Text(
+        text = "Selected tab",
+        modifier = Modifier.semantics {
+          role = Role.Tab
+          selected = true
+          onClick { true }
+          onLongClick(label = "Close") { true }
+        },
+      )
+    }
+
+    val node = composeTestRule.onRoot().fetchSemanticsNode()
+    val stop = accessibilityLegendStops(RoboComponent.Compose(node, RoborazziOptions())).single()
+
+    assertEquals(listOf("long click: Close"), stop.actions)
+    assertEquals(true, stop.hasAction)
+  }
+
+  @Test
+  fun legendStopShowsNoActionsMenuForADisabledStop() {
+    composeTestRule.activityRule.scenario.onActivity { activity ->
+      activity.setContentView(
+        TextView(activity).apply {
+          text = "More"
+          isEnabled = false
+          ViewCompat.setAccessibilityDelegate(this, object : AccessibilityDelegateCompat() {
+            override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
+              super.onInitializeAccessibilityNodeInfo(host, info)
+              info.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_EXPAND)
+            }
+          })
+        },
+      )
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+    val stop = accessibilityLegendStops(RoboComponent.View(content, RoborazziOptions())).single()
+
+    assertEquals(false to false, stop.hasAction to stop.hasActionsMenu)
   }
 
   @Test
@@ -195,6 +255,26 @@ class AccessibilityLegendTest {
       2. "Read second"
       """.trimIndent(),
       accessibilityLegendText(root),
+    )
+  }
+
+  @Test
+  fun composeLegendTextReadsAndroidViewsWithTheSameBoundsInOrder() {
+    composeTestRule.setContent {
+      Box {
+        AndroidView(factory = { Button(it).apply { text = "First"; isAllCaps = false; setOnClickListener {} } }, modifier = Modifier.size(100.dp))
+        AndroidView(factory = { Button(it).apply { text = "Second"; isAllCaps = false; setOnClickListener {} } }, modifier = Modifier.size(100.dp))
+      }
+    }
+
+    val node = composeTestRule.onRoot().fetchSemanticsNode()
+
+    assertEquals(
+      """
+      1. "First" · Button
+      2. "Second" · Button
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions())),
     )
   }
 
@@ -225,6 +305,56 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  @Config(sdk = [27])
+  fun viewLegendTextReadsAScreenReaderFocusableRowAsOneStopBeforeApi28() {
+    // ViewCompat keeps the flag in the node extras before API 28.
+    composeTestRule.activityRule.scenario.onActivity { activity ->
+      activity.setContentView(
+        LinearLayout(activity).apply {
+          ViewCompat.setScreenReaderFocusable(this, true)
+          addView(TextView(activity).apply { text = "Alpha" })
+          addView(TextView(activity).apply { text = "Beta" })
+        },
+      )
+    }
+
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+    assertEquals("1. \"Alpha, Beta\"", accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())))
+  }
+
+  @Test
+  fun viewLegendTextLeavesOutViewsInATransparentParentOffTheScreen() {
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      val content = LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(TextView(activity).apply { text = "Top"; height = 3000 })
+        // The tree skips this parent, as it is not important for accessibility.
+        addView(LinearLayout(activity).apply {
+          alpha = 0f
+          importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+          addView(Button(activity).apply { text = "Hidden"; isAllCaps = false })
+        })
+        addView(Button(activity).apply { text = "Shown"; isAllCaps = false })
+      }
+      activity.setContentView(ScrollView(activity).apply { addView(content) })
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    assertEquals(
+      """
+      1. "Top"
+      2. "Shown" · Button · offscreen
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.View(content.getChildAt(0), RoborazziOptions())),
+    )
+  }
+
+  @Test
   fun viewLegendText() {
     composeTestRule.runOnUiThread { composeTestRule.activity.setContentView(viewScreen()) }
     composeTestRule.waitForIdle()
@@ -240,7 +370,7 @@ class AccessibilityLegendTest {
       4. "Remember me" · Checkbox · not checked
       5. "Email" · EditText
          ⚠ error: "Required"
-      6. "Name" · EditText
+      6. ⚠ NO LABEL · EditText
          value: "Taro"
       """.trimIndent(),
       accessibilityLegendText(root),
@@ -266,9 +396,8 @@ class AccessibilityLegendTest {
 
     assertEquals(
       """
-      1. "Inbox"
-      2. "Delete the message?"
-      3. "Delete" · Button
+      1. "Delete the message?"
+      2. "Delete" · Button
       """.trimIndent(),
       accessibilityLegendText(screen),
     )

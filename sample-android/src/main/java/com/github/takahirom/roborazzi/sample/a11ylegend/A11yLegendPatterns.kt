@@ -89,6 +89,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.LinkAnnotation
@@ -408,6 +409,16 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       )
     }
   },
+  // Expand without a click, and a state description that says "expanded" without an action.
+  A11yLegendPattern.Compose("C9b", "expand-without-click") {
+    Column {
+      Text("More", modifier = Modifier.semantics { expand { true } })
+      Text(
+        "Status",
+        modifier = Modifier.clickable {}.semantics { stateDescription = "expanded" },
+      )
+    }
+  },
   A11yLegendPattern.Compose("C10", "slider") {
     Slider(value = 30f, onValueChange = {}, valueRange = 0f..100f)
   },
@@ -672,6 +683,32 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       }
     }
   },
+  A11yLegendPattern.Views("E11b", "recycler-view-short-list") { context ->
+    // The rows of E11 in a list that fits on the screen, so it can't scroll.
+    RecyclerView(context).apply {
+      layoutManager = LinearLayoutManager(context)
+      adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+          object : RecyclerView.ViewHolder(
+            row(context, label(context, ""), label(context, "")).apply { setPadding(0, 32, 0, 32) },
+          ) {}
+
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+          val row = holder.itemView as ViewGroup
+          (row.getChildAt(0) as TextView).text = "Title $position"
+          (row.getChildAt(1) as TextView).text = "Detail $position"
+        }
+
+        override fun getItemCount() = 2
+      }
+    }
+  },
+  A11yLegendPattern.Compose("E11c", "lazy-column-rows-of-texts") {
+    // The same in a LazyColumn.
+    LazyColumn {
+      items(2) { index -> Row { Text("Title $index"); Text("Detail $index") } }
+    }
+  },
   A11yLegendPattern.Views("E10", "invisible-views") { context ->
     column(
       context,
@@ -718,6 +755,16 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       label(context, "View top"),
       ComposeView(context).apply { setContent { Text("Compose middle") } },
       label(context, "View bottom"),
+    )
+  },
+  A11yLegendPattern.Views("F5b", "two-compose-views") { context ->
+    column(
+      context,
+      ComposeView(context).apply {
+        setContent { Column { Text("Alpha one"); Text("Alpha two"); Text("Alpha three") } }
+      },
+      label(context, "View middle"),
+      ComposeView(context).apply { setContent { Column { Text("Beta one"); Text("Beta two") } } },
     )
   },
   A11yLegendPattern.Compose("F6", "vertical-scroll-column") {
@@ -790,6 +837,34 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
             Text("Gift")
           }
         }
+      }
+      Text("After")
+    }
+  },
+  // A focus stop with its own content description: whether TalkBack also reads the checked box
+  // inside it.
+  A11yLegendPattern.Views("G3a", "views-row-description-with-check-box") { context ->
+    column(
+      context,
+      row(
+        context,
+        CheckBox(context).apply {
+          text = "Gift"
+          isChecked = true
+          isClickable = false
+          isFocusable = false
+        },
+      ).apply {
+        contentDescription = "Order"
+        setOnClickListener {}
+      },
+      label(context, "After"),
+    )
+  },
+  A11yLegendPattern.Compose("G3b", "compose-row-description-with-checked-text") {
+    Column {
+      Row(modifier = Modifier.clickable {}.semantics { contentDescription = "Order" }) {
+        Text("Gift", modifier = Modifier.semantics { toggleableState = ToggleableState.On })
       }
       Text("After")
     }
