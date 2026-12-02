@@ -139,17 +139,35 @@ def wait_for_stop():
     return events[-1]
 
 
-def record(console, pattern_id):
-    adb("shell", "am", "force-stop", PACKAGE)
+# A pattern of one text outside of any list, shown before each pattern. What TalkBack says first
+# depends on where the focus comes from, such as "In list" when it comes from outside the list, so
+# the focus always comes from here, not from whatever the screen showed before.
+ENTRY_PATTERN = "A1"
+
+
+def start(pattern_id):
     adb("logcat", "-c")
-    out = adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/{ACTIVITY}", "--es", "pattern", pattern_id)
+    # Replaces the pattern shown before, which the activity would otherwise keep.
+    out = adb(
+        "shell", "am", "start", "-W", "--activity-clear-task", "-n", f"{PACKAGE}/{ACTIVITY}",
+        "--es", "pattern", pattern_id,
+    )
     if "Status: ok" not in out:
         raise RuntimeError(f"{pattern_id}: the pattern didn't start. Is the test APK installed?\n{out}")
     time.sleep(2)
     # An id the installed APK doesn't know crashes the activity.
     if subprocess.run(["adb", "-s", SERIAL, "shell", "pidof", PACKAGE], capture_output=True).returncode != 0:
         raise RuntimeError(f"{pattern_id}: the pattern crashed. Is the test APK built from this checkout?")
-    first = wait_for_stop()
+    return wait_for_stop()
+
+
+def record(console, pattern_id):
+    adb("shell", "am", "force-stop", PACKAGE)
+    if start(ENTRY_PATTERN) is None:
+        raise RuntimeError(
+            f"{ENTRY_PATTERN}: no focus event in logcat. Is TalkBack on, with the log level VERBOSE?"
+        )
+    first = start(pattern_id)
     # Walk back to the first element of the window.
     for _ in range(MAX_STOPS):
         stop = swipe_and_read(console, "left")

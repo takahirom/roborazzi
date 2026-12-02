@@ -55,12 +55,14 @@ Touches are sent through the emulator console, because TalkBack ignores the ones
   TalkBack is off or its log level is not VERBOSE), when the swipe after the focus moved nowhere
   doesn't wrap to a recorded stop, or when a pattern has more than 60 focus stops.
 - What TalkBack says first at a stop depends on where the focus came from: it adds the list or
-  the window it enters, such as "In list", only when the focus comes from outside it. The script
-  moves the focus forward from the first element, so a recording has what TalkBack says when the
-  user swipes through the screen in order.
-- TalkBack 16.0.0.738667889 on the same emulator has put both ". " and ", " between the things it
-  says for an element and between the parts of a hint, without a change to its settings. So the
-  script, and the tests that read the recordings, take either.
+  the window it enters, such as "In list", only when the focus comes from outside it. So the
+  script shows pattern A1, one text outside of any list, before each pattern, and moves the focus
+  forward from the first element: a recording has what TalkBack says when the user comes from such
+  a screen and swipes through the screen in order, whatever was recorded before it.
+- TalkBack 16.0.0.738667889 has put ". " between the things it says for an element and between the
+  parts of a hint, and later ", ", on the same emulator with no update of TalkBack, its speech
+  engine or Google Play services between them. Why is not known, so the script, and the tests that
+  read the recordings, take either.
 - Recording a pattern again removes its recording under an earlier name. A recording of a pattern
   that no longer exists is listed at the end, to be removed by hand.
 - Turn TalkBack off when done in Settings > Accessibility > TalkBack. When TalkBack is the only
