@@ -78,6 +78,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.test.espresso.Espresso.onView
@@ -817,6 +818,98 @@ class AccessibilityLegendTest {
       """.trimIndent(),
       accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())),
     )
+  }
+
+  @Test
+  fun composeLegendTextReadsARowThatItsColumnScrollsOutFromUnderANodeDrawnOverIt() {
+    // The box covers the whole row, but doesn't scroll with the column, which moves the row out
+    // from under it.
+    composeTestRule.setContent { RowInAColumnUnderABox(rowHeight = 100.dp, boxHeight = 100.dp) { Text(text = "Item $it") } }
+
+    assertEquals(
+      """
+        1. "Line 0"
+        2. "Line 1"
+        3. "Line 2"
+        4. "Line 3"
+        5. "Line 4"
+        6. "Item 0"
+        7. "Item 1"
+        8. "Item 2" · offscreen
+        9. "Item 3" · offscreen
+        10. "Item 4" · offscreen
+        11. "Item 5" · offscreen
+        12. "Line 5" · offscreen
+        13. "Line 6" · offscreen
+        14. "Line 7" · offscreen
+        15. "Line 8" · offscreen
+        16. "Line 9" · offscreen
+        17. "Line 10" · offscreen
+        18. "Over"
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun composeLegendTextReadsTheLowerHalfOfARowThatItsColumnScrollsOutFromUnderANodeDrawnOverIt() {
+    // The row moves the lower texts only sideways under the box, but the column moves them up.
+    composeTestRule.setContent {
+      RowInAColumnUnderABox(rowHeight = 80.dp, boxHeight = 60.dp) {
+        Column {
+          Text(text = "Top $it", modifier = Modifier.height(40.dp))
+          Text(text = "Bottom $it", modifier = Modifier.height(40.dp))
+        }
+      }
+    }
+
+    assertEquals(
+      """
+        1. "Line 0"
+        2. "Line 1"
+        3. "Line 2"
+        4. "Line 3"
+        5. "Line 4"
+        6. "Top 0"
+        7. "Top 1"
+        8. "Top 2" · offscreen
+        9. "Top 3" · offscreen
+        10. "Top 4" · offscreen
+        11. "Top 5" · offscreen
+        12. "Bottom 0"
+        13. "Bottom 1"
+        14. "Bottom 2" · offscreen
+        15. "Bottom 3" · offscreen
+        16. "Bottom 4" · offscreen
+        17. "Bottom 5" · offscreen
+        18. "Line 5"
+        19. "Line 6" · offscreen
+        20. "Line 7" · offscreen
+        21. "Line 8" · offscreen
+        22. "Line 9" · offscreen
+        23. "Line 10" · offscreen
+        24. "Line 11" · offscreen
+        25. "Over"
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())),
+    )
+  }
+
+  @Composable
+  private fun RowInAColumnUnderABox(rowHeight: Dp, boxHeight: Dp, item: @Composable (Int) -> Unit) {
+    Box(modifier = Modifier.size(width = 200.dp, height = 300.dp)) {
+      Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        repeat(5) { Text(text = "Line $it", modifier = Modifier.height(40.dp)) }
+        Row(modifier = Modifier.height(rowHeight).horizontalScroll(rememberScrollState())) {
+          repeat(6) { Box(modifier = Modifier.width(100.dp)) { item(it) } }
+        }
+        repeat(8) { Text(text = "Line ${it + 5}", modifier = Modifier.height(40.dp)) }
+      }
+      Box(
+        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(boxHeight)
+          .semantics { contentDescription = "Over" },
+      )
+    }
   }
 
   @Composable

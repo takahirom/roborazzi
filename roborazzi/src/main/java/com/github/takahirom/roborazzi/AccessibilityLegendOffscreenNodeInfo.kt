@@ -10,6 +10,7 @@ import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.roundToIntRect
+import androidx.compose.ui.unit.toRect
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.ScrollAxisRange
@@ -32,22 +33,43 @@ internal class OffscreenNodeInfos(
   private val root: SemanticsNode,
   private val infos: Map<Int, AccessibilityNodeInfo>,
 ) {
-  private val uncoveredByScrollingParent = mutableMapOf<Int, Set<Int>>()
+  private val uncoveredInScrollingParents = mutableMapOf<Int, Uncovered>()
 
   /**
-   * For each scrolling node in view, the space of the screen that nodes drawn after it don't cover,
-   * where Compose gives node info to what it scrolls into view.
+   * What Compose leaves uncovered in the root, with the space of the screen that nodes drawn after
+   * each scrolling node in view don't cover, where Compose gives node info to what it scrolls into
+   * view.
    */
-  private val uncoveredOverScrollingParents: Map<Int, List<IntRect>> by lazy {
-    val spaces = mutableMapOf<Int, List<IntRect>>()
-    uncoveredNodeIds(
-      start = root,
-      startSpace = root.boundsInRoot,
-      bounds = { it.touchBoundsInRoot },
-      isImportant = ::isImportant,
-      onVisit = { node, uncovered -> if (isScrolling(node)) spaces[node.id] = uncovered },
+  private val uncoveredInRoot: Uncovered by lazy {
+    uncovered(start = root, startSpace = root.boundsInRoot, bounds = { it.touchBoundsInRoot })
+  }
+
+  /**
+   * What Compose leaves uncovered in [scrolling], in its coordinates: bounds clipped by the parents
+   * between them only, as [scrolling] moves its content into view.
+   */
+  private fun uncoveredIn(scrolling: SemanticsNode): Uncovered = uncoveredInScrollingParents.getOrPut(scrolling.id) {
+    val coordinates = scrolling.layoutInfo.coordinates
+    uncovered(
+      start = scrolling,
+      startSpace = null,
+      bounds = {
+        if (it.id == scrolling.id) Rect(Offset.Zero, coordinates.size.toSize())
+        else semanticsBounds(it)?.let { bounds -> bounds.rectIn(coordinates) } ?: Rect.Zero
+      },
     )
-    spaces
+  }
+
+  private fun uncovered(start: SemanticsNode, startSpace: Rect?, bounds: (SemanticsNode) -> Rect): Uncovered {
+    val spaces = mutableMapOf<Int, List<IntRect>>()
+    val ids = uncoveredNodeIds(
+      start = start,
+      startSpace = startSpace,
+      bounds = bounds,
+      isImportant = ::isImportant,
+      onVisit = { node, uncovered -> if (node.id != start.id && isScrolling(node)) spaces[node.id] = uncovered },
+    )
+    return Uncovered(ids, spaces)
   }
 
   /**
@@ -61,78 +83,77 @@ internal class OffscreenNodeInfos(
   fun nodeInfo(node: SemanticsNode): AccessibilityNodeInfo? {
     if (!canScrollIntoView(node)) return null
     if (generateSequence(node) { it.parent }.any { !it.layoutInfo.isPlaced || !it.layoutInfo.isAttached }) return null
-    val scrolling = scrollingParents(node).first()
-    val uncovered = uncoveredByScrollingParent.getOrPut(scrolling.id) {
-      // Bounds in the scrolling parent, clipped by the parents between them only, as the node is
-      // in view once the scrolling parent moves it there.
-      val coordinates = scrolling.layoutInfo.coordinates
-      uncoveredNodeIds(
-        start = scrolling,
-        startSpace = null,
-        bounds = {
-          if (it.id == scrolling.id) Rect(Offset.Zero, coordinates.size.toSize())
-          else semanticsBounds(it)?.let { bounds -> bounds.rectIn(coordinates) } ?: Rect.Zero
-        },
-        isImportant = ::isImportant,
-      )
-    }
-    if (node.id !in uncovered || !canScrollOutFromUnder(node, scrolling)) return null
+    val scrolling = scrollingParents(node).toList()
+    if (node.id !in uncoveredIn(scrolling.first()).ids || !canScrollOutFromUnder(node, scrolling)) return null
     // TalkBack scrolls a covered node in view out from under what covers it, so the legend reads it
     // as in view, with no offscreen marker.
     return composeNodeInfo(node, view)?.apply { isVisibleToUser = !node.boundsInWindow.isEmpty }
   }
 
   /**
-   * Whether [scrolling] can move [node] to where nodes drawn after [scrolling] don't cover it, as
-   * TalkBack scrolls only as far as [scrolling] can: [node] sweeps along the axis [scrolling]
-   * scrolls on, back by the distance scrolled so far and on by the distance left, within the bounds
-   * of [scrolling] in view. A lazy list has no exact scroll range, as it doesn't lay out the items
-   * out of view, so [node] can go any distance in each direction it can still scroll.
-   *
-   * A scrolling parent around [scrolling], such as a pager around a page, moves [scrolling] with the
-   * nodes around it that cover it, so they cover the same part of it wherever it is. Not checked
-   * when that parent shows only a part of [scrolling], which it may then move out from under nodes
-   * drawn outside of it, nor for [scrolling] out of view.
+   * Whether the [scrolling] parents of [node], the nearest first, can move it to where nodes drawn
+   * after them don't cover it, as TalkBack scrolls each only as far as it can. Going out from the
+   * nearest, each scrolling parent sweeps the parts of [node] that can be uncovered so far along
+   * the axis it scrolls on, back by the distance scrolled so far and on by the distance left,
+   * within its own bounds, and keeps the parts that the nodes drawn after it don't cover. Those
+   * nodes are taken where they are in the next scrolling parent out, which moves them with it, such
+   * as a button in a page of a pager, or on the screen for the last. A lazy list has no exact
+   * scroll range, as it doesn't lay out the items out of view, so it sweeps any distance in each
+   * direction it can still scroll.
    */
-  private fun canScrollOutFromUnder(node: SemanticsNode, scrolling: SemanticsNode): Boolean {
-    val uncovered = uncoveredOverScrollingParents[scrolling.id] ?: return scrolling.boundsInRoot.isEmpty
-    val viewport = scrolling.boundsInRoot
+  private fun canScrollOutFromUnder(node: SemanticsNode, scrolling: List<SemanticsNode>): Boolean {
     val bounds = semanticsBounds(node) ?: return false
-    val rootCoordinates = bounds.coordinates.findRootCoordinates()
-    if (scrollingParents(scrolling).any()) {
-      val scrollingBounds = semanticsBounds(scrolling) ?: return true
-      val whole = rectIn(to = rootCoordinates, from = scrollingBounds.coordinates, rect = scrollingBounds.rect, clipFrom = rootCoordinates)
-      if (whole == null || whole.roundToIntRect() != viewport.roundToIntRect()) return true
+    var from = bounds.coordinates
+    var parts = listOf(bounds.rect)
+    scrolling.forEachIndexed { index, parent ->
+      val outer = scrolling.getOrNull(index + 1)
+      val to = outer?.layoutInfo?.coordinates ?: from.findRootCoordinates()
+      val uncovered = if (outer == null) {
+        uncoveredInRoot.spaces[parent.id] ?: return parent.boundsInRoot.isEmpty
+      } else {
+        uncoveredIn(outer).spaces[parent.id] ?: return false
+      }
+      val viewport = if (outer == null) parent.boundsInRoot else semanticsBounds(parent)?.rectIn(to) ?: return false
+      // Not clipped, as [parent] moves the parts it clips out into view.
+      parts = parts.mapNotNull { rectIn(to = to, from = from, rect = it, clipFrom = to) }
+        .map { swept(it, parent).intersect(viewport) }
+        .filterNot { it.isEmpty }
+        .flatMap { part -> uncovered.map { it.toRect().intersect(part) }.filterNot { it.isEmpty } }
+      if (parts.isEmpty()) return false
+      from = to
     }
-    // Not clipped, as [scrolling] moves the parts it clips out into view.
-    val rect = rectIn(to = rootCoordinates, from = bounds.coordinates, rect = bounds.rect, clipFrom = rootCoordinates) ?: return false
-    val isLazy = scrolling.config.contains(SemanticsActions.ScrollToIndex)
-    fun sweep(range: ScrollAxisRange, rtl: Boolean, start: Float, end: Float): Pair<Float, Float> {
-      val scrolled = if (isLazy && range.value() > 0) Float.POSITIVE_INFINITY else range.value()
-      val left = if (isLazy && range.value() < range.maxValue()) Float.POSITIVE_INFINITY else range.maxValue() - range.value()
-      // Scrolling on moves the content toward the start, unless it scrolls in reverse.
-      return if (range.reverseScrolling != rtl) start - scrolled to end + left else start - left to end + scrolled
-    }
-    val vertical = scrolling.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
-      ?.takeIf { scrollsVertically(scrolling) }
-      ?.let { sweep(it, rtl = false, start = rect.top, end = rect.bottom) }
-    // Compose scrolls a horizontal scroller in reverse in a layout from right to left.
-    val horizontal = scrolling.config.getOrNull(SemanticsProperties.HorizontalScrollAxisRange)
-      ?.takeIf { scrollsHorizontally(scrolling) }
-      ?.let { sweep(it, rtl = scrolling.layoutInfo.layoutDirection == LayoutDirection.Rtl, start = rect.left, end = rect.right) }
-    val swept = Rect(
-      left = horizontal?.first ?: rect.left,
-      top = vertical?.first ?: rect.top,
-      right = horizontal?.second ?: rect.right,
-      bottom = vertical?.second ?: rect.bottom,
-    ).intersect(viewport)
-    if (swept.isEmpty) return false
-    val reachable = swept.roundToIntRect()
-    return uncovered.any { it.overlapsWith(reachable) }
+    return true
   }
 
   private fun isImportant(node: SemanticsNode): Boolean =
     (infos[node.id] ?: composeNodeInfo(node, view))?.isImportantForAccessibility == true
+}
+
+/** The nodes under a node that Compose gives node info, and the [spaces] left uncovered at each scrolling node. */
+private class Uncovered(val ids: Set<Int>, val spaces: Map<Int, List<IntRect>>)
+
+/** [rect] moved by [scrolling] as far as it can along the axes it scrolls on. */
+private fun swept(rect: Rect, scrolling: SemanticsNode): Rect {
+  val isLazy = scrolling.config.contains(SemanticsActions.ScrollToIndex)
+  fun sweep(range: ScrollAxisRange, rtl: Boolean, start: Float, end: Float): Pair<Float, Float> {
+    val scrolled = if (isLazy && range.value() > 0) Float.POSITIVE_INFINITY else range.value()
+    val left = if (isLazy && range.value() < range.maxValue()) Float.POSITIVE_INFINITY else range.maxValue() - range.value()
+    // Scrolling on moves the content toward the start, unless it scrolls in reverse.
+    return if (range.reverseScrolling != rtl) start - scrolled to end + left else start - left to end + scrolled
+  }
+  val vertical = scrolling.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
+    ?.takeIf { scrollsVertically(scrolling) }
+    ?.let { sweep(it, rtl = false, start = rect.top, end = rect.bottom) }
+  // Compose scrolls a horizontal scroller in reverse in a layout from right to left.
+  val horizontal = scrolling.config.getOrNull(SemanticsProperties.HorizontalScrollAxisRange)
+    ?.takeIf { scrollsHorizontally(scrolling) }
+    ?.let { sweep(it, rtl = scrolling.layoutInfo.layoutDirection == LayoutDirection.Rtl, start = rect.left, end = rect.right) }
+  return Rect(
+    left = horizontal?.first ?: rect.left,
+    top = vertical?.first ?: rect.top,
+    right = horizontal?.second ?: rect.right,
+    bottom = vertical?.second ?: rect.bottom,
+  )
 }
 
 /**
