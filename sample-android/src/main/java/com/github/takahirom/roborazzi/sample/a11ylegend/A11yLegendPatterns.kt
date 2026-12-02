@@ -282,6 +282,16 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       Text("Transparent", modifier = Modifier.alpha(0f))
     }
   },
+  A11yLegendPattern.Compose("B9b", "hidden-parent") {
+    // hideFromAccessibility on a parent that doesn't merge hides the parent only, in Compose.
+    Column {
+      Text("Shown")
+      Column(modifier = Modifier.semantics { hideFromAccessibility() }) {
+        Text("Inside hidden")
+        Button(onClick = {}) { Text("Button inside hidden") }
+      }
+    }
+  },
   A11yLegendPattern.Compose("B11a", "traversal-index") {
     Column {
       Text("Second", modifier = Modifier.semantics { traversalIndex = 1f })
@@ -843,6 +853,21 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
     Column {
       Text("Compose text")
       AndroidView(factory = { context -> Button(context).apply { text = "Native" } })
+    }
+  },
+  A11yLegendPattern.Compose("F4b", "android-view-texts-in-compose") {
+    Column {
+      Text("Compose text")
+      AndroidView(factory = { context -> column(context, label(context, "Native first"), label(context, "Native second")) })
+    }
+  },
+  A11yLegendPattern.Compose("F4c", "android-views-over-each-other") {
+    Column {
+      Text("Compose text")
+      Box {
+        AndroidView(factory = { context -> Button(context).apply { text = "Under" } }, modifier = Modifier.size(100.dp))
+        AndroidView(factory = { context -> Button(context).apply { text = "Over" } }, modifier = Modifier.size(100.dp))
+      }
     }
   },
   A11yLegendPattern.Views("F5", "compose-view-in-views") { context ->

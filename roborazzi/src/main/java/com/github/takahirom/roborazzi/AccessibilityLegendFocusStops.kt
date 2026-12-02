@@ -37,13 +37,21 @@ internal val SORT_KEY_ORDER = Comparator<List<Int>> { a, b ->
 
 /** Walks [tree] in TalkBack order and adds an entry for each focus stop and pane. */
 internal fun collectStops(tree: A11yNode, walk: LegendWalk) {
-  withoutHidden(tree, walk)?.let { collectVisibleStops(tree = it, walk = walk) }
+  if (isHidden(tree, walk)) return
+  collectVisibleStops(tree = tree.copy(children = tree.children.flatMap { withoutHidden(it, walk) }), walk = walk)
 }
 
-/** [node] without what TalkBack can't reach, so the rules below don't need to check for it. */
-internal fun withoutHidden(node: A11yNode, walk: LegendWalk): A11yNode? {
-  if (isHidden(node, walk)) return null
-  return node.copy(children = node.children.mapNotNull { withoutHidden(it, walk) })
+/**
+ * [node] without what TalkBack can't reach, so the rules below don't need to check for it. A hidden
+ * node is left out, but not its children: a child that is hidden too says so itself (B9b), and
+ * Compose hides the holder View of an AndroidView so that TalkBack stops only at the Views in it
+ * (F4b). The children take the place of the node in the traversal order.
+ */
+internal fun withoutHidden(node: A11yNode, walk: LegendWalk): List<A11yNode> {
+  val children = node.children.flatMap { withoutHidden(it, walk) }
+  if (!isHidden(node, walk)) return listOf(node.copy(children = children))
+  val first = children.firstOrNull() ?: return emptyList()
+  return listOf(first.copy(traversalPosition = first.traversalPosition ?: node.traversalPosition)) + children.drop(1)
 }
 
 internal fun collectVisibleStops(tree: A11yNode, walk: LegendWalk) {
@@ -123,9 +131,11 @@ internal fun collectVisibleStops(tree: A11yNode, walk: LegendWalk) {
 }
 
 /**
- * Hidden from TalkBack with its descendants: hideFromAccessibility, invisibleToUser, alpha 0. An
- * element scrolled out of the screen is not visible to the user either, but TalkBack scrolls to
- * it, so it stays in the legend marked as offscreen.
+ * Hidden from TalkBack: hideFromAccessibility, invisibleToUser, alpha 0. Compose hides the children
+ * of a node made transparent or a merging node hidden too, and a View hides those of a View that is
+ * not visible, but hideFromAccessibility on a Compose node that doesn't merge hides only that node
+ * (B9b). An element scrolled out of the screen is not visible to the user either, but TalkBack
+ * scrolls to it, so it stays in the legend marked as offscreen.
  */
 internal fun isHidden(node: A11yNode, walk: LegendWalk): Boolean =
   !node.info.isVisibleToUser && !isOffscreen(node, walk)

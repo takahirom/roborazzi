@@ -488,7 +488,9 @@ class AccessibilityLegendTest {
   }
 
   @Test
-  fun composeLegendTextReadsAndroidViewsWithTheSameBoundsInOrder() {
+  fun composeLegendTextReadsOnlyTheAndroidViewOverAnotherWithTheSameBounds() {
+    // Compose gives no node info for the AndroidView under the other, so TalkBack doesn't reach its
+    // View (F4c). The root has the same bounds as both too.
     composeTestRule.setContent {
       Box {
         AndroidView(factory = { Button(it).apply { text = "First"; isAllCaps = false; setOnClickListener {} } }, modifier = Modifier.size(100.dp))
@@ -499,10 +501,7 @@ class AccessibilityLegendTest {
     val node = composeTestRule.onRoot().fetchSemanticsNode()
 
     assertEquals(
-      """
-      1. "First" · Button
-      2. "Second" · Button
-      """.trimIndent(),
+      "1. \"Second\" · Button",
       accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions())),
     )
   }

@@ -5,6 +5,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeProvider
+import androidx.compose.ui.layout.LayoutInfo
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsNode
@@ -37,17 +38,22 @@ internal fun buildComposeTree(startNode: SemanticsNode): A11yNode? {
   }
   collectInfos(unmergedRoot)
   val positions = traversalPositions(infos)
-  val embedded = embeddedViews(root.view)
-  fun build(node: SemanticsNode): A11yNode? {
+  val androidViewHolders = androidViewHolders(root.view)
+  fun build(node: SemanticsNode): List<A11yNode> {
+    val info = infos[node.id]?.let(::factsOf) ?: return emptyList()
+    androidViewHolders[node.layoutInfo]?.let { holder ->
+      // Compose gives screen readers the holder View of an AndroidView in place of its node, and
+      // TalkBack stops at the Views in it as in a View layout (F4b).
+      return viewNodes(holder).map { it.copy(traversalPosition = positions[node.id]) }
+    }
     val bounds = node.boundsInWindow.let {
       Rect(it.left.roundToInt(), it.top.roundToInt(), it.right.roundToInt(), it.bottom.roundToInt())
     }
-    val info = infos[node.id]?.let(::factsOf) ?: return null
     val semantics = SemanticsReads(node)
     val children = if (semantics.clearsChildren) {
       mutableListOf()
     } else {
-      node.children.mapNotNull(::build).toMutableList()
+      node.children.flatMap(::build).toMutableList()
     }
     // Read first among the children.
     semantics.contentDescriptionChild?.let { description ->
@@ -58,27 +64,19 @@ internal fun buildComposeTree(startNode: SemanticsNode): A11yNode? {
         }
       children.add(0, A11yNode(info = factsOf(childInfo), bounds = bounds, children = emptyList(), source = NodeSource.Compose(role = null)))
     }
-    // A View in an AndroidView is read where its node is. The holder of the View has the whole
-    // size of the node, even where an ancestor clips the node.
-    val unclipped = node.positionInWindow.let { position ->
-      val left = position.x.roundToInt()
-      val top = position.y.roundToInt()
-      Rect(left, top, left + node.size.width, top + node.size.height)
-    }
-    embedded[unclipped]?.removeFirstOrNull()?.let { view -> children.addAll(viewNodes(view)) }
-    return A11yNode(
-      info = info,
-      bounds = bounds,
-      children = children,
-      source = semantics.source,
-      traversalPosition = positions[node.id],
+    return listOf(
+      A11yNode(
+        info = info,
+        bounds = bounds,
+        children = children,
+        source = semantics.source,
+        traversalPosition = positions[node.id],
+      ),
     )
   }
-  val tree = build(start)?.copy(ordersTraversal = true) ?: return null
-  // Views no node is matched to are read at the end, unless only a part of the screen is captured,
-  // as they may be outside of it.
-  val leftOver = if (start.id == unmergedRoot.id) embedded.values.flatten().flatMap(::viewNodes) else emptyList()
-  return if (leftOver.isEmpty()) tree else tree.copy(children = tree.children + leftOver)
+  // The holder of an AndroidView whose node Compose gives no node info, such as one covered by
+  // another, is not given to screen readers either (F4c).
+  return build(start).singleOrNull()?.copy(ordersTraversal = true)
 }
 
 /**
@@ -134,24 +132,14 @@ internal fun traversalPositions(infos: Map<Int, AccessibilityNodeInfo>): Map<Int
 }
 
 /**
- * The Views shown by AndroidView, by their bounds in the window. Compose keeps them in an
- * internal holder per node, so match them to their node by position.
+ * The holder View of each AndroidView in [composeView] by its layout node: Compose looks the holder
+ * up there to give it to screen readers in place of the node of the AndroidView.
  */
-internal fun embeddedViews(composeView: View): Map<Rect, MutableList<View>> {
-  val views = mutableMapOf<Rect, MutableList<View>>()
-  val handler = composeView as? ViewGroup ?: return views
-  for (i in 0 until handler.childCount) {
-    val holders = handler.getChildAt(i) as? ViewGroup ?: continue
-    for (j in 0 until holders.childCount) {
-      val holder = holders.getChildAt(j) as? ViewGroup ?: continue
-      for (k in 0 until holder.childCount) {
-        val view = holder.getChildAt(k)
-        val location = IntArray(2).also(holder::getLocationInWindow)
-        views.getOrPut(Rect(location[0], location[1], location[0] + holder.width, location[1] + holder.height)) {
-          mutableListOf()
-        } += view
-      }
-    }
-  }
-  return views
+internal fun androidViewHolders(composeView: View): Map<LayoutInfo, View> {
+  val handler = (composeView as? ViewGroup)?.let { group -> (0 until group.childCount).map(group::getChildAt) }
+    ?.firstOrNull { it.javaClass.name == "androidx.compose.ui.platform.AndroidViewsHandler" }
+    ?: return emptyMap()
+  @Suppress("UNCHECKED_CAST")
+  return handler.javaClass.getMethod("getLayoutNodeToHolder").apply { isAccessible = true }
+    .invoke(handler) as Map<LayoutInfo, View>
 }

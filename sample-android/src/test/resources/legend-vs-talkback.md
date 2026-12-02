@@ -147,6 +147,14 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 |---|---|---|---|
 | 1 | Shown |  | "Shown" |
 
+## B9b-hidden-parent
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | Shown |  | "Shown" |
+| 2 | Inside hidden |  | "Inside hidden" |
+| 3 | Button inside hidden, Button | Double-tap to activate | "Button inside hidden" · Button |
+
 ## B11a-traversal-index
 
 | # | TalkBack says | TalkBack hints | Legend |
@@ -612,6 +620,21 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 |---|---|---|---|
 | 1 | Compose text |  | "Compose text" |
 | 2 | NATIVE, Button | Double-tap to activate | "NATIVE" · Button |
+
+## F4b-android-view-texts-in-compose
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | Compose text |  | "Compose text" |
+| 2 | Native first |  | "Native first" |
+| 3 | Native second |  | "Native second" |
+
+## F4c-android-views-over-each-other
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | Compose text |  | "Compose text" |
+| 2 | OVER, Button | Double-tap to activate | "OVER" · Button |
 
 ## F5-compose-view-in-views
 
