@@ -31,6 +31,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
@@ -763,6 +766,70 @@ class AccessibilityLegendTest {
       """.trimIndent(),
       accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions())),
     )
+  }
+
+  @Test
+  fun composeLegendTextLeavesOutScrolledTextsThatStayUnderANodeDrawnOverThem() {
+    // The column scrolls only 180dp, so the last two lines stay under the box at the bottom.
+    composeTestRule.setContent { ColumnUnderABox() }
+
+    assertEquals(COLUMN_UNDER_A_BOX_LEGEND, accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())))
+  }
+
+  @Test
+  fun composeLegendTextLeavesOutScrolledTextsThatStayUnderANodeDrawnOverThemInAnotherScroller() {
+    // The row moves the box with the column, so the last two lines stay under it, as in a page of a
+    // pager.
+    composeTestRule.setContent {
+      Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
+        ColumnUnderABox()
+        Spacer(modifier = Modifier.width(2000.dp))
+      }
+    }
+
+    assertEquals(COLUMN_UNDER_A_BOX_LEGEND, accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())))
+  }
+
+  @Test
+  fun composeLegendTextLeavesOutTextsUnderANodeDrawnOverTheEndOfALazyColumn() {
+    // The lazy column is at its end, so it can't move the last lines out from under the box.
+    composeTestRule.setContent {
+      Box(modifier = Modifier.size(width = 200.dp, height = 300.dp)) {
+        LazyColumn(modifier = Modifier.fillMaxSize(), state = rememberLazyListState(initialFirstVisibleItemIndex = 11)) {
+          items(12) { Text(text = "Line $it", modifier = Modifier.height(40.dp)) }
+        }
+        Box(
+          modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(100.dp)
+            .semantics { contentDescription = "Over" },
+        )
+      }
+    }
+
+    assertEquals(
+      """
+      1. "Line 4"
+      2. "Line 5"
+      3. "Line 6"
+      4. "Line 7"
+      5. "Line 8"
+      6. "Line 9"
+      7. "Over"
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())),
+    )
+  }
+
+  @Composable
+  private fun ColumnUnderABox() {
+    Box(modifier = Modifier.size(width = 200.dp, height = 300.dp)) {
+      Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        repeat(12) { Text(text = "Line $it", modifier = Modifier.height(40.dp)) }
+      }
+      Box(
+        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(100.dp)
+          .semantics { contentDescription = "Over" },
+      )
+    }
   }
 
   @Test
@@ -2160,3 +2227,17 @@ private fun ComposeScreen() {
     }
   }
 }
+
+private val COLUMN_UNDER_A_BOX_LEGEND = """
+  1. "Line 0"
+  2. "Line 1"
+  3. "Line 2"
+  4. "Line 3"
+  5. "Line 4"
+  6. "Line 5"
+  7. "Line 6"
+  8. "Line 7"
+  9. "Line 8" · offscreen
+  10. "Line 9" · offscreen
+  11. "Over"
+""".trimIndent()
