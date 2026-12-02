@@ -125,7 +125,8 @@ internal fun traversalPositions(infos: Map<Int, AccessibilityNodeInfo>): Map<Int
   val next = infos.mapNotNull { (id, info) ->
     info.extras.takeIf { it.containsKey(TRAVERSAL_BEFORE) }?.let { id to it.getInt(TRAVERSAL_BEFORE) }
   }.toMap()
-  val head = next.keys.firstOrNull { it !in next.values } ?: return emptyMap()
+  val linkedTo = next.values.toSet()
+  val head = next.keys.firstOrNull { it !in linkedTo } ?: return emptyMap()
   val positions = mutableMapOf<Int, Int>()
   var current: Int? = head
   while (current != null && current !in positions) {
