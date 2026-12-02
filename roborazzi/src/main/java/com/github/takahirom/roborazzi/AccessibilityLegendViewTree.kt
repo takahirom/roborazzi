@@ -127,7 +127,7 @@ internal fun labeledBy(view: View): String? {
   var skip: View? = null
   while (true) {
     find(start, skip)?.let { label ->
-      return (label.contentDescription ?: (label as? TextView)?.text).toLabel()
+      return label.contentDescription.toLabel() ?: (label as? TextView)?.text.toLabel()
     }
     skip = start
     start = start.parent as? View ?: return null

@@ -367,6 +367,88 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun viewLegendTextHidesTheTextOfAPasswordNodeThatIsNotEditable() {
+    // A delegate can give a node that is not editable the password flag. The framework doesn't mask
+    // its text, but TalkBack doesn't read the characters of a password, of the stop or of a child.
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      fun secret(activity: android.content.Context) = TextView(activity).apply {
+        text = "hunter2"
+        ViewCompat.setAccessibilityDelegate(this, object : AccessibilityDelegateCompat() {
+          override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
+            super.onInitializeAccessibilityNodeInfo(host, info)
+            info.isPassword = true
+          }
+        })
+      }
+      activity.setContentView(
+        LinearLayout(activity).apply {
+          orientation = LinearLayout.VERTICAL
+          addView(secret(activity))
+          addView(LinearLayout(activity).apply {
+            setOnClickListener {}
+            addView(TextView(activity).apply { text = "Row" })
+            addView(secret(activity))
+          })
+        },
+      )
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    assertEquals(
+      """
+      1. "•••••••"
+      2. "Row, •••••••" · clickable
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun viewLegendTextFlagsAViewWithOnlyALongClickAndNoLabel() {
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      activity.setContentView(
+        LinearLayout(activity).apply {
+          orientation = LinearLayout.VERTICAL
+          addView(View(activity).apply { setOnLongClickListener { true } }, LinearLayout.LayoutParams(100, 100))
+          addView(View(activity).apply { contentDescription = "Named"; setOnLongClickListener { true } }, LinearLayout.LayoutParams(100, 100))
+        },
+      )
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    val text = accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())).lines()
+    assertEquals(2, text.size)
+    assertTrue(text[0], text[0].startsWith("1. ⚠ NO LABEL"))
+    assertTrue(text[1], text[1].startsWith("2. \"Named\""))
+  }
+
+  @Test
+  fun viewLegendTextNamesAFieldByTheTextOfItsLabelWithAnEmptyContentDescription() {
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      activity.setContentView(
+        LinearLayout(activity).apply {
+          orientation = LinearLayout.VERTICAL
+          addView(TextView(activity).apply { text = "Email"; contentDescription = ""; labelFor = 42 })
+          addView(EditText(activity).apply { id = 42; setText("a@b.c") })
+        },
+      )
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    val text = accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())).lines()
+    assertTrue(text.joinToString("\n"), text.any { it.startsWith("2. \"Email\" · EditText") })
+  }
+
+  @Test
   fun viewLegendTextLeavesOutViewsClippedOutByAParentThatDoesNotScroll() {
     // Scrolling the ScrollView moves the frame and the button together, so TalkBack can't bring the
     // button into view.

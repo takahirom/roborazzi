@@ -103,7 +103,9 @@ internal data class NodeFacts(
 
 @Suppress("DEPRECATION")
 internal fun factsOf(info: AccessibilityNodeInfo): NodeFacts = NodeFacts(
-  text = info.text?.toString(),
+  // The framework doesn't mask the text of a node with the password flag that is not editable, and
+  // TalkBack doesn't read the characters of a password anywhere, so they never leave the node.
+  text = info.text?.let { if (info.isPassword) "•".repeat(it.length) else it.toString() },
   links = (info.text as? Spanned)?.takeUnless { info.isPassword }?.let { text ->
     text.getSpans(0, text.length, ClickableSpan::class.java).map { span ->
       text.subSequence(text.getSpanStart(span), text.getSpanEnd(span)).toString()
