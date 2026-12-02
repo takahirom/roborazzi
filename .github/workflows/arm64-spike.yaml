@@ -1,0 +1,87 @@
+name: arm64-spike
+
+# Throwaway experiment: does Robolectric 4.18+ record on Linux arm64, and do the
+# pixels match Linux x86_64? Not meant to be merged.
+
+on:
+  push:
+    branches:
+      - takahirom/arm64-robolectric-418-spike
+
+permissions:
+  contents: read
+
+env:
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.daemon=false -Dkotlin.incremental=false"
+
+jobs:
+  record:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { id: x86-4.14.1, os: ubuntu-24.04, robolectric: 4.14.1 }
+          - { id: x86-4.18.1, os: ubuntu-24.04, robolectric: 4.18.1 }
+          - { id: arm-4.18.1, os: ubuntu-24.04-arm, robolectric: 4.18.1 }
+          - { id: arm-4.18-beta-1, os: ubuntu-24.04-arm, robolectric: 4.18-beta-1 }
+          - { id: arm-4.14.1, os: ubuntu-24.04-arm, robolectric: 4.14.1 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3
+      - uses: actions/setup-java@0ab4596768b603586c0de567f2430c30f5b0d2b0 # v3.13.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+
+      - name: Pin Robolectric version
+        run: |
+          sed -i 's/^robolectric = ".*"/robolectric = "${{ matrix.robolectric }}"/' gradle/libs.versions.toml
+          grep -n '^robolectric' gradle/libs.versions.toml
+          uname -m; java -version
+
+      - name: Record (Robolectric-based only)
+        id: record
+        continue-on-error: true
+        run: |
+          ./gradlew recordRoborazziDebug recordRoborazziAndroidHostTest --continue --stacktrace
+
+      - name: Record outcome
+        if: always()
+        run: echo "${{ matrix.id }} record outcome=${{ steps.record.outcome }}" | tee outcome.txt
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: rec-${{ matrix.id }}
+          path: |
+            outcome.txt
+            **/build/outputs/roborazzi
+            **/build/test-results
+          retention-days: 7
+
+  compare:
+    needs: record
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: rec
+      - run: pip install pillow numpy
+      - name: Compare pixels
+        run: |
+          python3 .github/arm64-spike/compare.py rec \
+            x86-4.14.1:x86-4.18.1 \
+            x86-4.18.1:arm-4.18.1 \
+            arm-4.18.1:arm-4.18-beta-1 \
+            x86-4.14.1:arm-4.18.1 \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: compare-result
+          path: compare-out
+          retention-days: 7
