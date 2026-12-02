@@ -2042,7 +2042,7 @@ roborazzi.record.namingStrategy=testClassAndMethod
 
 Experimental. When `true`, recording first reads the existing image at the output path and, if the new capture has exactly the same pixels, skips saving it and leaves the file untouched. The screenshot is still captured; only the image encode and the file write are skipped. This mainly speeds up formats with slow encoders such as lossless WebP. It only helps when the images are already on disk when recording (for example, committed to the repository); without an existing image, the image is saved as usual. The default value is `false`.
 
-Because an unchanged image is not saved again, changes that do not affect pixels are not applied either, such as the embedded context data or a different encoder setting for the same file path. Delete the image to force it to be saved again.
+For PNG, the context data embedded in the file is compared too, so an image whose context data changed is saved again. Other changes that do not affect pixels are not applied, such as a different encoder setting for the same file path. Delete the image to force it to be saved again.
 
 ```properties
 roborazzi.record.skipSavingUnchangedImage=true

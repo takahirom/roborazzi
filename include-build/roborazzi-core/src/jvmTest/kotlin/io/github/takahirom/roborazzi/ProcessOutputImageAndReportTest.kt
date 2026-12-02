@@ -8,6 +8,7 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.FirstDifferenceImageComparator
 import com.github.takahirom.roborazzi.ImageIoFormat
 import com.github.takahirom.roborazzi.InternalRoborazziApi
+import com.github.takahirom.roborazzi.JvmImageIoFormat
 import com.github.takahirom.roborazzi.RoboCanvas
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
@@ -20,6 +21,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.awt.image.BufferedImage
 import java.io.File
 
 @OptIn(InternalRoborazziApi::class, ExperimentalRoborazziApi::class)
@@ -213,6 +215,7 @@ class ProcessOutputImageAndReportTest {
     goldenFile: File,
     newCanvas: RoboCanvas,
     goldenCanvas: () -> RoboCanvas,
+    contextData: Map<String, Any> = emptyMap(),
   ): CaptureResult? {
     var reported: CaptureResult? = null
     val previous = System.getProperty("roborazzi.record.skipSavingUnchangedImage")
@@ -223,6 +226,7 @@ class ProcessOutputImageAndReportTest {
         goldenFile = goldenFile,
         roborazziOptions = RoborazziOptions(
           taskType = RoborazziTaskType.Record,
+          contextData = contextData,
           reportOptions = RoborazziOptions.ReportOptions(
             captureResultReporter = object : RoborazziOptions.CaptureResultReporter {
               override fun report(captureResult: CaptureResult, roborazziTaskType: RoborazziTaskType) {
@@ -260,6 +264,51 @@ class ProcessOutputImageAndReportTest {
     assertTrue("The decoded golden must be released", goldenReleased)
     assertTrue("existing golden" == goldenFile.readText())
     assertTrue(result is CaptureResult.Recorded)
+  }
+
+  private fun pngGolden(contextData: Map<String, Any>): File {
+    val file = File(temporaryFolder.root, "golden.png")
+    JvmImageIoFormat().awtImageWriter.write(
+      file,
+      contextData,
+      BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB),
+    )
+    return file
+  }
+
+  private fun recordIdenticalPixelsOver(golden: File, contextData: Map<String, Any>): Boolean {
+    var saved = false
+    recordWithSkip(
+      goldenFile = golden,
+      newCanvas = FakeRoboCanvas(pixelDifferences = 0, onSave = { saved = true }),
+      goldenCanvas = { FakeRoboCanvas() },
+      contextData = contextData,
+    )
+    return saved
+  }
+
+  @Test
+  fun recordSkipsWritingAPngWhoseEmbeddedContextDataIsTheSame() {
+    val contextData = mapOf<String, Any>("count" to 7, "non_latin" to "日本語 テキスト")
+    val golden = pngGolden(contextData)
+
+    assertFalse(recordIdenticalPixelsOver(golden, contextData))
+  }
+
+  @Test
+  fun recordWritesAPngWhoseEmbeddedContextDataChanged() {
+    val golden = pngGolden(mapOf("screen" to "old"))
+
+    assertTrue(
+      "Context data embedded in the PNG must be updated even if the pixels are the same",
+      recordIdenticalPixelsOver(golden, mapOf("screen" to "new")),
+    )
+  }
+
+  @Test
+  fun recordWritesAPngWhenContextDataIsAddedOrRemoved() {
+    assertTrue(recordIdenticalPixelsOver(pngGolden(emptyMap()), mapOf("screen" to "new")))
+    assertTrue(recordIdenticalPixelsOver(pngGolden(mapOf("screen" to "old")), emptyMap()))
   }
 
   @Test

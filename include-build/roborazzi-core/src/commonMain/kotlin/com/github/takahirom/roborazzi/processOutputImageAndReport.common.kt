@@ -235,9 +235,12 @@ fun processOutputImageAndReport(
     }
   } else {
     // roborazzi.record is checked before
-    val identicalToGolden = roborazziRecordSkipSavingUnchangedImage() &&
-      isIdenticalToGolden(newRoboCanvas, goldenFilePath, roborazziOptions, canvasFactoryFromFile)
-    if (identicalToGolden) {
+    // The pixels are compared first: they are what usually changes, and the context data is only
+    // read for an image that would otherwise be skipped.
+    val unchanged = roborazziRecordSkipSavingUnchangedImage() &&
+      isIdenticalToGolden(newRoboCanvas, goldenFilePath, roborazziOptions, canvasFactoryFromFile) &&
+      !roborazziEmbeddedContextDataDiffers(goldenFilePath, contextData)
+    if (unchanged) {
       roborazziReportLog("${goldenFilePath.name} is unchanged from the existing image. Skipped saving it.")
     } else {
       newRoboCanvas.save(
