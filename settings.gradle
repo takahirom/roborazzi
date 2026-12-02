@@ -12,7 +12,10 @@ pluginManagement {
         includeGroupByRegex("androidx.*")
       }
     }
-    mavenCentral()
+    // Maven Central, fetched from Google's mirror. Maven Central often rejects
+    // CI runners with HTTP 429, and a 429 that survives Gradle's retries fails
+    // the build instead of falling through to the next repository.
+    maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
     gradlePluginPortal()
   }
 }
@@ -20,7 +23,7 @@ dependencyResolutionManagement {
   repositoriesMode.set(RepositoriesMode.PREFER_PROJECT)
   repositories {
     google()
-    mavenCentral()
+    maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
   }
 }
 rootProject.name = "roborazzi-root"

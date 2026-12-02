@@ -2,7 +2,8 @@ val roborazziRootPath = java.lang.System.getenv("ROBORAZZI_ROOT_PATH") ?: "../..
 pluginManagement {
   repositories {
     google()
-    mavenCentral()
+    // Maven Central, fetched from Google's mirror, as in the root settings.gradle.
+    maven("https://maven-central.storage-download.googleapis.com/maven2/")
     gradlePluginPortal()
   }
 }
@@ -15,7 +16,7 @@ dependencyResolutionManagement {
   repositoriesMode.set(RepositoriesMode.PREFER_PROJECT)
   repositories {
     google()
-    mavenCentral()
+    maven("https://maven-central.storage-download.googleapis.com/maven2/")
   }
 }
 
