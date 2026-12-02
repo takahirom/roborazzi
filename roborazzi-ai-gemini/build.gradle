@@ -10,7 +10,7 @@ if (System.getenv("INTEGRATION_TEST") != "true") {
 kotlin {
   applyDefaultHierarchyTemplate()
 
-  if (org.jetbrains.kotlin.konan.target.HostManager.hostIsSupported) {
+  if (org.jetbrains.kotlin.konan.target.HostManager.hostIsMac || org.jetbrains.kotlin.konan.target.HostManager.hostIsLinux || org.jetbrains.kotlin.konan.target.HostManager.hostIsMingw) {
     iosX64()
     iosArm64()
     iosSimulatorArm64()

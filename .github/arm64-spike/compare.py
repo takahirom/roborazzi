@@ -9,6 +9,46 @@ import os
 import sys
 import xml.etree.ElementTree as ET
 
+# Known failures unrelated to arm64: Robolectric 4.15+ QualifierParser touches
+# Configuration.colorMode (API 26+) without an SDK check (robolectric d1ce6a5c30).
+KNOWN_FAILURES = {
+    "com.github.takahirom.roborazzi.sample.AccessibilityLegendTest.composeLegendFailsBelowApi26",
+}
+MIN_PNGS = 50
+
+
+def verify_arm(base):
+    """Fail unless the record produced screenshots and only known tests failed."""
+    pngs = glob.glob(os.path.join(base, "**", "build", "outputs", "roborazzi", "**", "*.png"), recursive=True)
+    tests = 0
+    failed = set()
+    for p in glob.glob(os.path.join(base, "**", "build", "test-results", "**", "*.xml"), recursive=True):
+        try:
+            r = ET.parse(p).getroot()
+        except ET.ParseError:
+            continue
+        tests += int(r.get("tests", 0))
+        for tc in r.iter("testcase"):
+            if tc.findall("failure") or tc.findall("error"):
+                failed.add(f"{tc.get('classname')}.{tc.get('name')}")
+    unexpected = sorted(failed - KNOWN_FAILURES)
+    print(f"pngs={len(pngs)} tests={tests} failed={sorted(failed)}")
+    problems = []
+    if len(pngs) < MIN_PNGS:
+        problems.append(f"only {len(pngs)} PNGs (< {MIN_PNGS})")
+    if tests == 0:
+        problems.append("no test results")
+    if unexpected:
+        problems.append(f"unexpected failures: {unexpected}")
+    if problems:
+        print("FAIL: " + "; ".join(problems))
+        sys.exit(1)
+
+
+if sys.argv[1] == "--verify-arm":
+    verify_arm(sys.argv[2])
+    sys.exit(0)
+
 import numpy as np
 from PIL import Image
 
@@ -16,6 +56,7 @@ root = sys.argv[1]
 pairs = [p.split(":") for p in sys.argv[2:]]
 out_dir = "compare-out"
 os.makedirs(out_dir, exist_ok=True)
+pair_problems = []
 
 
 def arm_dir(arm):
@@ -112,6 +153,8 @@ for left, right in pairs:
         m = r["max_delta"]
         key = "1" if m <= 1 else "2-4" if m <= 4 else "5-16" if m <= 16 else "17-64" if m <= 64 else "65+"
         buckets[key] += 1
+    if not common or set(lp) != set(rp):
+        pair_problems.append(f"{left} vs {right}: common={len(common)} only_left={len(set(lp) - set(rp))} only_right={len(set(rp) - set(lp))}")
     print(f"## {left} vs {right}\n")
     print(f"- common: {len(common)}, only {left}: {len(set(lp) - set(rp))}, only {right}: {len(set(rp) - set(lp))}")
     print(f"- pixel-identical: {identical}, size differs: {size_diff}, pixels differ: {len(differing)}")
@@ -140,3 +183,7 @@ for left, right in pairs:
 
 with open(os.path.join(out_dir, "report.json"), "w") as fp:
     json.dump(report, fp, indent=1)
+
+if pair_problems:
+    print("FAIL: screenshot sets differ or are empty:\n- " + "\n- ".join(pair_problems))
+    sys.exit(1)

@@ -20,12 +20,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { id: x86-4.14.1, os: ubuntu-24.04, robolectric: 4.14.1 }
-          - { id: x86-4.18.1, os: ubuntu-24.04, robolectric: 4.18.1 }
-          - { id: arm-4.18.1, os: ubuntu-24.04-arm, robolectric: 4.18.1 }
-          - { id: arm-4.18-beta-1, os: ubuntu-24.04-arm, robolectric: 4.18-beta-1 }
-          - { id: arm-4.14.1, os: ubuntu-24.04-arm, robolectric: 4.14.1 }
+          - { id: x86-4.14.1, os: ubuntu-24.04, robolectric: 4.14.1, negative: false }
+          - { id: x86-4.18.1, os: ubuntu-24.04, robolectric: 4.18.1, negative: false }
+          - { id: arm-4.18.1, os: ubuntu-24.04-arm, robolectric: 4.18.1, negative: false }
+          - { id: arm-4.18-beta-1, os: ubuntu-24.04-arm, robolectric: 4.18-beta-1, negative: false }
+          # Negative control: 4.14.1 has no Linux arm64 native runtime.
+          - { id: arm-4.14.1, os: ubuntu-24.04-arm, robolectric: 4.14.1, negative: true }
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.negative }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3
@@ -51,6 +53,11 @@ jobs:
         if: always()
         run: echo "${{ matrix.id }} record outcome=${{ steps.record.outcome }}" | tee outcome.txt
 
+      # The record step may fail only because of known test failures; anything
+      # else (build failure, no screenshots) must fail the job.
+      - name: Verify the record did its work
+        run: python3 .github/arm64-spike/compare.py --verify-arm .
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
@@ -72,6 +79,7 @@ jobs:
           path: rec
       - run: pip install pillow numpy
       - name: Compare pixels
+        shell: bash
         run: |
           python3 .github/arm64-spike/compare.py rec \
             x86-4.14.1:x86-4.18.1 \

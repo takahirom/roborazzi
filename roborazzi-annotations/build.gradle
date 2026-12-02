@@ -15,7 +15,7 @@ kotlin {
   jvm()
   // The annotations are pure Kotlin; publish native targets too so a KMP project
   // can put this dependency in commonMain alongside iOS targets.
-  if (org.jetbrains.kotlin.konan.target.HostManager.hostIsSupported) {
+  if (org.jetbrains.kotlin.konan.target.HostManager.hostIsMac || org.jetbrains.kotlin.konan.target.HostManager.hostIsLinux || org.jetbrains.kotlin.konan.target.HostManager.hostIsMingw) {
     iosX64()
     iosArm64()
     iosSimulatorArm64()
