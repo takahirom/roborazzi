@@ -261,20 +261,21 @@ internal fun canScrollIntoView(node: SemanticsNode): Boolean {
 }
 
 /**
- * Whether the parents of [node] that scroll can move [rect], a part of [node] in the coordinates of
- * its layout, such as a View in an AndroidView, onto the screen, where [scrolled] says the Views
- * have moved it already. Each parent that scrolls can move it anywhere in its own bounds along the
- * axes it scrolls on. Unlike [canScrollIntoView], nothing clips it: a View can't see where Compose
- * clips it, and tells TalkBack that it is visible wherever it is on the screen.
+ * Where the parents of [node] that scroll can move [rect], a part of [node] in the coordinates of
+ * its layout, such as a View in an AndroidView, in the coordinates of the root, and whether any
+ * scrolls it, or null if [node] is not placed. Each parent that scrolls can move it anywhere in its
+ * own bounds along the axes it scrolls on. Unlike [canScrollIntoView], nothing clips it: a View
+ * can't see where Compose clips it, and tells TalkBack that it is visible wherever it is on the
+ * screen.
  */
-internal fun canScrollOntoScreen(node: SemanticsNode, rect: Rect, scrolled: Boolean): Boolean {
+internal fun scrollIntoRoot(node: SemanticsNode, rect: Rect): Pair<Rect, Boolean>? {
   // Where scrolling can put [rect], in the coordinates of [from].
-  var from = semanticsBounds(node)?.coordinates ?: return false
+  var from = semanticsBounds(node)?.coordinates ?: return null
   var moved = rect
-  var scrolls = scrolled
+  var scrolls = false
   for (scrolling in scrollingParents(node)) {
     val to = scrolling.layoutInfo.coordinates
-    moved = rectIn(to = to, from = from, rect = moved, clipFrom = to) ?: return false
+    moved = rectIn(to = to, from = from, rect = moved, clipFrom = to) ?: return null
     val scrollsHorizontally = scrollsHorizontally(scrolling)
     val scrollsVertically = scrollsVertically(scrolling)
     moved = Rect(
@@ -286,10 +287,8 @@ internal fun canScrollOntoScreen(node: SemanticsNode, rect: Rect, scrolled: Bool
     from = to
     scrolls = true
   }
-  if (!scrolls) return false
   val root = from.findRootCoordinates()
-  val inRoot = rectIn(to = root, from = from, rect = moved, clipFrom = root) ?: return false
-  return inRoot.overlaps(Rect(Offset.Zero, root.size.toSize()))
+  return rectIn(to = root, from = from, rect = moved, clipFrom = root)?.let { it to scrolls }
 }
 
 /**

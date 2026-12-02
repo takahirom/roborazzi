@@ -1912,6 +1912,53 @@ class AccessibilityLegendTest {
     )
   }
 
+  @Test
+  fun viewLegendTextReadsTheViewsOfAnAndroidViewThatAScrollViewAboveComposeScrollsIntoView() {
+    // A ScrollView scrolls the ComposeView, and the AndroidView in it, onto the screen, where the
+    // Views in the AndroidView tell TalkBack that they are visible.
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      val height = (1000 * activity.resources.displayMetrics.density).toInt()
+      activity.setContentView(
+        ScrollView(activity).apply {
+          addView(
+            LinearLayout(activity).apply {
+              orientation = LinearLayout.VERTICAL
+              addView(
+                TextView(activity).apply { text = "Top" },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height),
+              )
+              addView(ComposeView(activity).apply {
+                setContent {
+                  Column {
+                    Text(text = "Text")
+                    AndroidView(
+                      factory = { context -> buttonColumn(context, "B1", "B2") },
+                      modifier = Modifier.size(width = 120.dp, height = 160.dp),
+                    )
+                  }
+                }
+              })
+            },
+          )
+        },
+      )
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    assertEquals(
+      """
+      1. "Top"
+      2. "Text" · offscreen
+      3. "B1" · Button · offscreen
+      4. "B2" · Button · offscreen
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
+    )
+  }
+
   /** Buttons, 80dp tall each, one under the other. */
   private fun buttonColumn(context: android.content.Context, vararg texts: String) = LinearLayout(context).apply {
     orientation = LinearLayout.VERTICAL

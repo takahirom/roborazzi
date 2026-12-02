@@ -69,13 +69,19 @@ internal interface ComposeHolder {
   /** Compose clips [rect] out of view, or places it out of the screen. */
   fun clipsOut(rect: RectF): Boolean
 
+  /** The View that Compose draws in, whose coordinates the root of Compose has. */
+  val composeView: View
+
   /**
-   * Compose can scroll [rect] onto the screen, where [scrolled] says that the Views in the holder
-   * have moved [rect] along the axes they scroll on. The Views can't see where Compose clips them,
-   * so that doesn't matter.
+   * Where the parents in Compose that scroll can move [rect], in the coordinates of [composeView],
+   * or null if they can't place it. The Views can't see where Compose clips them, so that doesn't
+   * matter.
    */
-  fun canScrollIntoView(rect: RectF, scrolled: Boolean): Boolean
+  fun scrollIntoComposeView(rect: RectF): ComposeScroll?
 }
+
+/** A [rect] that Compose places, and whether a parent in Compose [scrolls] it there. */
+internal class ComposeScroll(val rect: RectF, val scrolls: Boolean)
 
 /** The bounds of [view] in the coordinates of [ancestor], as drawn. */
 private fun rectIn(ancestor: View, view: View): RectF {
@@ -117,8 +123,8 @@ internal fun isClippedOut(view: View): Boolean {
  * Scrolling can bring [view] into view. Going up from [view], a scroll view can move it anywhere
  * in its own bounds along the axes it scrolls on, but not along the other axis, where [view] must
  * be in its bounds. A View that clips its children and doesn't scroll moves nothing, so [view] must
- * be in its bounds on both axes. From the holder of [composeHolder] up, Compose places [view], and
- * [ComposeHolder.canScrollIntoView] checks the rest.
+ * be in its bounds on both axes. Between the holder of [composeHolder] and the View that Compose
+ * draws in, Compose places and scrolls [view], and from there the Views above do.
  */
 internal fun canScrollIntoView(view: View, composeHolder: ComposeHolder? = null): Boolean {
   // Where scrolling can put [view], in the coordinates of [current].
@@ -127,7 +133,11 @@ internal fun canScrollIntoView(view: View, composeHolder: ComposeHolder? = null)
   var scrolls = false
   while (true) {
     if (composeHolder != null && current === composeHolder.view) {
-      return composeHolder.canScrollIntoView(rect, scrolled = scrolls)
+      val placed = composeHolder.scrollIntoComposeView(rect) ?: return false
+      rect.set(placed.rect)
+      scrolls = scrolls || placed.scrolls
+      current = composeHolder.composeView
+      continue
     }
     val parent = current.parent as? ViewGroup ?: return scrolls
     if (!current.matrix.isIdentity) current.matrix.mapRect(rect)

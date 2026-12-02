@@ -222,8 +222,13 @@ internal fun androidViewHolders(composeView: View): Map<LayoutInfo, View> {
 private class AndroidViewNode(override val view: View, private val node: SemanticsNode) : ComposeHolder {
   override fun clipsOut(rect: RectF): Boolean = isClippedOut(node, rect.toComposeRect())
 
-  override fun canScrollIntoView(rect: RectF, scrolled: Boolean): Boolean =
-    canScrollOntoScreen(node, rect.toComposeRect(), scrolled)
+  override val composeView: View
+    get() = generateSequence(view.parent as? View) { it.parent as? View }.first { it is ViewRootForTest }
+
+  override fun scrollIntoComposeView(rect: RectF): ComposeScroll? =
+    scrollIntoRoot(node, rect.toComposeRect())?.let { (moved, scrolls) ->
+      ComposeScroll(RectF(moved.left, moved.top, moved.right, moved.bottom), scrolls)
+    }
 }
 
 private fun RectF.toComposeRect() = ComposeRect(left, top, right, bottom)
