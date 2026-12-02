@@ -1,8 +1,19 @@
 pluginManagement {
   repositories {
-    gradlePluginPortal()
-    google()
+    // Query the Gradle Plugin Portal last. A transient error there fails
+    // resolution without trying the next repository, which breaks builds that
+    // start without a Gradle cache. AGP is only on Google's Maven (filtered to
+    // the groups it hosts), and its dependencies such as gson are on Maven
+    // Central, so neither reaches the Portal.
+    google {
+      content {
+        includeGroupByRegex("com\\.android.*")
+        includeGroupByRegex("com\\.google.*")
+        includeGroupByRegex("androidx.*")
+      }
+    }
     mavenCentral()
+    gradlePluginPortal()
   }
 }
 dependencyResolutionManagement {
