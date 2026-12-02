@@ -129,19 +129,19 @@ internal fun collectAccessibilityLegendEntries(
   return withScreenReader(context = context) {
     val walk = LegendWalk(screen = screen)
     sources.forEach { source ->
-      val tree = when (source) {
+      val trees = when (source) {
         is LegendSource.View -> {
           walk.origin = source.origin
-          buildViewTree(view = source.view)
+          viewNodes(view = source.view)
         }
 
         is LegendSource.Compose -> {
           val nodeBounds = source.node.boundsInWindow
           walk.origin = Rect(nodeBounds.left.roundToInt(), nodeBounds.top.roundToInt(), 0, 0)
-          buildComposeTree(startNode = source.node)
+          listOfNotNull(buildComposeTree(startNode = source.node))
         }
-      } ?: return@forEach
-      collectStops(tree = tree, walk = walk)
+      }
+      trees.forEach { tree -> collectStops(tree = tree, walk = walk) }
     }
     walk.entries
   }

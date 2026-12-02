@@ -10,7 +10,7 @@ import androidx.compose.ui.platform.ViewRootForTest
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.recyclerview.widget.RecyclerView
 
-internal fun buildViewTree(view: View): A11yNode? {
+private fun buildViewTree(view: View): A11yNode? {
   // TalkBack doesn't reach a View with alpha 0 or its descendants, even by scrolling to it. The
   // parent may be a transparent View that is not important for accessibility, which the tree skips.
   if (view.visibility != View.VISIBLE || isTransparent(view)) return null
@@ -34,7 +34,7 @@ internal fun buildViewTree(view: View): A11yNode? {
     } else {
       Rect(location[0], location[1], location[0] + view.width, location[1] + view.height)
     },
-    children = childrenForAccessibility(view).flatMap(::nodesOf),
+    children = childrenForAccessibility(view).flatMap(::viewNodes),
     source = NodeSource.View(
       text = (view as? TextView)?.text,
       labeledBy = if (info.isEditable) labeledBy(view) else null,
@@ -43,13 +43,13 @@ internal fun buildViewTree(view: View): A11yNode? {
 }
 
 /**
- * The nodes [view] gives its parent. A View with no size is not visible to the user, and scrolling
- * doesn't give it a size, so TalkBack never moves to it, but its children may be drawn outside of
- * it, and they take its place.
+ * The nodes [view] gives the tree, wherever it is found: captured, in an AndroidView, or as a
+ * child. A View with no size is not visible to the user, and scrolling doesn't give it a size, so
+ * TalkBack never moves to it, but its children may be drawn outside of it, and they take its place.
  */
-private fun nodesOf(view: View): List<A11yNode> =
+internal fun viewNodes(view: View): List<A11yNode> =
   if (view.visibility == View.VISIBLE && (view.width == 0 || view.height == 0)) {
-    childrenForAccessibility(view).flatMap(::nodesOf)
+    childrenForAccessibility(view).flatMap(::viewNodes)
   } else {
     listOfNotNull(buildViewTree(view))
   }

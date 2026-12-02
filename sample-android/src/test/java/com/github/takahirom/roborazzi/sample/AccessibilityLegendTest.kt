@@ -508,6 +508,31 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun viewLegendTextReadsTheChildrenOfACapturedViewWithNoSize() {
+    // TalkBack never moves to a View with no size, but its children are drawn outside of it. The
+    // captured area has no size either, so the child is outside of it.
+    lateinit var frame: FrameLayout
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      frame = FrameLayout(activity).apply {
+        isClickable = true
+        contentDescription = "Frame"
+        addView(Button(activity).apply { text = "Inside"; isAllCaps = false }, FrameLayout.LayoutParams(200, 100))
+      }
+      activity.setContentView(LinearLayout(activity).apply {
+        clipChildren = false
+        addView(frame, LinearLayout.LayoutParams(0, 0))
+      })
+    }
+    composeTestRule.waitForIdle()
+
+    assertEquals(
+      """1. "Inside" · Button · offscreen""",
+      accessibilityLegendText(RoboComponent.View(frame, RoborazziOptions())),
+    )
+  }
+
+  @Test
   fun composeLegendTextFollowsTheTraversalOrderThroughAnAndroidView() {
     composeTestRule.setContent {
       Column {

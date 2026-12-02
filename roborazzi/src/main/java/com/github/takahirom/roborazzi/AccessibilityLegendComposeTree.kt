@@ -66,7 +66,7 @@ internal fun buildComposeTree(startNode: SemanticsNode): A11yNode? {
       val top = position.y.roundToInt()
       Rect(left, top, left + node.size.width, top + node.size.height)
     }
-    embedded[unclipped]?.removeFirstOrNull()?.let { view -> buildViewTree(view)?.let(children::add) }
+    embedded[unclipped]?.removeFirstOrNull()?.let { view -> children.addAll(viewNodes(view)) }
     return A11yNode(
       info = info,
       bounds = bounds,
@@ -81,7 +81,7 @@ internal fun buildComposeTree(startNode: SemanticsNode): A11yNode? {
   val tree = build(start)?.copy(ordersTraversal = true) ?: return null
   // Views no node is matched to are read at the end, unless only a part of the screen is captured,
   // as they may be outside of it.
-  val leftOver = if (start.id == unmergedRoot.id) embedded.values.flatten().mapNotNull(::buildViewTree) else emptyList()
+  val leftOver = if (start.id == unmergedRoot.id) embedded.values.flatten().flatMap(::viewNodes) else emptyList()
   return if (leftOver.isEmpty()) tree else tree.copy(children = tree.children + leftOver)
 }
 
