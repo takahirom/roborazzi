@@ -17,6 +17,12 @@ def integrationTestDep = sourceSets.create('integrationTestDep')
   }
 }
 
+// AGP 9.x is published for Java 17 only. It is compileOnly, so resolving it as Java 17 does not
+// change the bytecode level of the plugin; AGP itself already needs a Java 17 Gradle daemon.
+configurations.named(sourceSets.main.compileClasspathConfigurationName) {
+  attributes.attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, libs.versions.javaToolchain.get().toInteger())
+}
+
 dependencies {
   compileOnly gradleApi()
   compileOnly libs.android.tools.build.gradle
