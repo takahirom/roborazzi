@@ -38,8 +38,9 @@ internal data class A11yNode(
  */
 internal sealed interface NodeSource {
   /**
-   * TalkBack names a Compose element from its [role] semantics, which the node info Compose builds
-   * in Robolectric doesn't carry for a button or a tab. Read by [SemanticsReads].
+   * TalkBack names a Compose element from its [role] semantics. Compose puts the role of a button
+   * or a tab not in the node info of the element but in a child it adds for the role, which is not
+   * a semantics node, so the legend reads [role] from the semantics. Read by [SemanticsReads].
    */
   data class Compose(val role: String?) : NodeSource
 
