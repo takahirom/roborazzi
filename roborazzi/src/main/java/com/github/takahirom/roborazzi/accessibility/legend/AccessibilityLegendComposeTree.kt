@@ -35,7 +35,8 @@ internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
   val facts = mutableMapOf<Int, NodeFacts?>()
   val offscreen = OffscreenNodeInfos(root.view, infos)
   fun nodeFacts(node: SemanticsNode): NodeFacts? =
-    facts.getOrPut(node.id) { (infos[node.id] ?: offscreen.nodeInfo(node))?.let(::factsOf) }
+    if (node.id in facts) facts[node.id]
+    else (infos[node.id] ?: offscreen.nodeInfo(node))?.let(::factsOf).also { facts[node.id] = it }
   val scrolledIn = scrolledInOrder(unmergedRoot, positions, ::nodeFacts)
   val androidViewHolders = androidViewHolders(root.view)
   fun build(node: SemanticsNode): List<A11yNode> {

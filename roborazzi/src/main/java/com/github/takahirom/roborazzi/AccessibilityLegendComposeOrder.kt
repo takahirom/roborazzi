@@ -10,7 +10,7 @@ import kotlin.math.min
  * The nodes under [root] in the order Compose gives them to screen readers, worked out as Compose
  * does: a port of subtreeSortedByGeometryGrouping and sortByGeometryGroupings in SemanticsSort.kt of
  * Compose UI. Compose keeps them internal, and their signatures change between versions, so they
- * are ported rather than called. [traversalOrderComparison] checks the port against the order
+ * are ported rather than called. [traversalOrderMismatches] checks the port against the order
  * Compose gives the nodes in view.
  *
  * Compose orders only the nodes in view, by their bounds in view. With [isVisible] and [bounds],
