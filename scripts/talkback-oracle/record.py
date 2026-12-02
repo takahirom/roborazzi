@@ -33,6 +33,8 @@ MAX_STOPS = 60
 NAVIGATE_TIMEOUT = 5.0
 FOCUS_TIMEOUT = 5.0
 HINT_TIMEOUT = 4.0
+# How long to wait for each read from the emulator console.
+CONSOLE_TIMEOUT = 10.0
 
 # Element ids can be negative, such as the ids of Compose nodes.
 FOCUS = re.compile(r"viewAccessibilityFocused: \((-?\d+)\) , ttsOutput=\{(.*)\}, isInitialFocus")
@@ -54,16 +56,32 @@ class Console:
     """Touches sent through the emulator console reach TalkBack; `adb shell input` ones don't."""
 
     def __init__(self):
-        self.sock = socket.create_connection(("127.0.0.1", CONSOLE_PORT))
+        self.sock = socket.create_connection(("127.0.0.1", CONSOLE_PORT), timeout=CONSOLE_TIMEOUT)
+        self.pending = b""
         token = open(os.path.expanduser("~/.emulator_console_auth_token")).read().strip()
-        self.sock.recv(4096)
+        self._reply()  # The greeting, which ends with OK.
         self.sock.sendall(f"auth {token}\n".encode())
-        time.sleep(0.05)
-        reply = self.sock.recv(4096).decode(errors="replace")
-        if "OK" not in reply:
-            raise RuntimeError(f"The emulator console refused the auth token: {reply.strip()}")
+        reply = self._reply()
+        if not reply.endswith("OK"):
+            raise RuntimeError(f"The emulator console refused the auth token: {reply}")
         size = adb("shell", "wm", "size").split()[-1]
         self.width, self.height = (int(v) for v in size.split("x"))
+
+    def _reply(self):
+        """The lines the console sends up to and including the one that starts with OK or KO, which
+        ends each reply. A read can return any part of a reply, so this reads until that line."""
+        lines = []
+        while True:
+            while b"\n" not in self.pending:
+                chunk = self.sock.recv(4096)
+                if not chunk:
+                    raise RuntimeError(f"The emulator console closed the connection after: {lines}")
+                self.pending += chunk
+            line, self.pending = self.pending.split(b"\n", 1)
+            line = line.decode(errors="replace").rstrip("\r")
+            lines.append(line)
+            if line.startswith(("OK", "KO")):
+                return "\n".join(lines)
 
     def _send(self, events):
         self.sock.sendall(("event send " + events + "\n").encode())
