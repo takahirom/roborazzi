@@ -2038,14 +2038,14 @@ This option enables you to define the naming strategy for the recorded image. Th
 roborazzi.record.namingStrategy=testClassAndMethod
 ```
 
-### roborazzi.record.skipIdenticalGolden
+### roborazzi.record.skipSavingUnchangedImage
 
-Experimental. When `true`, recording first reads the existing golden image and leaves it untouched if the new capture has exactly the same pixels, skipping the image encode. This mainly speeds up formats with slow encoders such as lossless WebP. It only helps when the goldens are already on disk when recording (for example, committed to the repository); without a golden, the image is written as usual. The default value is `false`.
+Experimental. When `true`, recording first reads the existing image at the output path and, if the new capture has exactly the same pixels, skips saving it and leaves the file untouched. The screenshot is still captured; only the image encode and the file write are skipped. This mainly speeds up formats with slow encoders such as lossless WebP. It only helps when the images are already on disk when recording (for example, committed to the repository); without an existing image, the image is saved as usual. The default value is `false`.
 
-Because an identical golden is not rewritten, changes that do not affect pixels are not applied either, such as the embedded context data or a different encoder setting for the same file path. Delete the golden to force it to be rewritten.
+Because an unchanged image is not saved again, changes that do not affect pixels are not applied either, such as the embedded context data or a different encoder setting for the same file path. Delete the image to force it to be saved again.
 
 ```properties
-roborazzi.record.skipIdenticalGolden=true
+roborazzi.record.skipSavingUnchangedImage=true
 ```
 
 ## roborazzi.cleanupOldScreenshots

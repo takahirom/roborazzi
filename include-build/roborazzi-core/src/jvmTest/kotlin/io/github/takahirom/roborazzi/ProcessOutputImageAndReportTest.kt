@@ -215,8 +215,8 @@ class ProcessOutputImageAndReportTest {
     goldenCanvas: () -> RoboCanvas,
   ): CaptureResult? {
     var reported: CaptureResult? = null
-    val previous = System.getProperty("roborazzi.record.skipIdenticalGolden")
-    System.setProperty("roborazzi.record.skipIdenticalGolden", "true")
+    val previous = System.getProperty("roborazzi.record.skipSavingUnchangedImage")
+    System.setProperty("roborazzi.record.skipSavingUnchangedImage", "true")
     try {
       processOutputImageAndReport(
         newRoboCanvas = newCanvas,
@@ -236,8 +236,8 @@ class ProcessOutputImageAndReportTest {
         comparisonCanvasFactory = { _, _, _, _ -> error("comparisonCanvasFactory should not be reached") },
       )
     } finally {
-      if (previous == null) System.clearProperty("roborazzi.record.skipIdenticalGolden")
-      else System.setProperty("roborazzi.record.skipIdenticalGolden", previous)
+      if (previous == null) System.clearProperty("roborazzi.record.skipSavingUnchangedImage")
+      else System.setProperty("roborazzi.record.skipSavingUnchangedImage", previous)
     }
     return reported
   }
@@ -331,8 +331,8 @@ class ProcessOutputImageAndReportTest {
     val goldenFile = File(temporaryFolder.root, "golden.png").apply { writeText("existing golden") }
     var saved = false
     var loaded = false
-    val previous = System.getProperty("roborazzi.record.skipIdenticalGolden")
-    System.clearProperty("roborazzi.record.skipIdenticalGolden")
+    val previous = System.getProperty("roborazzi.record.skipSavingUnchangedImage")
+    System.clearProperty("roborazzi.record.skipSavingUnchangedImage")
     try {
       processOutputImageAndReport(
         newRoboCanvas = FakeRoboCanvas(pixelDifferences = 0, onSave = { saved = true }),
@@ -346,7 +346,7 @@ class ProcessOutputImageAndReportTest {
         comparisonCanvasFactory = { _, _, _, _ -> error("comparisonCanvasFactory should not be reached") },
       )
     } finally {
-      if (previous != null) System.setProperty("roborazzi.record.skipIdenticalGolden", previous)
+      if (previous != null) System.setProperty("roborazzi.record.skipSavingUnchangedImage", previous)
     }
 
     assertFalse("The golden must not be loaded when skipping is off", loaded)

@@ -27,11 +27,11 @@ fun roborazziSystemPropertyResultDirectory(): String {
 }
 
 /**
- * When true, a record run decodes the existing golden first and leaves it untouched if the
+ * When true, a record run decodes the existing image first and leaves it untouched if the
  * new capture has exactly the same pixels, skipping the (possibly slow) image encode.
  */
-internal fun roborazziRecordSkipIdenticalGolden(): Boolean {
-  return getSystemProperty("roborazzi.record.skipIdenticalGolden", "false").toBoolean()
+internal fun roborazziRecordSkipSavingUnchangedImage(): Boolean {
+  return getSystemProperty("roborazzi.record.skipSavingUnchangedImage", "false").toBoolean()
 }
 
 @ExperimentalRoborazziApi

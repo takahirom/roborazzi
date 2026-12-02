@@ -235,10 +235,10 @@ fun processOutputImageAndReport(
     }
   } else {
     // roborazzi.record is checked before
-    val identicalToGolden = roborazziRecordSkipIdenticalGolden() &&
+    val identicalToGolden = roborazziRecordSkipSavingUnchangedImage() &&
       isIdenticalToGolden(newRoboCanvas, goldenFilePath, roborazziOptions, canvasFactoryFromFile)
     if (identicalToGolden) {
-      roborazziReportLog("${goldenFilePath.name} is identical to the existing golden. Skipped writing it.")
+      roborazziReportLog("${goldenFilePath.name} is unchanged from the existing image. Skipped saving it.")
     } else {
       newRoboCanvas.save(
         path = goldenFilePath,
