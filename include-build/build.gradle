@@ -66,6 +66,14 @@ allprojects {
     }
   }
 
+  // Robolectric downloads android-all jars from Maven Central at test runtime,
+  // and Maven Central often rejects CI runners with HTTP 429. Fetch them from
+  // Google's Maven Central mirror instead.
+  tasks.withType(Test).configureEach {
+    systemProperty "robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2"
+    systemProperty "robolectric.dependency.repo.id", "google-maven-central-mirror"
+  }
+
   // Gradle 9 fails test tasks that have test sources but no discovered tests.
   // roborazzi-core's androidHostTest source set is empty (Android tests live
   // in jvmTest). Scope the relax to that single task so jvmTest losing its
