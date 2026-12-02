@@ -208,7 +208,7 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | On, Save passwords, Switch, Out of list | Double-tap to toggle | "Save passwords" · Switch · On |
+| 1 | On, Save passwords, Switch | Double-tap to toggle | "Save passwords" · Switch · On |
 
 ## C2-checkbox-rows
 
@@ -249,7 +249,7 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Message, Out of list | Double-tap to Open, Double-tap and hold to Copy | "Message" · clickable · click: Open, long click: Copy |
+| 1 | Message | Double-tap to Open, Double-tap and hold to Copy | "Message" · clickable · click: Open, long click: Copy |
 
 ## C7-click-label
 
@@ -267,14 +267,14 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | expanded, Expanded, Details | Double-tap to activate, Actions available, swipe up or swipe down and double-tap to activate,  | "Details" · clickable · Expanded, expanded |
+| 1 | expanded, Expanded, Details | Double-tap to activate, Actions available, use Tap with 3 fingers to view | "Details" · clickable · Expanded, expanded |
 | 2 | collapsed, History | Double-tap to activate, Actions available, swipe up or swipe down and double-tap to activate,  | "History" · clickable · collapsed |
 
 ## C9b-expand-without-click
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | collapsed, More | Actions available, swipe up or swipe down and double-tap to activate,  | "More" · collapsed |
+| 1 | collapsed, More | Actions available, use Tap with 3 fingers to view | "More" · collapsed |
 | 2 | expanded, Status | Double-tap to activate | "Status" · clickable · expanded |
 
 ## C10-slider
@@ -546,7 +546,7 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Shown, Out of list |  | "Shown" |
+| 1 | Shown |  | "Shown" |
 
 ## E12-short-scroll-view
 
