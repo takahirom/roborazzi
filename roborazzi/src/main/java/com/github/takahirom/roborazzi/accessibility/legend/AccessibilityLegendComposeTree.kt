@@ -33,8 +33,9 @@ internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
   // The facts of the node info of each node, which Compose gives a node in view, and which is built
   // for a node out of view that TalkBack can scroll into view.
   val facts = mutableMapOf<Int, NodeFacts?>()
+  val offscreen = OffscreenNodeInfos(root.view, infos)
   fun nodeFacts(node: SemanticsNode): NodeFacts? =
-    facts.getOrPut(node.id) { (infos[node.id] ?: offscreenNodeInfo(node, root.view))?.let(::factsOf) }
+    facts.getOrPut(node.id) { (infos[node.id] ?: offscreen.nodeInfo(node))?.let(::factsOf) }
   val scrolledIn = scrolledInOrder(unmergedRoot, positions, ::nodeFacts)
   val androidViewHolders = androidViewHolders(root.view)
   fun build(node: SemanticsNode): List<A11yNode> {
@@ -108,7 +109,7 @@ internal fun composeNodeInfos(unmergedRoot: SemanticsNode, provider: Accessibili
  * the unmerged semantics of [node], never the merged ones, which TalkBack doesn't see: a merged
  * node keeps an actionable child out of its own text, and the child gets its own focus stop.
  *
- * No other code of the legend reads the semantics, except [offscreenNodeInfo], which builds for a
+ * No other code of the legend reads the semantics, except [OffscreenNodeInfos], which builds for a
  * node out of view the node info Compose gives it in view, and [composeTraversalOrder], which
  * orders the nodes as Compose does, from the facts here.
  */

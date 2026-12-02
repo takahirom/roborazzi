@@ -5,6 +5,7 @@ package com.github.takahirom.roborazzi.sample
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.view.View
 import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.platform.ComposeView
@@ -682,6 +683,67 @@ class AccessibilityLegendTest {
       2. "Below" · offscreen
       """.trimIndent(),
       accessibilityLegendText(root),
+    )
+  }
+
+  @Test
+  fun composeLegendTextLeavesOutAnOffscreenNodeThatIsNotPlaced() {
+    // Compose gives no node info for a node its layout doesn't place, even once in view.
+    assertOffscreenOrderIsInViewOrder(listOf("Placed")) {
+      Layout(content = {
+        Text(text = "Placed")
+        Text(text = "Not placed")
+      }) { measurables, constraints ->
+        val placeables = measurables.map { it.measure(constraints) }
+        layout(placeables[0].width, placeables[0].height) { placeables[0].place(0, 0) }
+      }
+    }
+  }
+
+  @Test
+  fun composeLegendTextLeavesOutAnOffscreenNodeCoveredByANodeDrawnOverIt() {
+    // Compose gives no node info for a node that a node drawn after it covers, even once in view.
+    assertOffscreenOrderIsInViewOrder(listOf("Over")) {
+      Box {
+        Text(text = "Under", modifier = Modifier.size(100.dp))
+        Box(modifier = Modifier.size(100.dp).semantics { contentDescription = "Over" })
+      }
+    }
+  }
+
+  @Test
+  fun composeLegendTextReadsAnOffscreenNodePartlyCoveredByANodeDrawnOverIt() {
+    assertOffscreenOrderIsInViewOrder(listOf("Over", "Under")) {
+      Box {
+        Text(text = "Under", modifier = Modifier.size(100.dp))
+        Box(modifier = Modifier.size(50.dp).semantics { contentDescription = "Over" })
+      }
+    }
+  }
+
+  @Test
+  fun composeLegendTextReadsAnOffscreenNodeUnderANodeOutsideOfItsScrollingParent() {
+    // The box out of view below the screen doesn't scroll with the column, so it doesn't cover the
+    // last text once the column brings it into view.
+    composeTestRule.setContent {
+      Box {
+        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+          Text(text = "Top")
+          Spacer(modifier = Modifier.height(2000.dp))
+          Text(text = "Last", modifier = Modifier.height(100.dp))
+        }
+        Box(modifier = Modifier.offset(y = 1900.dp).size(1000.dp).semantics { contentDescription = "Fixed" })
+      }
+    }
+
+    val node = composeTestRule.onRoot().fetchSemanticsNode()
+
+    assertEquals(
+      """
+      1. "Top"
+      2. "Last" · offscreen
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions())),
     )
   }
 

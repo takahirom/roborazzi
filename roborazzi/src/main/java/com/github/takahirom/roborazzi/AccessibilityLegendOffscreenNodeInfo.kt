@@ -7,6 +7,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
@@ -15,16 +17,103 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import java.lang.reflect.Field
+import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Method
 
 /**
  * Compose gives no node info for a node clipped out of view, such as one scrolled out of the
- * screen, but TalkBack scrolls to it, so build the node info Compose gives once it is in view.
- * Null for a node in view without node info, such as a link, which is read as part of its text,
- * and for a node that scrolling can't bring into view, which TalkBack can't reach.
+ * screen, but TalkBack scrolls to it, so this builds the node info Compose gives once it is in view.
+ * [infos] is the node info Compose gives the nodes in view of [view].
  */
-internal fun offscreenNodeInfo(node: SemanticsNode, view: View): AccessibilityNodeInfo? =
-  if (node.boundsInWindow.isEmpty && canScrollIntoView(node)) composeNodeInfo(node, view) else null
+internal class OffscreenNodeInfos(private val view: View, private val infos: Map<Int, AccessibilityNodeInfo>) {
+  private val uncoveredByScrollingParent = mutableMapOf<Int, Set<Int>>()
+
+  /**
+   * Null for a node in view without node info, such as a link, which is read as part of its text,
+   * for a node that scrolling can't bring into view, which TalkBack can't reach, and for a node
+   * Compose gives no node info once in view: one its layout doesn't place, and one that nodes drawn
+   * after it cover.
+   */
+  fun nodeInfo(node: SemanticsNode): AccessibilityNodeInfo? {
+    if (!node.boundsInWindow.isEmpty || !canScrollIntoView(node)) return null
+    if (generateSequence(node) { it.parent }.any { !it.layoutInfo.isPlaced || !it.layoutInfo.isAttached }) return null
+    val scrolling = scrollingParents(node).first()
+    val uncovered = uncoveredByScrollingParent.getOrPut(scrolling.id) {
+      // Bounds in the scrolling parent, clipped by the parents between them only, as the node is
+      // in view once the scrolling parent moves it there.
+      val coordinates = scrolling.layoutInfo.coordinates
+      uncoveredNodeIds(
+        start = scrolling,
+        startSpace = null,
+        bounds = { coordinates.localBoundingBoxOf(it.layoutInfo.coordinates, clipBounds = true) },
+        isImportant = ::isImportant,
+      )
+    }
+    return if (node.id in uncovered) composeNodeInfo(node, view) else null
+  }
+
+  private fun isImportant(node: SemanticsNode): Boolean =
+    (infos[node.id] ?: composeNodeInfo(node, view))?.isImportantForAccessibility == true
+}
+
+/**
+ * The ids of the nodes under [start] that Compose gives node info, as Compose decides: going
+ * through the children from the last drawn, a node gets node info if a part of its [bounds] is not
+ * covered yet, and its children are visited only then; after its children, a node important for
+ * accessibility covers its bounds. A node its layout doesn't place gets none, nor do its children.
+ * [startSpace] is the space nothing covers at first, everywhere if null.
+ *
+ * Compose checks its touch bounds, which a small clickable node extends to the minimum touch
+ * target. In Compose UI 1.13 they also cover the outline of its shape, such as the indicator of a
+ * navigation bar item with no width (C5b), and are clipped to the screen, so for a node out of
+ * view, [bounds] are the bounds it is drawn in.
+ */
+internal fun uncoveredNodeIds(
+  start: SemanticsNode,
+  startSpace: Rect?,
+  bounds: (SemanticsNode) -> Rect,
+  isImportant: (SemanticsNode) -> Boolean,
+): Set<Int> {
+  val ids = mutableSetOf<Int>()
+  // The parts of the space nothing covers yet.
+  var uncovered = listOf(startSpace?.roundToIntRect() ?: IntRect(Int.MIN_VALUE, Int.MIN_VALUE, Int.MAX_VALUE, Int.MAX_VALUE))
+  fun visit(node: SemanticsNode) {
+    if (!node.layoutInfo.isPlaced || !node.layoutInfo.isAttached) return
+    if (uncovered.isEmpty() && node.id != start.id) return
+    val nodeBounds = bounds(node).roundToIntRect()
+    if (uncovered.none { it.overlapsWith(nodeBounds) }) return
+    ids += node.id
+    // Compose leaves out the children whose semantics a node clears.
+    val children = if (node.config.isClearingSemantics) emptyList() else node.children
+    children.asReversed().forEach { child ->
+      // A link of a text: Compose leaves it out with what is under it.
+      if (child.config.none { (key, _) -> key.name == LINK_KEY }) visit(child)
+    }
+    if (isImportant(node)) uncovered = uncovered.flatMap { it.minus(nodeBounds) }
+  }
+  visit(start)
+  return ids
+}
+
+private fun IntRect.overlapsWith(other: IntRect): Boolean =
+  left < other.right && other.left < right && top < other.bottom && other.top < bottom
+
+/** The parts of this rectangle outside of [other]. */
+private fun IntRect.minus(other: IntRect): List<IntRect> {
+  if (!overlapsWith(other)) return listOf(this)
+  return listOf(
+    IntRect(left, top, right, other.top),
+    IntRect(left, other.bottom, right, bottom),
+    IntRect(left, maxOf(top, other.top), other.left, minOf(bottom, other.bottom)),
+    IntRect(other.right, maxOf(top, other.top), right, minOf(bottom, other.bottom)),
+  ).filter { it.left < it.right && it.top < it.bottom }
+}
+
+/** The parents of [node] that scroll, the nearest first. */
+private fun scrollingParents(node: SemanticsNode): Sequence<SemanticsNode> =
+  generateSequence(node.parent) { it.parent }.filter {
+    it.config.contains(SemanticsActions.ScrollBy) && (scrollsHorizontally(it) || scrollsVertically(it))
+  }
 
 /**
  * Whether scrolling can bring [node] into view. Going up from [node], a parent that scrolls can
@@ -40,10 +129,7 @@ internal fun canScrollIntoView(node: SemanticsNode): Boolean {
   // A parent with scrolling turned off still has a scroll range, but no action to scroll with, and
   // a parent with nothing to scroll has a range of 0: either only clips, like a parent that doesn't
   // scroll.
-  val scrollingParents = generateSequence(node.parent) { it.parent }.filter {
-    it.config.contains(SemanticsActions.ScrollBy) && (scrollsHorizontally(it) || scrollsVertically(it))
-  }
-  for (scrolling in scrollingParents) {
+  for (scrolling in scrollingParents(node)) {
     val to = scrolling.layoutInfo.coordinates
     rect = rectIn(to = to, from = from, rect = rect) ?: return false
     val scrollsHorizontally = scrollsHorizontally(scrolling)
@@ -96,15 +182,15 @@ private fun scrollsVertically(node: SemanticsNode): Boolean =
 /**
  * The Compose nodes in view that [offscreenNodeInfoComparison] compared, and for each one where the
  * facts the TalkBack rules read differ between the node info Compose gives a screen reader and the
- * one [composeNodeInfo] builds, the facts that differ. Only the node info is compared: which nodes
- * [offscreenNodeInfo] builds it for is not.
+ * one [composeNodeInfo] builds, the facts that differ. [uncoveredNodeMismatches] compares which
+ * nodes get node info.
  */
 @InternalRoborazziApi
 class OffscreenNodeInfoComparison(val compared: Int, val mismatches: List<String>)
 
 /**
  * Compares, for each Compose node in view under [rootComponent] that has node info, the node info
- * Compose gives a screen reader with the one [composeNodeInfo] builds, which [offscreenNodeInfo]
+ * Compose gives a screen reader with the one [composeNodeInfo] builds, which [OffscreenNodeInfos]
  * uses for the node once it is out of view. They differ if Compose moves a part of its node info
  * out of the method [composeNodeInfo] calls, or if that method can't be called.
  */
@@ -159,7 +245,12 @@ internal fun composeNodeInfo(node: SemanticsNode, view: View): AccessibilityNode
   val delegate = populate.delegateField.get(view) ?: return null
   @Suppress("DEPRECATION")
   val info = AccessibilityNodeInfoCompat.obtain()
-  populate.method.invoke(delegate, node.id, info, node)
+  try {
+    populate.method.invoke(delegate, node.id, info, node)
+  } catch (e: InvocationTargetException) {
+    // Thrown by Compose itself: throw what it threw, not the wrapper of reflection.
+    throw e.cause ?: e
+  }
   return info.unwrap().apply { isVisibleToUser = false }
 }
 
@@ -220,4 +311,30 @@ internal object TransparentMethod {
   val method = SemanticsNode::class.java.declaredMethods
     .firstOrNull { it.name.startsWith("isTransparent\$") && it.parameterCount == 0 }
     ?.apply { isAccessible = true }
+}
+
+/**
+ * For each Compose root under [rootComponent], the nodes in view [uncoveredNodeIds] picks where they
+ * differ from the nodes Compose gives node info, which [OffscreenNodeInfos] picks the same way for
+ * nodes out of view. They differ if Compose changes how it picks them. It gives [uncoveredNodeIds]
+ * the touch bounds Compose checks, so that only how it picks the nodes is compared.
+ */
+@InternalRoborazziApi
+fun uncoveredNodeMismatches(rootComponent: RoboComponent.Screen): List<String> {
+  val decorViews = rootComponent.windows.map { it.first }
+  val context = decorViews.firstOrNull()?.context ?: return emptyList()
+  return withScreenReader(context = context) {
+    decorViews.flatMap(::composeRoots).mapNotNull { root ->
+      val provider = root.view.accessibilityNodeProvider ?: return@mapNotNull null
+      val unmergedRoot = root.semanticsOwner.unmergedRootSemanticsNode
+      val composed = composeNodeInfos(unmergedRoot, provider).keys
+      val ported = uncoveredNodeIds(
+        start = unmergedRoot,
+        startSpace = unmergedRoot.boundsInRoot,
+        bounds = { it.touchBoundsInRoot },
+        isImportant = { composeNodeInfo(it, root.view)?.isImportantForAccessibility == true },
+      )
+      "Compose ${composed - ported} only, ported ${ported - composed} only".takeIf { composed != ported }
+    }
+  }
 }

@@ -44,7 +44,7 @@ internal data class A11yNode(
 /**
  * What TalkBack knows about a node that its node info doesn't carry in Robolectric, read from the
  * semantics or the View while the tree is built. Besides this, the semantics are read only by
- * [offscreenNodeInfo], for a node Compose builds no node info for.
+ * [OffscreenNodeInfos], for a node Compose builds no node info for.
  */
 internal sealed interface NodeSource {
   /**
@@ -65,7 +65,7 @@ internal sealed interface NodeSource {
 /**
  * What the TalkBack rules read from the node info of a node, and nothing else. Built from the node
  * info by [factsOf], so the rules read the same facts whether Compose built the node info or
- * [offscreenNodeInfo] did, which the parity test in the sample checks for every node in view.
+ * [OffscreenNodeInfos] did, which the parity test in the sample checks for every node in view.
  * Read where an API level or AndroidX decides where the node info keeps a fact.
  */
 internal data class NodeFacts(

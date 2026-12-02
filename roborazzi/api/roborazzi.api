@@ -12,6 +12,7 @@ public final class com/github/takahirom/roborazzi/AccessibilityLegendKt {
 
 public final class com/github/takahirom/roborazzi/AccessibilityLegendOffscreenNodeInfoKt {
 	public static final fun offscreenNodeInfoComparison (Lcom/github/takahirom/roborazzi/RoboComponent$Screen;)Lcom/github/takahirom/roborazzi/OffscreenNodeInfoComparison;
+	public static final fun uncoveredNodeMismatches (Lcom/github/takahirom/roborazzi/RoboComponent$Screen;)Ljava/util/List;
 }
 
 public final class com/github/takahirom/roborazzi/CaptureDumpKt {

@@ -13,6 +13,7 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.fetchRobolectricWindowRoots
 import com.github.takahirom.roborazzi.offscreenNodeInfoComparison
 import com.github.takahirom.roborazzi.traversalOrderMismatches
+import com.github.takahirom.roborazzi.uncoveredNodeMismatches
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -52,6 +53,11 @@ class A11yLegendOffscreenNodeInfoTest(
   @Test
   fun traversalOrderFollowsCompose() {
     assertEquals("Orders that differ", "", onPatternScreen(::traversalOrderMismatches).joinToString("\n"))
+  }
+
+  @Test
+  fun uncoveredNodesFollowCompose() {
+    assertEquals("Nodes that differ", "", onPatternScreen(::uncoveredNodeMismatches).joinToString("\n"))
   }
 
   private fun <T> onPatternScreen(block: (RoboComponent.Screen) -> T): T {
