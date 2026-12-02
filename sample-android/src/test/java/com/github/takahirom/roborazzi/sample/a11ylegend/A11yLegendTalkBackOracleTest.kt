@@ -190,6 +190,9 @@ class A11yLegendTalkBackOracleTest(private val patternId: String, private val fi
       lowercase in STATES && lowercase in stop.states.map { it.lowercase() } ||
       stop.states.any { it.trimEnd('.').equals(segment, ignoreCase = true) } ||
       segment == stop.position ||
+      // TalkBack says "Unlabelled" for some elements without a label, which the legend marks as a
+      // problem.
+      segment == "Unlabelled" && stop.problem ||
       // Parts of a label TalkBack reads one by one, such as the texts merged into a list item.
       words.isNotEmpty() && Collections.indexOfSubList(label, words) >= 0 ||
       block.lines().any { line ->

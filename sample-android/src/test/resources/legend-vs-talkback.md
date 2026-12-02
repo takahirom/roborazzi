@@ -37,6 +37,12 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 |---|---|---|---|
 | 1 | Button | Double-tap to activate | ⚠ NO LABEL · Button |
 
+## A5b-disabled-icon-button-without-description
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | Button, disabled |  | ⚠ NO LABEL · Button · disabled |
+
 ## A6-images
 
 | # | TalkBack says | TalkBack hints | Legend |
@@ -192,6 +198,12 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 | 29 | Item 28 | Double-tap to activate |  |
 | 30 | Item 29 | Double-tap to activate |  |
 
+## B13-role-on-a-parent-that-does-not-merge
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | Go |  | "Go" |
+
 ## C1-switch-row
 
 | # | TalkBack says | TalkBack hints | Legend |
@@ -302,6 +314,12 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 |---|---|---|---|
 | 1 | Read the terms first | Double-tap to open link, Actions available, use Tap with 3 fingers to view | "Read the terms first" · link: terms |
 
+## C16-live-region-row
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | 3 new |  | "3 new"<br>live region: Polite, changes are announced |
+
 ## D1-text-views
 
 | # | TalkBack says | TalkBack hints | Legend |
@@ -322,6 +340,12 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 |---|---|---|---|
 | 1 | Share, Button | Double-tap to activate | "Share" · Button |
 | 2 | Button | Double-tap to activate | ⚠ NO LABEL · Button |
+
+## D3b-disabled-image-button-without-description
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | Unlabelled, Button, disabled |  | ⚠ NO LABEL · Button · disabled |
 
 ## D4-image-views
 
@@ -503,11 +527,33 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 | 3 | Title 1 |  | "Title 1" |
 | 4 | Detail 1 |  | "Detail 1" |
 
+## E11d-recycler-view-reverse-layout
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | Item 2, 3 of 3, In list, 3 items |  | "Item 2" · 3 of 3 |
+| 2 | Item 1, 2 of 3 |  | "Item 1" · 2 of 3 |
+| 3 | Item 0, 1 of 3 |  | "Item 0" · 1 of 3 |
+
 ## E10-invisible-views
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
 | 1 | Shown, Out of list |  | "Shown" |
+
+## E12-short-scroll-view
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | First |  | "First" |
+| 2 | Second |  | "Second" |
+
+## E13-short-horizontal-scroll-view
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | Left |  | "Left" |
+| 2 | Right |  | "Right" |
 
 ## F1-alert-dialog
 
@@ -601,6 +647,13 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 | 38 | Line 37 |  |  |
 | 39 | Line 38 |  |  |
 | 40 | Line 39 |  |  |
+
+## F6b-short-vertical-scroll-column
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | First |  | "First" |
+| 2 | Second |  | "Second" |
 
 ## F7a-scaffold
 
