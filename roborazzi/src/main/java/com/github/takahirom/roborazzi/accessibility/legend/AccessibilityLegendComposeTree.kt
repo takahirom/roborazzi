@@ -92,7 +92,8 @@ internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
  * the unmerged semantics of [node], never the merged ones, which TalkBack doesn't see: a merged
  * node keeps an actionable child out of its own text, and the child gets its own focus stop.
  *
- * No other code of the legend reads the semantics.
+ * No other code of the legend reads the semantics, except [offscreenNodeInfo], which builds for a
+ * node out of view the node info Compose gives it in view.
  */
 internal class SemanticsReads(node: SemanticsNode) {
   private val config = node.config
