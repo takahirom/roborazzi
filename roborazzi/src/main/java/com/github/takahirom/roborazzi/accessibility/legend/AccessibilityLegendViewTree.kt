@@ -11,7 +11,7 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.github.takahirom.roborazzi.hasCompose
 
-private fun buildViewTree(view: View, composeScrolls: View?): A11yNode? {
+private fun buildViewTree(view: View, composeHolder: ComposeHolder?): A11yNode? {
   // TalkBack doesn't reach a View with alpha 0 or its descendants, even by scrolling to it. The
   // parent may be a transparent View that is not important for accessibility, which the tree skips.
   if (view.visibility != View.VISIBLE || isTransparent(view)) return null
@@ -19,9 +19,9 @@ private fun buildViewTree(view: View, composeScrolls: View?): A11yNode? {
     // The root node is never an AndroidView, so it gives one tree at most.
     return buildComposeTree(startNode = view.semanticsOwner.unmergedRootSemanticsNode).singleOrNull()
   }
-  val clippedOut = isClippedOut(view)
+  val clippedOut = isClippedOut(view) || composeHolder?.clipsOut(rectIn(composeHolder.view, view)) == true
   // TalkBack reaches a View clipped out of view only when it can scroll the View into view.
-  if (clippedOut && !canScrollIntoView(view, composeScrolls)) return null
+  if (clippedOut && !canScrollIntoView(view, composeHolder)) return null
   val location = IntArray(2).also(view::getLocationInWindow)
   // An accessibility node provider can give no node for its View, and then TalkBack reaches
   // neither the View nor what is in it.
@@ -36,7 +36,7 @@ private fun buildViewTree(view: View, composeScrolls: View?): A11yNode? {
     } else {
       Rect(location[0], location[1], location[0] + view.width, location[1] + view.height)
     },
-    children = childrenForAccessibility(view).flatMap { viewNodes(it, composeScrolls) },
+    children = childrenForAccessibility(view).flatMap { viewNodes(it, composeHolder) },
     source = NodeSource.View(
       text = (view as? TextView)?.text,
       labeledBy = if (info.isEditable) labeledBy(view) else null,
@@ -48,15 +48,44 @@ private fun buildViewTree(view: View, composeScrolls: View?): A11yNode? {
  * The nodes [view] gives the tree, wherever it is found: captured, in an AndroidView, or as a
  * child. A View with no size is not visible to the user, and scrolling doesn't give it a size, so
  * TalkBack never moves to it, but its children may be drawn outside of it, and they take its place.
- * [composeScrolls] is the holder View of an AndroidView that Compose can scroll into view, which
- * the Views can't see.
+ * [composeHolder] is the AndroidView that [view] is in, if any.
  */
-internal fun viewNodes(view: View, composeScrolls: View? = null): List<A11yNode> =
+internal fun viewNodes(view: View, composeHolder: ComposeHolder? = null): List<A11yNode> =
   if (view.visibility == View.VISIBLE && (view.width == 0 || view.height == 0)) {
-    childrenForAccessibility(view).flatMap { viewNodes(it, composeScrolls) }
+    childrenForAccessibility(view).flatMap { viewNodes(it, composeHolder) }
   } else {
-    listOfNotNull(buildViewTree(view, composeScrolls))
+    listOfNotNull(buildViewTree(view, composeHolder))
   }
+
+/**
+ * The Compose node of an AndroidView, which places, clips and scrolls its holder [view], where the
+ * Views in the holder can't see it. A rect is in the coordinates of [view].
+ */
+internal interface ComposeHolder {
+  val view: View
+
+  /** Compose clips [rect] out of view, or places it out of the screen. */
+  fun clipsOut(rect: RectF): Boolean
+
+  /**
+   * Compose can scroll [rect] into view, as [canScrollIntoView] for a View, where [scrolled] says
+   * that the Views in the holder have moved [rect] along the axes they scroll on.
+   */
+  fun canScrollIntoView(rect: RectF, scrolled: Boolean): Boolean
+}
+
+/** The bounds of [view] in the coordinates of [ancestor], as drawn. */
+private fun rectIn(ancestor: View, view: View): RectF {
+  val rect = RectF(0f, 0f, view.width.toFloat(), view.height.toFloat())
+  var current = view
+  while (current !== ancestor) {
+    val parent = current.parent as? View ?: break
+    if (!current.matrix.isIdentity) current.matrix.mapRect(rect)
+    rect.offset((current.left - parent.scrollX).toFloat(), (current.top - parent.scrollY).toFloat())
+    current = parent
+  }
+  return rect
+}
 
 private fun childrenForAccessibility(view: View): List<View> {
   val children = ArrayList<View>()
@@ -85,16 +114,18 @@ internal fun isClippedOut(view: View): Boolean {
  * Scrolling can bring [view] into view. Going up from [view], a scroll view can move it anywhere
  * in its own bounds along the axes it scrolls on, but not along the other axis, where [view] must
  * be in its bounds. A View that clips its children and doesn't scroll moves nothing, so [view] must
- * be in its bounds on both axes. Above [composeScrolls], Compose scrolls it, which it has already
- * checked.
+ * be in its bounds on both axes. From the holder of [composeHolder] up, Compose places [view], and
+ * checks it the same way.
  */
-internal fun canScrollIntoView(view: View, composeScrolls: View? = null): Boolean {
+internal fun canScrollIntoView(view: View, composeHolder: ComposeHolder? = null): Boolean {
   // Where scrolling can put [view], in the coordinates of [current].
   val rect = RectF(0f, 0f, view.width.toFloat(), view.height.toFloat())
   var current = view
   var scrolls = false
   while (true) {
-    if (current === composeScrolls) return true
+    if (composeHolder != null && current === composeHolder.view) {
+      return composeHolder.canScrollIntoView(rect, scrolled = scrolls)
+    }
     val parent = current.parent as? ViewGroup ?: return scrolls
     if (!current.matrix.isIdentity) current.matrix.mapRect(rect)
     rect.offset((current.left - parent.scrollX).toFloat(), (current.top - parent.scrollY).toFloat())

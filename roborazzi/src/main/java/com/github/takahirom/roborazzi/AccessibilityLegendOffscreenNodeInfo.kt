@@ -223,15 +223,16 @@ private fun isScrolling(node: SemanticsNode): Boolean =
  * Whether scrolling can bring [node] into view. Going up from [node], a parent that scrolls can
  * move it anywhere in its own bounds along the axes it scrolls on, but not along the other axis,
  * where [node] must be in its bounds. A parent that clips and doesn't scroll moves nothing, so
- * [node] must be in its clip on both axes.
+ * [node] must be in its clip on both axes. [rect] is a part of [node] in the coordinates of its
+ * layout, such as a View in an AndroidView, which [scrolled] says the Views have moved already.
  */
-internal fun canScrollIntoView(node: SemanticsNode): Boolean {
+internal fun canScrollIntoView(node: SemanticsNode, rect: Rect? = null, scrolled: Boolean = false): Boolean {
   // Where scrolling can put [node], in the coordinates of [from].
   val bounds = semanticsBounds(node) ?: return false
   var from = bounds.coordinates
-  var rect = bounds.rect
+  var rect = rect ?: bounds.rect
   var clipFrom = bounds.clipFrom
-  var scrolls = false
+  var scrolls = scrolled
   // A parent with scrolling turned off still has a scroll range, but no action to scroll with, and
   // a parent with nothing to scroll has a range of 0: either only clips, like a parent that doesn't
   // scroll.
@@ -258,6 +259,17 @@ internal fun canScrollIntoView(node: SemanticsNode): Boolean {
   val root = from.findRootCoordinates()
   val inRoot = rectIn(to = root, from = from, rect = rect, clipFrom = clipFrom) ?: return false
   return inRoot.overlaps(Rect(Offset.Zero, root.size.toSize()))
+}
+
+/**
+ * Compose clips [rect], a part of [node] in the coordinates of its layout, out of view, or places it
+ * out of the screen.
+ */
+internal fun isClippedOut(node: SemanticsNode, rect: Rect): Boolean {
+  val bounds = semanticsBounds(node) ?: return true
+  val root = bounds.coordinates.findRootCoordinates()
+  val inRoot = rectIn(to = root, from = bounds.coordinates, rect = rect, clipFrom = bounds.clipFrom) ?: return true
+  return !inRoot.overlaps(Rect(Offset.Zero, root.size.toSize()))
 }
 
 /**

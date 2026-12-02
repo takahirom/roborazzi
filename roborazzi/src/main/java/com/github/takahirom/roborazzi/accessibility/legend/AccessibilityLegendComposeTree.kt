@@ -1,6 +1,7 @@
 package com.github.takahirom.roborazzi.accessibility.legend
 
 import android.graphics.Rect
+import android.graphics.RectF
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
@@ -44,11 +45,11 @@ internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
     androidViewHolders[node.layoutInfo]?.let { holder ->
       // Compose gives screen readers the holder View of an AndroidView in place of its node, and
       // TalkBack stops at the Views in it as in a View layout (F4b), where Compose would order the
-      // holder. Compose has checked that it can scroll the holder into view.
+      // holder.
       // A holder View with no size gives the Views drawn outside of it in its place. The first
       // takes the place of the holder, and the rest follow it in View order, as [withoutHidden]
       // does.
-      return viewNodes(holder, composeScrolls = holder).mapIndexed { index, it ->
+      return viewNodes(holder, AndroidViewNode(holder, node)).mapIndexed { index, it ->
         if (index == 0) it.copy(traversalPosition = positions[node.id], scrolledIn = scrolledIn[node.id]) else it
       }
     }
@@ -216,3 +217,13 @@ internal fun androidViewHolders(composeView: View): Map<LayoutInfo, View> {
   return handler.javaClass.getMethod("getLayoutNodeToHolder").apply { isAccessible = true }
     .invoke(handler) as Map<LayoutInfo, View>
 }
+
+/** The node of an AndroidView with its [view], the holder View, as [ComposeHolder]. */
+private class AndroidViewNode(override val view: View, private val node: SemanticsNode) : ComposeHolder {
+  override fun clipsOut(rect: RectF): Boolean = isClippedOut(node, rect.toComposeRect())
+
+  override fun canScrollIntoView(rect: RectF, scrolled: Boolean): Boolean =
+    canScrollIntoView(node, rect.toComposeRect(), scrolled)
+}
+
+private fun RectF.toComposeRect() = ComposeRect(left, top, right, bottom)

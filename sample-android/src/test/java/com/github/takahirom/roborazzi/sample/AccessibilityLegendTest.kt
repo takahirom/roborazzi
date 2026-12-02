@@ -61,6 +61,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -1743,6 +1744,106 @@ class AccessibilityLegendTest {
       """.trimIndent(),
       accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())),
     )
+  }
+
+  @Test
+  fun composeLegendTextReadsAnAndroidViewThatItsScrollingParentScrollsOutOfAScreenLargerThanIt() {
+    // Compose clips the AndroidView out of the column, which the View of the AndroidView can't see,
+    // as it is still on the screen.
+    composeTestRule.setContent {
+      Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.size(200.dp).verticalScroll(rememberScrollState())) {
+          Text(text = "Top", modifier = Modifier.height(200.dp))
+          Box(modifier = Modifier.height(200.dp)) {
+            Text(text = "Below", modifier = Modifier.align(Alignment.BottomStart))
+            AndroidView(
+              factory = { Button(it).apply { text = "Above"; isAllCaps = false; setOnClickListener {} } },
+              modifier = Modifier.size(width = 120.dp, height = 80.dp).align(Alignment.TopStart),
+            )
+          }
+        }
+        Text(text = "After")
+      }
+    }
+
+    assertEquals(
+      """
+      1. "Top"
+      2. "Above" · Button · offscreen
+      3. "Below" · offscreen
+      4. "After"
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun composeLegendTextLeavesOutTheViewsOfAnAndroidViewOutOfAScreenThatDoesNotScroll() {
+    composeTestRule.setContent {
+      Box(modifier = Modifier.fillMaxSize()) {
+        Text(text = "Header")
+        AndroidView(
+          factory = { buttonColumn(it, "B1", "B2", "B3") },
+          modifier = Modifier.offset(y = 760.dp).size(width = 120.dp, height = 240.dp),
+        )
+      }
+    }
+
+    assertEquals(
+      """
+      1. "Header"
+      2. "B1" · Button
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun composeLegendTextLeavesOutTheViewsOfAnAndroidViewOutOfTheAxisItsScrollingParentScrollsOn() {
+    composeTestRule.setContent {
+      Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        AndroidView(
+          factory = { buttonRow(it, "W1", "W2", "W3", "W4") },
+          modifier = Modifier.wrapContentWidth(align = Alignment.Start, unbounded = true)
+            .size(width = 640.dp, height = 80.dp),
+        )
+        Text(text = "Rest", modifier = Modifier.height(1000.dp))
+      }
+    }
+
+    assertEquals(
+      """
+      1. "W1" · Button
+      2. "W2" · Button
+      3. "W3" · Button
+      4. "Rest"
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())),
+    )
+  }
+
+  /** Buttons, 80dp tall each, one under the other. */
+  private fun buttonColumn(context: android.content.Context, vararg texts: String) = LinearLayout(context).apply {
+    orientation = LinearLayout.VERTICAL
+    val height = (80 * context.resources.displayMetrics.density).toInt()
+    texts.forEach { text ->
+      addView(
+        Button(context).apply { this.text = text; isAllCaps = false; setOnClickListener {} },
+        LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height),
+      )
+    }
+  }
+
+  /** Buttons, 160dp wide each, side by side. */
+  private fun buttonRow(context: android.content.Context, vararg texts: String) = LinearLayout(context).apply {
+    orientation = LinearLayout.HORIZONTAL
+    val width = (160 * context.resources.displayMetrics.density).toInt()
+    texts.forEach { text ->
+      addView(
+        Button(context).apply { this.text = text; isAllCaps = false; setOnClickListener {} },
+        LinearLayout.LayoutParams(width, ViewGroup.LayoutParams.MATCH_PARENT),
+      )
+    }
   }
 
   @Test
