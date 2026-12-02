@@ -223,16 +223,15 @@ private fun isScrolling(node: SemanticsNode): Boolean =
  * Whether scrolling can bring [node] into view. Going up from [node], a parent that scrolls can
  * move it anywhere in its own bounds along the axes it scrolls on, but not along the other axis,
  * where [node] must be in its bounds. A parent that clips and doesn't scroll moves nothing, so
- * [node] must be in its clip on both axes. [rect] is a part of [node] in the coordinates of its
- * layout, such as a View in an AndroidView, which [scrolled] says the Views have moved already.
+ * [node] must be in its clip on both axes.
  */
-internal fun canScrollIntoView(node: SemanticsNode, rect: Rect? = null, scrolled: Boolean = false): Boolean {
+internal fun canScrollIntoView(node: SemanticsNode): Boolean {
   // Where scrolling can put [node], in the coordinates of [from].
   val bounds = semanticsBounds(node) ?: return false
   var from = bounds.coordinates
-  var rect = rect ?: bounds.rect
+  var rect = bounds.rect
   var clipFrom = bounds.clipFrom
-  var scrolls = scrolled
+  var scrolls = false
   // A parent with scrolling turned off still has a scroll range, but no action to scroll with, and
   // a parent with nothing to scroll has a range of 0: either only clips, like a parent that doesn't
   // scroll.
@@ -258,6 +257,38 @@ internal fun canScrollIntoView(node: SemanticsNode, rect: Rect? = null, scrolled
   if (!scrolls) return false
   val root = from.findRootCoordinates()
   val inRoot = rectIn(to = root, from = from, rect = rect, clipFrom = clipFrom) ?: return false
+  return inRoot.overlaps(Rect(Offset.Zero, root.size.toSize()))
+}
+
+/**
+ * Whether the parents of [node] that scroll can move [rect], a part of [node] in the coordinates of
+ * its layout, such as a View in an AndroidView, onto the screen, where [scrolled] says the Views
+ * have moved it already. Each parent that scrolls can move it anywhere in its own bounds along the
+ * axes it scrolls on. Unlike [canScrollIntoView], nothing clips it: a View can't see where Compose
+ * clips it, and tells TalkBack that it is visible wherever it is on the screen.
+ */
+internal fun canScrollOntoScreen(node: SemanticsNode, rect: Rect, scrolled: Boolean): Boolean {
+  // Where scrolling can put [rect], in the coordinates of [from].
+  var from = semanticsBounds(node)?.coordinates ?: return false
+  var moved = rect
+  var scrolls = scrolled
+  for (scrolling in scrollingParents(node)) {
+    val to = scrolling.layoutInfo.coordinates
+    moved = rectIn(to = to, from = from, rect = moved, clipFrom = to) ?: return false
+    val scrollsHorizontally = scrollsHorizontally(scrolling)
+    val scrollsVertically = scrollsVertically(scrolling)
+    moved = Rect(
+      left = if (scrollsHorizontally) 0f else moved.left,
+      top = if (scrollsVertically) 0f else moved.top,
+      right = if (scrollsHorizontally) to.size.width.toFloat() else moved.right,
+      bottom = if (scrollsVertically) to.size.height.toFloat() else moved.bottom,
+    )
+    from = to
+    scrolls = true
+  }
+  if (!scrolls) return false
+  val root = from.findRootCoordinates()
+  val inRoot = rectIn(to = root, from = from, rect = moved, clipFrom = root) ?: return false
   return inRoot.overlaps(Rect(Offset.Zero, root.size.toSize()))
 }
 

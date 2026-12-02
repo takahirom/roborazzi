@@ -223,7 +223,7 @@ private class AndroidViewNode(override val view: View, private val node: Semanti
   override fun clipsOut(rect: RectF): Boolean = isClippedOut(node, rect.toComposeRect())
 
   override fun canScrollIntoView(rect: RectF, scrolled: Boolean): Boolean =
-    canScrollIntoView(node, rect.toComposeRect(), scrolled)
+    canScrollOntoScreen(node, rect.toComposeRect(), scrolled)
 }
 
 private fun RectF.toComposeRect() = ComposeRect(left, top, right, bottom)

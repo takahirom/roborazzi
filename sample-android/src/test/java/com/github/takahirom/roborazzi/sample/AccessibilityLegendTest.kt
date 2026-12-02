@@ -1849,6 +1849,69 @@ class AccessibilityLegendTest {
     )
   }
 
+  @Test
+  fun composeLegendTextReadsTheViewsOfAnAndroidViewThatComposeOnlyClipsOutOnceScrolledIntoView() {
+    // Once scrolled into view, the AndroidView is where Compose only clips out "B3", which TalkBack
+    // stops at there.
+    composeTestRule.setContent {
+      Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Text(text = "Top", modifier = Modifier.height(1000.dp))
+        Box(modifier = Modifier.size(width = 120.dp, height = 120.dp).clipToBounds()) {
+          AndroidView(
+            factory = { buttonColumn(it, "B1", "B2", "B3") },
+            modifier = Modifier.wrapContentHeight(align = Alignment.Top, unbounded = true).height(240.dp),
+          )
+        }
+      }
+    }
+
+    assertEquals(
+      """
+      1. "Top"
+      2. "B1" · Button · offscreen
+      3. "B2" · Button · offscreen
+      4. "B3" · Button · offscreen
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun composeLegendTextReadsTheViewsThatAScrollViewScrollsIntoViewWhereComposeOnlyClipsItOut() {
+    // Compose clips out the ScrollView, but its Views tell TalkBack that they are visible, so it
+    // stops at them and scrolls the ScrollView to the rest.
+    composeTestRule.setContent {
+      Column(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.size(width = 120.dp, height = 80.dp).clipToBounds()) {
+          AndroidView(
+            factory = { context ->
+              buttonColumn(context, "A1").apply {
+                val height = (80 * context.resources.displayMetrics.density).toInt()
+                addView(
+                  ScrollView(context).apply { addView(buttonColumn(context, "S1", "S2", "S3")) },
+                  LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height),
+                )
+              }
+            },
+            modifier = Modifier.wrapContentHeight(align = Alignment.Top, unbounded = true).height(160.dp),
+          )
+        }
+        Text(text = "After")
+      }
+    }
+
+    assertEquals(
+      """
+      1. "A1" · Button
+      2. "S1" · Button · offscreen
+      3. "S2" · Button · offscreen
+      4. "S3" · Button · offscreen
+      5. "After"
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())),
+    )
+  }
+
   /** Buttons, 80dp tall each, one under the other. */
   private fun buttonColumn(context: android.content.Context, vararg texts: String) = LinearLayout(context).apply {
     orientation = LinearLayout.VERTICAL

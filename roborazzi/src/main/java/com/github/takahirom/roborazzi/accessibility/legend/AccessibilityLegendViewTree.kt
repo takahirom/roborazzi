@@ -70,8 +70,9 @@ internal interface ComposeHolder {
   fun clipsOut(rect: RectF): Boolean
 
   /**
-   * Compose can scroll [rect] into view, as [canScrollIntoView] for a View, where [scrolled] says
-   * that the Views in the holder have moved [rect] along the axes they scroll on.
+   * Compose can scroll [rect] onto the screen, where [scrolled] says that the Views in the holder
+   * have moved [rect] along the axes they scroll on. The Views can't see where Compose clips them,
+   * so that doesn't matter.
    */
   fun canScrollIntoView(rect: RectF, scrolled: Boolean): Boolean
 }
@@ -117,7 +118,7 @@ internal fun isClippedOut(view: View): Boolean {
  * in its own bounds along the axes it scrolls on, but not along the other axis, where [view] must
  * be in its bounds. A View that clips its children and doesn't scroll moves nothing, so [view] must
  * be in its bounds on both axes. From the holder of [composeHolder] up, Compose places [view], and
- * checks it the same way.
+ * [ComposeHolder.canScrollIntoView] checks the rest.
  */
 internal fun canScrollIntoView(view: View, composeHolder: ComposeHolder? = null): Boolean {
   // Where scrolling can put [view], in the coordinates of [current].
