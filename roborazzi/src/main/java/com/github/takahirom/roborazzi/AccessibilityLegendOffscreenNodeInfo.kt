@@ -45,7 +45,10 @@ internal class OffscreenNodeInfos(private val view: View, private val infos: Map
       uncoveredNodeIds(
         start = scrolling,
         startSpace = null,
-        bounds = { coordinates.localBoundingBoxOf(it.layoutInfo.coordinates, clipBounds = true) },
+        bounds = {
+          if (it.id == scrolling.id) Rect(Offset.Zero, coordinates.size.toSize())
+          else semanticsBounds(it)?.let { bounds -> bounds.rectIn(coordinates) } ?: Rect.Zero
+        },
         isImportant = ::isImportant,
       )
     }
@@ -66,7 +69,8 @@ internal class OffscreenNodeInfos(private val view: View, private val infos: Map
  * Compose checks its touch bounds, which a small clickable node extends to the minimum touch
  * target. In Compose UI 1.13 they also cover the outline of its shape, such as the indicator of a
  * navigation bar item with no width (C5b), and are clipped to the screen, so for a node out of
- * view, [bounds] are the bounds it is drawn in.
+ * view, [bounds] are the bounds of its semantics modifier, without the minimum touch target or
+ * the outline.
  */
 internal fun uncoveredNodeIds(
   start: SemanticsNode,
@@ -123,15 +127,17 @@ private fun scrollingParents(node: SemanticsNode): Sequence<SemanticsNode> =
  */
 internal fun canScrollIntoView(node: SemanticsNode): Boolean {
   // Where scrolling can put [node], in the coordinates of [from].
-  var from = node.layoutInfo.coordinates
-  var rect = Rect(Offset.Zero, from.size.toSize())
+  val bounds = semanticsBounds(node) ?: return false
+  var from = bounds.coordinates
+  var rect = bounds.rect
+  var clipFrom = bounds.clipFrom
   var scrolls = false
   // A parent with scrolling turned off still has a scroll range, but no action to scroll with, and
   // a parent with nothing to scroll has a range of 0: either only clips, like a parent that doesn't
   // scroll.
   for (scrolling in scrollingParents(node)) {
     val to = scrolling.layoutInfo.coordinates
-    rect = rectIn(to = to, from = from, rect = rect) ?: return false
+    rect = rectIn(to = to, from = from, rect = rect, clipFrom = clipFrom) ?: return false
     val scrollsHorizontally = scrollsHorizontally(scrolling)
     val scrollsVertically = scrollsVertically(scrolling)
     val width = to.size.width.toFloat()
@@ -145,22 +151,45 @@ internal fun canScrollIntoView(node: SemanticsNode): Boolean {
       bottom = if (scrollsVertically) height else rect.bottom.coerceAtMost(height),
     )
     from = to
+    clipFrom = to
     scrolls = true
   }
   if (!scrolls) return false
   val root = from.findRootCoordinates()
-  val inRoot = rectIn(to = root, from = from, rect = rect) ?: return false
+  val inRoot = rectIn(to = root, from = from, rect = rect, clipFrom = clipFrom) ?: return false
   return inRoot.overlaps(Rect(Offset.Zero, root.size.toSize()))
 }
 
 /**
- * [rect] in the coordinates of [from] moved into the coordinates of [to], without what the parents
- * between them clip out. The coordinates of a node are inside its modifiers, so the clip of a
- * scrolling parent itself applies only from the parent above it.
+ * The bounds Compose gives [node]: those of its semantics modifier, which include what the
+ * modifiers after it add, such as padding, as a [rect] in the [coordinates] of [node]. Those
+ * coordinates are inside all of its modifiers, so they can be smaller, even empty, and only the
+ * layout that holds [node] can clip it, from [clipFrom].
  */
-private fun rectIn(to: LayoutCoordinates, from: LayoutCoordinates, rect: Rect): Rect? {
-  val clip = to.localBoundingBoxOf(from, clipBounds = true)
-  if (clip.isEmpty) return null
+private class SemanticsBounds(val coordinates: LayoutCoordinates, val rect: Rect, val clipFrom: LayoutCoordinates) {
+  fun rectIn(to: LayoutCoordinates): Rect? = rectIn(to = to, from = coordinates, rect = rect, clipFrom = clipFrom)
+}
+
+private fun semanticsBounds(node: SemanticsNode): SemanticsBounds? {
+  val parent = node.layoutInfo.parentInfo?.coordinates ?: return null
+  val coordinates = node.layoutInfo.coordinates
+  val topLeft = coordinates.localPositionOf(coordinates.findRootCoordinates(), node.positionInRoot)
+  return SemanticsBounds(coordinates, Rect(topLeft, node.size.toSize()), clipFrom = parent)
+}
+
+/**
+ * [rect] in the coordinates of [from] moved into the coordinates of [to], without what the parents
+ * of [from] and of [clipFrom] up to [to] clip out. The coordinates of a node are inside its modifiers, so the
+ * clip of a scrolling parent itself applies only from the parent above it.
+ */
+private fun rectIn(to: LayoutCoordinates, from: LayoutCoordinates, rect: Rect, clipFrom: LayoutCoordinates): Rect? {
+  // Both bounds are inside what the parents clip, and a node can be drawn out of a parent that
+  // doesn't clip, so the clip covers the parts of both in view.
+  val clip = if (clipFrom === to) null else listOf(clipFrom, from)
+    .map { to.localBoundingBoxOf(it, clipBounds = true) }
+    .filterNot { it.isEmpty }
+    .reduceOrNull { a, b -> Rect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom)) }
+    ?: return null
   // Map each corner, so that a scale, a rotation or a flip between them moves [rect] as drawn.
   val corners = listOf(rect.topLeft, rect.topRight, rect.bottomLeft, rect.bottomRight)
     .map { to.localPositionOf(from, it) }
@@ -170,7 +199,7 @@ private fun rectIn(to: LayoutCoordinates, from: LayoutCoordinates, rect: Rect): 
     right = corners.maxOf { it.x },
     bottom = corners.maxOf { it.y },
   )
-  return moved.intersect(clip).takeUnless { it.isEmpty }
+  return (clip?.let(moved::intersect) ?: moved).takeUnless { it.isEmpty }
 }
 
 private fun scrollsHorizontally(node: SemanticsNode): Boolean =

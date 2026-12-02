@@ -722,6 +722,24 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun composeLegendTextReadsAnOffscreenNodeWhoseContentHasNoSize() {
+    // Compose uses the bounds of the semantics modifier, which include the padding after it.
+    assertOffscreenOrderIsInViewOrder(listOf("Padded")) {
+      Box(modifier = Modifier.semantics { contentDescription = "Padded" }.padding(24.dp))
+    }
+  }
+
+  @Test
+  fun composeLegendTextLeavesOutAnOffscreenNodeCoveredByThePaddingOfANodeDrawnOverIt() {
+    assertOffscreenOrderIsInViewOrder(listOf("Over")) {
+      Box {
+        Text(text = "Under", modifier = Modifier.size(100.dp))
+        Box(modifier = Modifier.semantics { contentDescription = "Over" }.padding(25.dp).size(50.dp))
+      }
+    }
+  }
+
+  @Test
   fun composeLegendTextReadsAnOffscreenNodeUnderANodeOutsideOfItsScrollingParent() {
     // The box out of view below the screen doesn't scroll with the column, so it doesn't cover the
     // last text once the column brings it into view.
