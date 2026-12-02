@@ -16,20 +16,20 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Save. Button | Double-tap to activate | "Save" · Button |
-| 2 | Cancel. Button | Double-tap to activate | "Cancel" · Button |
+| 1 | Save, Button | Double-tap to activate | "Save" · Button |
+| 2 | Cancel, Button | Double-tap to activate | "Cancel" · Button |
 
 ## A3-button-with-icon-and-text
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Add. Item. Button | Double-tap to activate | "Add, Item" · Button |
+| 1 | Add, Item, Button | Double-tap to activate | "Add, Item" · Button |
 
 ## A4-icon-button
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Share. Button | Double-tap to activate | "Share" · Button |
+| 1 | Share, Button | Double-tap to activate | "Share" · Button |
 
 ## A5-icon-button-without-description
 
@@ -41,7 +41,7 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Logo. Image |  | "Logo" · Image |
+| 1 | Logo, Image |  | "Logo" · Image |
 
 ## A7-text-with-description
 
@@ -53,42 +53,42 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Account. Heading |  | "Account" · Heading |
+| 1 | Account, Heading |  | "Account" · Heading |
 | 2 | Body |  | "Body" |
 
 ## A9-disabled-button
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Save. Button. disabled |  | "Save" · Button · disabled |
+| 1 | Save, Button, disabled |  | "Save" · Button · disabled |
 
 ## A10-fab-card-list-item-and-chip
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Compose. Button | Double-tap to activate | "Compose" · Button |
+| 1 | Compose, Button | Double-tap to activate | "Compose" · Button |
 | 2 | Card title | Double-tap to activate | "Card title" · clickable |
-| 3 | Headline. Supporting |  | "Headline, Supporting" |
-| 4 | Chip. Button | Double-tap to activate | "Chip" · Button |
+| 3 | Headline, Supporting |  | "Headline, Supporting" |
+| 4 | Chip, Button | Double-tap to activate | "Chip" · Button |
 
 ## B1-clickable-row-of-texts
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Alpha. Beta | Double-tap to activate | "Alpha, Beta" · clickable |
+| 1 | Alpha, Beta | Double-tap to activate | "Alpha, Beta" · clickable |
 
 ## B2-clickable-row-with-icon
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Star. Favorite | Double-tap to activate | "Star, Favorite" · clickable |
+| 1 | Star, Favorite | Double-tap to activate | "Star, Favorite" · clickable |
 
 ## B3-clickable-row-with-icon-button
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
 | 1 | Title | Double-tap to activate | "Title" · clickable |
-| 2 | More. Button | Double-tap to activate | "More" · Button |
+| 2 | More, Button | Double-tap to activate | "More" · Button |
 
 ## B4-merged-row-with-click-label
 
@@ -102,7 +102,7 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
 | 1 | Wi-Fi |  | "Wi-Fi" |
-| 2 | On. Switch | Double-tap to toggle | ⚠ NO LABEL · Switch · On |
+| 2 | On, Switch | Double-tap to toggle | ⚠ NO LABEL · Switch · On |
 
 ## B5b-merged-row-with-long-click
 
@@ -115,13 +115,13 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Message. More |  | "Message, More" |
+| 1 | Message, More |  | "Message, More" |
 
 ## B6-merged-row-of-texts
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Alpha. Beta |  | "Alpha, Beta" |
+| 1 | Alpha, Beta |  | "Alpha, Beta" |
 
 ## B7-clear-and-set-semantics
 
@@ -161,7 +161,7 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Item 0 | Double-tap to activate | "Item 0" · clickable |
+| 1 | Item 0, In list | Double-tap to activate | "Item 0" · clickable |
 | 2 | Item 1 | Double-tap to activate | "Item 1" · clickable |
 | 3 | Item 2 | Double-tap to activate | "Item 2" · clickable |
 | 4 | Item 3 | Double-tap to activate | "Item 3" · clickable |
@@ -196,48 +196,48 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | On. Save passwords. Switch | Double-tap to toggle | "Save passwords" · Switch · On |
+| 1 | On, Save passwords, Switch, Out of list | Double-tap to toggle | "Save passwords" · Switch · On |
 
 ## C2-checkbox-rows
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | not checked. Remember me. Check box | Double-tap to toggle | "Remember me" · Checkbox · not checked |
-| 2 | Partially checked. Select all. Check box | Double-tap to toggle | "Select all" · Checkbox · Partially checked |
+| 1 | not checked, Remember me, Check box | Double-tap to toggle | "Remember me" · Checkbox · not checked |
+| 2 | Partially checked, Select all, Check box | Double-tap to toggle | "Select all" · Checkbox · Partially checked |
 
 ## C3-switch-and-checkbox-without-label
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | On. Switch | Double-tap to toggle | ⚠ NO LABEL · Switch · On |
-| 2 | not checked. Check box | Double-tap to toggle | ⚠ NO LABEL · Checkbox · not checked |
+| 1 | On, Switch | Double-tap to toggle | ⚠ NO LABEL · Switch · On |
+| 2 | not checked, Check box | Double-tap to toggle | ⚠ NO LABEL · Checkbox · not checked |
 
 ## C4-radio-button-rows
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Selected. Small. Radio button. 1 of 2 |  | "Small" · RadioButton · Selected, not clickable · 1 of 2 |
-| 2 | Not selected. Medium. Radio button. 2 of 2 | Double-tap to toggle | "Medium" · RadioButton · Not selected · 2 of 2 |
+| 1 | Selected, Small, Radio button, 1 of 2, In list, 2 items |  | "Small" · RadioButton · Selected, not clickable · 1 of 2 |
+| 2 | Not selected, Medium, Radio button, 2 of 2 | Double-tap to toggle | "Medium" · RadioButton · Not selected · 2 of 2 |
 
 ## C5a-tab-row
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | selected. Inbox. Tab. 1 of 2 |  | "Inbox" · Tab · selected, not clickable · 1 of 2 |
-| 2 | Sent. Tab. 2 of 2 | Double-tap to activate | "Sent" · Tab · 2 of 2 |
+| 1 | selected, Inbox, Tab, 1 of 2, In list, 2 items |  | "Inbox" · Tab · selected, not clickable · 1 of 2 |
+| 2 | Sent, Tab, 2 of 2 | Double-tap to activate | "Sent" · Tab · 2 of 2 |
 
 ## C5b-navigation-bar
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | selected. Home. Tab. 1 of 2 |  | "Home" · Tab · selected, not clickable · 1 of 2 |
-| 2 | Share. Tab. 2 of 2 | Double-tap to activate | "Share" · Tab · 2 of 2 |
+| 1 | selected, Home, Tab, 1 of 2, In list, 2 items |  | "Home" · Tab · selected, not clickable · 1 of 2 |
+| 2 | Share, Tab, 2 of 2 | Double-tap to activate | "Share" · Tab · 2 of 2 |
 
 ## C6-click-and-long-click-labels
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Message | Double-tap to Open. Double-tap and hold to Copy | "Message" · clickable · click: Open, long click: Copy |
+| 1 | Message, Out of list | Double-tap to Open, Double-tap and hold to Copy | "Message" · clickable · click: Open, long click: Copy |
 
 ## C7-click-label
 
@@ -249,155 +249,155 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Email from Anna | Double-tap to activate. Actions available, use Tap with 3 fingers to view | "Email from Anna" · clickable · action: Delete, action: Archive |
+| 1 | Email from Anna | Double-tap to activate, Actions available, use Tap with 3 fingers to view | "Email from Anna" · clickable · action: Delete, action: Archive |
 
 ## C9-state-description-and-expand
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | expanded. Expanded. Details | Double-tap to activate. Actions available, use Tap with 3 fingers to view | "Details" · clickable · Expanded, expanded |
-| 2 | collapsed. History | Double-tap to activate. Actions available, swipe up or swipe down and double-tap to activate. | "History" · clickable · collapsed |
+| 1 | expanded, Expanded, Details | Double-tap to activate, Actions available, swipe up or swipe down and double-tap to activate,  | "Details" · clickable · Expanded, expanded |
+| 2 | collapsed, History | Double-tap to activate, Actions available, swipe up or swipe down and double-tap to activate,  | "History" · clickable · collapsed |
 
 ## C9b-expand-without-click
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | collapsed. More | Actions available, use Tap with 3 fingers to view | "More" · collapsed |
-| 2 | expanded. Status | Double-tap to activate | "Status" · clickable · expanded |
+| 1 | collapsed, More | Actions available, swipe up or swipe down and double-tap to activate,  | "More" · collapsed |
+| 2 | expanded, Status | Double-tap to activate | "Status" · clickable · expanded |
 
 ## C10-slider
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | 30 percent.. Slider | "Swipe up" or "Swipe down" to adjust | ⚠ NO LABEL · Slider · 30 percent.<br>value: 30 of 0–100 |
+| 1 | 30 percent., Slider | "Swipe up" or "Swipe down" to adjust | ⚠ NO LABEL · Slider · 30 percent.<br>value: 30 of 0–100 |
 
 ## C10a-slider-with-thumb-node
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | 30 percent.. Slider | "Swipe up" or "Swipe down" to adjust | ⚠ NO LABEL · Slider · 30 percent.<br>value: 30 of 0–100 |
+| 1 | 30 percent., Slider | "Swipe up" or "Swipe down" to adjust | ⚠ NO LABEL · Slider · 30 percent.<br>value: 30 of 0–100 |
 
 ## C12-text-field-with-error
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | anna@. Edit box. Email. Invalid address. Error: Invalid input | Double-tap to edit text. Double-tap and hold to long press | "Email, Invalid address" · EditText<br>value: "anna@"<br>⚠ error: "Invalid input" |
+| 1 | anna@, Edit box, Email, Invalid address, Error: Invalid input | Double-tap to edit text, Double-tap and hold to long press | "Email, Invalid address" · EditText<br>value: "anna@"<br>⚠ error: "Invalid input" |
 
 ## C13-text-field-placeholder
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Edit box. Search | Double-tap to edit text. Double-tap and hold to long press | "Search" · EditText |
-| 2 | Empty. Edit box | Double-tap to edit text. Double-tap and hold to long press | ⚠ NO LABEL · EditText · Empty |
+| 1 | Edit box, Search | Double-tap to edit text, Double-tap and hold to long press | "Search" · EditText |
+| 2 | Empty, Edit box | Double-tap to edit text, Double-tap and hold to long press | ⚠ NO LABEL · EditText · Empty |
 
 ## C14-password-text-field
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | password. 6 characters. Edit box. Password | Double-tap to edit text. Double-tap and hold to long press | "Password" · EditText<br>value: "••••••"<br>password (characters hidden) |
+| 1 | password, 6 characters, Edit box, Password | Double-tap to edit text, Double-tap and hold to long press | "Password" · EditText<br>value: "••••••"<br>password (characters hidden) |
 
 ## C15-link-in-text
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Read the terms first | Double-tap to open link. Actions available, use Tap with 3 fingers to view | "Read the terms first" · link: terms |
+| 1 | Read the terms first | Double-tap to open link, Actions available, use Tap with 3 fingers to view | "Read the terms first" · link: terms |
 
 ## D1-text-views
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Account. Heading |  | "Account" · Heading |
+| 1 | Account, Heading |  | "Account" · Heading |
 | 2 | Body |  | "Body" |
 
 ## D2-buttons
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | SEND. Button | Double-tap to activate | "SEND" · Button |
-| 2 | Save. Button | Double-tap to activate | "Save" · Button |
+| 1 | SEND, Button | Double-tap to activate | "SEND" · Button |
+| 2 | Save, Button | Double-tap to activate | "Save" · Button |
 
 ## D3-image-buttons
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Share. Button | Double-tap to activate | "Share" · Button |
+| 1 | Share, Button | Double-tap to activate | "Share" · Button |
 | 2 | Button | Double-tap to activate | ⚠ NO LABEL · Button |
 
 ## D4-image-views
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Logo. Image |  | "Logo" · Image |
+| 1 | Logo, Image |  | "Logo" · Image |
 
 ## D5-check-box-switch-and-radio-buttons
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | not checked. Remember me. Check box | Double-tap to toggle | "Remember me" · Checkbox · not checked |
-| 2 | ON. Wi-Fi. Switch | Double-tap to toggle | "Wi-Fi" · Switch · ON |
-| 3 | selected. Small. Radio button | Double-tap to toggle | "Small" · RadioButton · selected |
-| 4 | not selected. Medium. Radio button | Double-tap to toggle | "Medium" · RadioButton · not selected |
+| 1 | not checked, Remember me, Check box | Double-tap to toggle | "Remember me" · Checkbox · not checked |
+| 2 | ON, Wi-Fi, Switch | Double-tap to toggle | "Wi-Fi" · Switch · ON |
+| 3 | selected, Small, Radio button | Double-tap to toggle | "Small" · RadioButton · selected |
+| 4 | not selected, Medium, Radio button | Double-tap to toggle | "Medium" · RadioButton · not selected |
 
 ## D6-edit-texts
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Email. Edit box. Error: Required | Double-tap to edit text. Double-tap and hold to long press | "Email" · EditText<br>⚠ error: "Required" |
-| 2 | Taro. Edit box | Double-tap to edit text. Double-tap and hold to long press | ⚠ NO LABEL · EditText<br>value: "Taro" |
-| 3 | password. 6 characters. Edit box. Password | Double-tap to edit text. Double-tap and hold to long press | "Password" · EditText<br>value: "••••••"<br>password (characters hidden) |
+| 1 | Email, Edit box, Error: Required | Double-tap to edit text, Double-tap and hold to long press | "Email" · EditText<br>⚠ error: "Required" |
+| 2 | Taro, Edit box | Double-tap to edit text, Double-tap and hold to long press | ⚠ NO LABEL · EditText<br>value: "Taro" |
+| 3 | password, 6 characters, Edit box, Password | Double-tap to edit text, Double-tap and hold to long press | "Password" · EditText<br>value: "••••••"<br>password (characters hidden) |
 
 ## D7-label-for-edit-text
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
 | 1 | Email |  | "Email" |
-| 2 | Edit box for Email | Double-tap to edit text. Double-tap and hold to long press | "Email" · EditText |
+| 2 | Edit box for Email | Double-tap to edit text, Double-tap and hold to long press | "Email" · EditText |
 
 ## D9-seek-bar-and-progress-bar
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | 30%. Slider | "Swipe up" or "Swipe down" to adjust | ⚠ NO LABEL · Slider · 30%<br>value: 30 of 0–100 |
-| 2 | 60%. Progress bar |  | ProgressBar · 60%<br>value: 60 of 0–100 |
+| 1 | 30%, Slider | "Swipe up" or "Swipe down" to adjust | ⚠ NO LABEL · Slider · 30%<br>value: 30 of 0–100 |
+| 2 | 60%, Progress bar |  | ProgressBar · 60%<br>value: 60 of 0–100 |
 
 ## D10-disabled-button
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | SAVE. Button. disabled |  | "SAVE" · Button · disabled |
+| 1 | SAVE, Button, disabled |  | "SAVE" · Button · disabled |
 
 ## D11-state-description-and-actions
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Expanded. Details | Double-tap to activate | "Details" · clickable · Expanded |
+| 1 | Expanded, Details | Double-tap to activate | "Details" · clickable · Expanded |
 | 2 | Message | Double-tap to Open | "Message" · clickable · click: Open |
-| 3 | Email from Anna | Double-tap to activate. Actions available, use Tap with 3 fingers to view | "Email from Anna" · clickable · action: Delete |
+| 3 | Email from Anna | Double-tap to activate, Actions available, use Tap with 3 fingers to view | "Email from Anna" · clickable · action: Delete |
 
 ## E1-clickable-row-of-texts
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Alpha. Beta | Double-tap to activate | "Alpha, Beta" · clickable |
+| 1 | Alpha, Beta | Double-tap to activate | "Alpha, Beta" · clickable |
 
 ## E2-focusable-row-of-texts
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Alpha. Beta |  | "Alpha, Beta" |
+| 1 | Alpha, Beta |  | "Alpha, Beta" |
 
 ## E3-clickable-row-with-image-button
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
 | 1 | Title | Double-tap to activate | "Title" · clickable |
-| 2 | More. Button | Double-tap to activate | "More" · Button |
+| 2 | More, Button | Double-tap to activate | "More" · Button |
 
 ## E4-clickable-row-with-check-box
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Wi-Fi. checked. Check box | Double-tap to activate | "Wi-Fi" · Checkbox · checked |
+| 1 | Wi-Fi, checked, Check box | Double-tap to activate | "Wi-Fi" · Checkbox · checked |
 
 ## E5-clickable-row-with-description
 
@@ -415,90 +415,90 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Alpha. Beta |  | "Alpha, Beta" |
+| 1 | Alpha, Beta |  | "Alpha, Beta" |
 
 ## E9-recycler-view-clickable-rows
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Item 0. 1 of 30. In list. 30 items | Double-tap to activate | "Item 0" · clickable · 1 of 30 |
-| 2 | Item 1. 2 of 30 | Double-tap to activate | "Item 1" · clickable · 2 of 30 |
-| 3 | Item 2. 3 of 30 | Double-tap to activate | "Item 2" · clickable · 3 of 30 |
-| 4 | Item 3. 4 of 30 | Double-tap to activate | "Item 3" · clickable · 4 of 30 |
-| 5 | Item 4. 5 of 30 | Double-tap to activate | "Item 4" · clickable · 5 of 30 |
-| 6 | Item 5. 6 of 30 | Double-tap to activate | "Item 5" · clickable · 6 of 30 |
-| 7 | Item 6. 7 of 30 | Double-tap to activate | "Item 6" · clickable · 7 of 30 |
-| 8 | Item 7. 8 of 30 | Double-tap to activate | "Item 7" · clickable · 8 of 30 |
-| 9 | Item 8. 9 of 30 | Double-tap to activate | "Item 8" · clickable · 9 of 30 |
-| 10 | Item 9. 10 of 30 | Double-tap to activate | "Item 9" · clickable · 10 of 30 |
-| 11 | Item 10. 11 of 30 | Double-tap to activate | "Item 10" · clickable · 11 of 30 |
-| 12 | Item 11. 12 of 30 | Double-tap to activate | "Item 11" · clickable · 12 of 30 |
-| 13 | Item 12. 13 of 30 | Double-tap to activate | "Item 12" · clickable · 13 of 30 |
-| 14 | Item 13. 14 of 30 | Double-tap to activate | "Item 13" · clickable · 14 of 30 |
-| 15 | Item 14. 15 of 30 | Double-tap to activate | "Item 14" · clickable · 15 of 30 |
-| 16 | Item 15. 16 of 30 | Double-tap to activate | "Item 15" · clickable · 16 of 30 |
-| 17 | Item 16. 17 of 30 | Double-tap to activate | "Item 16" · clickable · 17 of 30 |
-| 18 | Item 17. 18 of 30 | Double-tap to activate | "Item 17" · clickable · 18 of 30 |
-| 19 | Item 18. 19 of 30 | Double-tap to activate | "Item 18" · clickable · 19 of 30 |
-| 20 | Item 19. 20 of 30 | Double-tap to activate | "Item 19" · clickable · 20 of 30 |
-| 21 | Item 20. 21 of 30 | Double-tap to activate |  |
-| 22 | Item 21. 22 of 30 | Double-tap to activate |  |
-| 23 | Item 22. 23 of 30 | Double-tap to activate |  |
-| 24 | Item 23. 24 of 30 | Double-tap to activate |  |
-| 25 | Item 24. 25 of 30 | Double-tap to activate |  |
-| 26 | Item 25. 26 of 30 | Double-tap to activate |  |
-| 27 | Item 26. 27 of 30 | Double-tap to activate |  |
-| 28 | Item 27. 28 of 30 | Double-tap to activate |  |
-| 29 | Item 28. 29 of 30 | Double-tap to activate |  |
-| 30 | Item 29. 30 of 30 | Double-tap to activate |  |
+| 1 | Item 0, 1 of 30, In list, 30 items | Double-tap to activate | "Item 0" · clickable · 1 of 30 |
+| 2 | Item 1, 2 of 30 | Double-tap to activate | "Item 1" · clickable · 2 of 30 |
+| 3 | Item 2, 3 of 30 | Double-tap to activate | "Item 2" · clickable · 3 of 30 |
+| 4 | Item 3, 4 of 30 | Double-tap to activate | "Item 3" · clickable · 4 of 30 |
+| 5 | Item 4, 5 of 30 | Double-tap to activate | "Item 4" · clickable · 5 of 30 |
+| 6 | Item 5, 6 of 30 | Double-tap to activate | "Item 5" · clickable · 6 of 30 |
+| 7 | Item 6, 7 of 30 | Double-tap to activate | "Item 6" · clickable · 7 of 30 |
+| 8 | Item 7, 8 of 30 | Double-tap to activate | "Item 7" · clickable · 8 of 30 |
+| 9 | Item 8, 9 of 30 | Double-tap to activate | "Item 8" · clickable · 9 of 30 |
+| 10 | Item 9, 10 of 30 | Double-tap to activate | "Item 9" · clickable · 10 of 30 |
+| 11 | Item 10, 11 of 30 | Double-tap to activate | "Item 10" · clickable · 11 of 30 |
+| 12 | Item 11, 12 of 30 | Double-tap to activate | "Item 11" · clickable · 12 of 30 |
+| 13 | Item 12, 13 of 30 | Double-tap to activate | "Item 12" · clickable · 13 of 30 |
+| 14 | Item 13, 14 of 30 | Double-tap to activate | "Item 13" · clickable · 14 of 30 |
+| 15 | Item 14, 15 of 30 | Double-tap to activate | "Item 14" · clickable · 15 of 30 |
+| 16 | Item 15, 16 of 30 | Double-tap to activate | "Item 15" · clickable · 16 of 30 |
+| 17 | Item 16, 17 of 30 | Double-tap to activate | "Item 16" · clickable · 17 of 30 |
+| 18 | Item 17, 18 of 30 | Double-tap to activate | "Item 17" · clickable · 18 of 30 |
+| 19 | Item 18, 19 of 30 | Double-tap to activate | "Item 18" · clickable · 19 of 30 |
+| 20 | Item 19, 20 of 30 | Double-tap to activate | "Item 19" · clickable · 20 of 30 |
+| 21 | Item 20, 21 of 30 | Double-tap to activate |  |
+| 22 | Item 21, 22 of 30 | Double-tap to activate |  |
+| 23 | Item 22, 23 of 30 | Double-tap to activate |  |
+| 24 | Item 23, 24 of 30 | Double-tap to activate |  |
+| 25 | Item 24, 25 of 30 | Double-tap to activate |  |
+| 26 | Item 25, 26 of 30 | Double-tap to activate |  |
+| 27 | Item 26, 27 of 30 | Double-tap to activate |  |
+| 28 | Item 27, 28 of 30 | Double-tap to activate |  |
+| 29 | Item 28, 29 of 30 | Double-tap to activate |  |
+| 30 | Item 29, 30 of 30 | Double-tap to activate |  |
 
 ## E11-recycler-view-rows-of-texts
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Title 0. Detail 0. 1 of 30 |  | "Title 0, Detail 0" · 1 of 30 |
-| 2 | Title 1. Detail 1. 2 of 30 |  | "Title 1, Detail 1" · 2 of 30 |
-| 3 | Title 2. Detail 2. 3 of 30 |  | "Title 2, Detail 2" · 3 of 30 |
-| 4 | Title 3. Detail 3. 4 of 30 |  | "Title 3, Detail 3" · 4 of 30 |
-| 5 | Title 4. Detail 4. 5 of 30 |  | "Title 4, Detail 4" · 5 of 30 |
-| 6 | Title 5. Detail 5. 6 of 30 |  | "Title 5, Detail 5" · 6 of 30 |
-| 7 | Title 6. Detail 6. 7 of 30 |  | "Title 6, Detail 6" · 7 of 30 |
-| 8 | Title 7. Detail 7. 8 of 30 |  | "Title 7, Detail 7" · 8 of 30 |
-| 9 | Title 8. Detail 8. 9 of 30 |  | "Title 8, Detail 8" · 9 of 30 |
-| 10 | Title 9. Detail 9. 10 of 30 |  | "Title 9, Detail 9" · 10 of 30 |
-| 11 | Title 10. Detail 10. 11 of 30 |  | "Title 10, Detail 10" · 11 of 30 |
-| 12 | Title 11. Detail 11. 12 of 30 |  | "Title 11, Detail 11" · 12 of 30 |
-| 13 | Title 12. Detail 12. 13 of 30 |  | "Title 12, Detail 12" · 13 of 30 |
-| 14 | Title 13. Detail 13. 14 of 30 |  | "Title 13, Detail 13" · 14 of 30 |
-| 15 | Title 14. Detail 14. 15 of 30 |  | "Title 14, Detail 14" · 15 of 30 |
-| 16 | Title 15. Detail 15. 16 of 30 |  | "Title 15, Detail 15" · 16 of 30 |
-| 17 | Title 16. Detail 16. 17 of 30 |  | "Title 16, Detail 16" · 17 of 30 |
-| 18 | Title 17. Detail 17. 18 of 30 |  |  |
-| 19 | Title 18. Detail 18. 19 of 30 |  |  |
-| 20 | Title 19. Detail 19. 20 of 30 |  |  |
-| 21 | Title 20. Detail 20. 21 of 30 |  |  |
-| 22 | Title 21. Detail 21. 22 of 30 |  |  |
-| 23 | Title 22. Detail 22. 23 of 30 |  |  |
-| 24 | Title 23. Detail 23. 24 of 30 |  |  |
-| 25 | Title 24. Detail 24. 25 of 30 |  |  |
-| 26 | Title 25. Detail 25. 26 of 30 |  |  |
-| 27 | Title 26. Detail 26. 27 of 30 |  |  |
-| 28 | Title 27. Detail 27. 28 of 30 |  |  |
-| 29 | Title 28. Detail 28. 29 of 30 |  |  |
-| 30 | Title 29. Detail 29. 30 of 30 |  |  |
+| 1 | Title 0, Detail 0, 1 of 30, In list, 30 items |  | "Title 0, Detail 0" · 1 of 30 |
+| 2 | Title 1, Detail 1, 2 of 30 |  | "Title 1, Detail 1" · 2 of 30 |
+| 3 | Title 2, Detail 2, 3 of 30 |  | "Title 2, Detail 2" · 3 of 30 |
+| 4 | Title 3, Detail 3, 4 of 30 |  | "Title 3, Detail 3" · 4 of 30 |
+| 5 | Title 4, Detail 4, 5 of 30 |  | "Title 4, Detail 4" · 5 of 30 |
+| 6 | Title 5, Detail 5, 6 of 30 |  | "Title 5, Detail 5" · 6 of 30 |
+| 7 | Title 6, Detail 6, 7 of 30 |  | "Title 6, Detail 6" · 7 of 30 |
+| 8 | Title 7, Detail 7, 8 of 30 |  | "Title 7, Detail 7" · 8 of 30 |
+| 9 | Title 8, Detail 8, 9 of 30 |  | "Title 8, Detail 8" · 9 of 30 |
+| 10 | Title 9, Detail 9, 10 of 30 |  | "Title 9, Detail 9" · 10 of 30 |
+| 11 | Title 10, Detail 10, 11 of 30 |  | "Title 10, Detail 10" · 11 of 30 |
+| 12 | Title 11, Detail 11, 12 of 30 |  | "Title 11, Detail 11" · 12 of 30 |
+| 13 | Title 12, Detail 12, 13 of 30 |  | "Title 12, Detail 12" · 13 of 30 |
+| 14 | Title 13, Detail 13, 14 of 30 |  | "Title 13, Detail 13" · 14 of 30 |
+| 15 | Title 14, Detail 14, 15 of 30 |  | "Title 14, Detail 14" · 15 of 30 |
+| 16 | Title 15, Detail 15, 16 of 30 |  | "Title 15, Detail 15" · 16 of 30 |
+| 17 | Title 16, Detail 16, 17 of 30 |  | "Title 16, Detail 16" · 17 of 30 |
+| 18 | Title 17, Detail 17, 18 of 30 |  |  |
+| 19 | Title 18, Detail 18, 19 of 30 |  |  |
+| 20 | Title 19, Detail 19, 20 of 30 |  |  |
+| 21 | Title 20, Detail 20, 21 of 30 |  |  |
+| 22 | Title 21, Detail 21, 22 of 30 |  |  |
+| 23 | Title 22, Detail 22, 23 of 30 |  |  |
+| 24 | Title 23, Detail 23, 24 of 30 |  |  |
+| 25 | Title 24, Detail 24, 25 of 30 |  |  |
+| 26 | Title 25, Detail 25, 26 of 30 |  |  |
+| 27 | Title 26, Detail 26, 27 of 30 |  |  |
+| 28 | Title 27, Detail 27, 28 of 30 |  |  |
+| 29 | Title 28, Detail 28, 29 of 30 |  |  |
+| 30 | Title 29, Detail 29, 30 of 30 |  |  |
 
 ## E11b-recycler-view-short-list
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Title 0. Detail 0. 1 of 2. In list. 2 items |  | "Title 0, Detail 0" · 1 of 2 |
-| 2 | Title 1. Detail 1. 2 of 2 |  | "Title 1, Detail 1" · 2 of 2 |
+| 1 | Title 0, Detail 0, 1 of 2, In list, 2 items |  | "Title 0, Detail 0" · 1 of 2 |
+| 2 | Title 1, Detail 1, 2 of 2 |  | "Title 1, Detail 1" · 2 of 2 |
 
 ## E11c-lazy-column-rows-of-texts
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Title 0. In list |  | "Title 0" |
+| 1 | Title 0, In list |  | "Title 0" |
 | 2 | Detail 0 |  | "Detail 0" |
 | 3 | Title 1 |  | "Title 1" |
 | 4 | Detail 1 |  | "Detail 1" |
@@ -507,14 +507,14 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Shown |  | "Shown" |
+| 1 | Shown, Out of list |  | "Shown" |
 
 ## F1-alert-dialog
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
 | 1 | Delete the message? |  | "Delete the message?" |
-| 2 | Delete. Button | Double-tap to activate | "Delete" · Button |
+| 2 | Delete, Button | Double-tap to activate | "Delete" · Button |
 | | | | [pane "Dialog": announced when shown] |
 
 ## F2a-dropdown-menu
@@ -528,15 +528,15 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Anchor. Window roborazzi |  | "Anchor" |
-| 2 | Popup text. Window Pop-Up Window |  | "Popup text" |
+| 1 | Anchor |  | "Anchor" |
+| 2 | Popup text, Window Pop-Up Window |  | "Popup text" |
 
 ## F4-android-view-in-compose
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
 | 1 | Compose text |  | "Compose text" |
-| 2 | NATIVE. Button | Double-tap to activate | "NATIVE" · Button |
+| 2 | NATIVE, Button | Double-tap to activate | "NATIVE" · Button |
 
 ## F5-compose-view-in-views
 
@@ -630,14 +630,14 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Order. Card | Double-tap to activate | "Order, Card" · clickable |
+| 1 | Order, Card | Double-tap to activate | "Order, Card" · clickable |
 | 2 | After |  | "After" |
 
 ## G2-compose-card-description-over-checkbox
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Order. Card | Double-tap to activate | "Order, Card" · clickable |
+| 1 | Order, Card | Double-tap to activate | "Order, Card" · clickable |
 | 2 | After |  | "After" |
 
 ## G3a-views-row-description-with-check-box
@@ -651,7 +651,7 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Order. checked. Gift | Double-tap to activate | "Order, Gift" · clickable · checked |
+| 1 | Order, checked, Gift | Double-tap to activate | "Order, Gift" · clickable · checked |
 | 2 | After |  | "After" |
 
 ## G4a-views-description-group-of-texts

@@ -74,19 +74,19 @@ class A11yLegendTalkBackOracleTest(private val patternId: String, private val fi
       }
       // The label said as a whole is not a state, such as a text "Off", but the same text said
       // again after it is.
-      val segments = spoken.split(". ").toMutableList().apply {
+      val segments = spoken.split(SEPARATOR).toMutableList().apply {
         indexOfFirst { it.trim().trimEnd('.').equals(legendStop.label, ignoreCase = true) }
           .takeIf { it >= 0 }?.let(::removeAt)
       }
       // Each thing TalkBack says must be one the legend shows for the stop, or one known to be
       // about the screen rather than the stop.
-      spoken.split(". ").map { it.trim().trimEnd('.') }.filter { it.isNotEmpty() }.forEach { segment ->
+      spoken.split(SEPARATOR).map { it.trim().trimEnd('.') }.filter { it.isNotEmpty() }.forEach { segment ->
         assertTrue(
           "The legend doesn't show \"$segment\" that TalkBack says, $stop",
           isShown(segment, legendStop, legend.blocks()[index]),
         )
       }
-      hint.split(". ").map { it.trim().trimEnd('.') }.filter { it.isNotEmpty() }.forEach { part ->
+      hint.split(HINT_SEPARATOR).map { it.trim().trimEnd('.', ',') }.filter { it.isNotEmpty() }.forEach { part ->
         assertTrue("Unknown kind of hint \"$part\", $stop", HINTS.any { it.matches(part) })
       }
       assertEquals(
@@ -174,7 +174,7 @@ class A11yLegendTalkBackOracleTest(private val patternId: String, private val fi
   }
 
   /**
-   * Whether [segment], one of the things TalkBack says for a stop separated by ". ", is shown by
+   * Whether [segment], one of the things TalkBack says for a stop separated by [SEPARATOR], is shown by
    * [stop], whose lines in the legend are [block]: its label or part of it, its role, a state, its
    * position, its value or error, or what TalkBack says about the screen rather than the stop.
    */
@@ -256,13 +256,21 @@ class A11yLegendTalkBackOracleTest(private val patternId: String, private val fi
 
     /** TalkBack says this in the hint for actions it lists in its actions menu. */
     private const val ACTIONS_AVAILABLE = "Actions available"
+    // What TalkBack puts between the things it says. The same TalkBack version has used either, and
+    // no label of the patterns has one.
+    private val SEPARATOR = Regex("""\. |, """)
+
+    // Between the parts of a hint, each of which starts with a gesture or with "Actions available",
+    // and may have a ", " of its own.
+    private val HINT_SEPARATOR = Regex("""(?:\. |, )(?=Double-tap|Actions available|"Swipe)""")
+
     private val STOP = Regex("""\d+\. (.*)""")
     private val WORD = Regex("""\w+""")
     /** A double tap or long press action, with or without a label, such as "click: Open". */
     private val GESTURE = Regex("""(?:long )?click(?:: .+)?""")
 
     /** What TalkBack hints double tap or long press does, such as "Open" of "Double-tap to Open". */
-    private val HINT_ACTION = Regex("""Double-tap (and hold )?to (.+?)(?=\. |\.?$)""")
+    private val HINT_ACTION = Regex("""Double-tap (and hold )?to (.+?)(?=\. |, |[.,]?$)""")
 
     /** What TalkBack hints for an action without a label. */
     private val DEFAULT_HINTS = setOf("activate", "toggle", "edit text", "long press", "open link")
