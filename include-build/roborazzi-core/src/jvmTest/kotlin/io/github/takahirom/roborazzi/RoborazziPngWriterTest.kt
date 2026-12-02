@@ -3,7 +3,9 @@ package io.github.takahirom.roborazzi
 import com.github.takahirom.roborazzi.JvmImageIoFormat
 import com.github.takahirom.roborazzi.RoborazziPngWriter
 import java.awt.image.BufferedImage
+import java.awt.image.DataBufferInt
 import java.io.File
+import java.lang.ref.WeakReference
 import java.util.Random
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ForkJoinPool
@@ -15,14 +17,15 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.w3c.dom.Node
 
 class RoborazziPngWriterTest {
   @Test
   fun opaqueImageSpanningSeveralBandsDecodesToTheSamePixelsAsRgb() {
-    // 517 rows: several 128-row bands plus a partial one.
-    val image = gradient(301, 517, alpha = { _, _ -> 255 })
+    // 904-byte rows make 289-row bands, so 1800 rows are six full bands and a partial one.
+    val image = gradient(301, 1800, alpha = { _, _ -> 255 })
     withRoborazziPngWriter { file ->
       write(file, emptyMap(), image)
       assertEquals(2, pngColorType(file))
@@ -145,7 +148,41 @@ class RoborazziPngWriterTest {
 
   @Test
   fun writingFinishesWhileEveryCommonPoolWorkerIsBusy() {
-    val image = noise(200, 1000, seed = 7)
+    // Several bands, so the writer hands some of them to the pool.
+    val image = noise(200, 2000, seed = 7)
+    whileEveryCommonPoolWorkerIsBusy {
+      withPngFile { file ->
+        val writer = Thread { write(file, emptyMap(), image) }
+        writer.start()
+        writer.join(10_000)
+        assertFalse(writer.isAlive, "The write should not wait for a pool worker")
+        assertPixelsEqual(image, ImageIO.read(file))
+      }
+    }
+  }
+
+  @Test
+  fun aPoolTaskStillQueuedAfterTheWriteDoesNotKeepThePixels() {
+    whileEveryCommonPoolWorkerIsBusy {
+      val pixels = withPngFile { file -> writeAndForgetPixels(file) }
+      assertTrue(ForkJoinPool.commonPool().queuedSubmissionCount > 0, "The pool tasks should still be queued")
+      val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+      while (pixels.get() != null && System.nanoTime() < deadline) {
+        System.gc()
+        Thread.sleep(10)
+      }
+      assertNull(pixels.get(), "A queued pool task should not keep the image's pixels")
+    }
+  }
+
+  /** Writes an image that spans several bands and returns a weak reference to its pixel array. */
+  private fun writeAndForgetPixels(file: File): WeakReference<IntArray> {
+    val image = noise(200, 2000, seed = 9)
+    write(file, emptyMap(), image)
+    return WeakReference((image.raster.dataBuffer as DataBufferInt).data)
+  }
+
+  private fun whileEveryCommonPoolWorkerIsBusy(block: () -> Unit) {
     val pool = ForkJoinPool.commonPool()
     val release = CountDownLatch(1)
     val started = CountDownLatch(pool.parallelism)
@@ -157,13 +194,7 @@ class RoborazziPngWriterTest {
     }
     try {
       assertTrue(started.await(10, TimeUnit.SECONDS), "Every worker should be blocked first")
-      withPngFile { file ->
-        val writer = Thread { write(file, emptyMap(), image) }
-        writer.start()
-        writer.join(10_000)
-        assertFalse(writer.isAlive, "The write should not wait for a pool worker")
-        assertPixelsEqual(image, ImageIO.read(file))
-      }
+      block()
     } finally {
       release.countDown()
     }

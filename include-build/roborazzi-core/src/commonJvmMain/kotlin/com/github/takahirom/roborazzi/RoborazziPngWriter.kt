@@ -11,6 +11,7 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CompletionException
 import java.util.concurrent.ForkJoinPool
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import java.util.zip.Adler32
 import java.util.zip.CRC32
 import java.util.zip.Deflater
@@ -22,10 +23,10 @@ import javax.imageio.ImageIO
  *
  * The JDK PNG writer compresses the whole image on one thread, which makes it the slowest step of
  * recording a large screenshot. This writer encodes the image the way the JDK writer does (color
- * type, no row filtering, deflate level 4), but splits the rows into bands of [ROWS_PER_BAND] rows,
- * compresses each band on its own thread and joins them into one zlib stream. Band boundaries
- * depend only on the image height, so the same pixels always produce the same file regardless of
- * the number of cores.
+ * type, no row filtering, deflate level 4), but splits the rows into bands (see [rowsPerBand]),
+ * compresses each band on its own thread and joins them into one zlib stream. Band
+ * boundaries depend only on the image size, so the same pixels always produce the same file
+ * regardless of the number of cores.
  *
  * Text chunks for the context data are produced by the JDK PNG writer itself, so they follow the
  * same encoding rules (tEXt for Latin-1 values, iTXt otherwise) as the default writer.
@@ -33,7 +34,8 @@ import javax.imageio.ImageIO
 internal object RoborazziPngWriter {
   // The JDK PNG writer's default deflate level.
   private const val COMPRESSION_LEVEL = 4
-  private const val ROWS_PER_BAND = 128
+  private const val MIN_ROWS_PER_BAND = 128
+  private const val MIN_BAND_BYTES = 256 * 1024
   private val TEXT_CHUNK_TYPES = setOf("tEXt", "zTXt", "iTXt")
 
   /** Returns false without writing anything when [image] is not a layout this writer reads. */
@@ -102,20 +104,31 @@ internal object RoborazziPngWriter {
   private class Band(val compressed: ByteArray, val adler: Long, val length: Long)
 
   /**
-   * Compresses the bands on the common pool, with the calling thread taking bands too. A band is
-   * only waited for after a running thread has claimed it, so the write finishes even when no pool
-   * thread is available (for example, every worker is busy or the pool's parallelism is 0).
+   * Rows per band, from the row size only: [MIN_ROWS_PER_BAND] rows, or more for narrow images so
+   * that a band holds at least [MIN_BAND_BYTES] of raw data. Small bands cost compression, because
+   * each band starts with an empty dictionary. Changing this changes the bytes of every PNG this
+   * writer produces.
    */
-  private fun compressBands(pixels: ArgbPixels, bytesPerPixel: Int, rowBytes: Int): List<Band> {
-    val bandCount = (pixels.height + ROWS_PER_BAND - 1) / ROWS_PER_BAND
+  private fun rowsPerBand(rowBytes: Int): Int =
+    maxOf(MIN_ROWS_PER_BAND, MIN_BAND_BYTES / (1 + rowBytes))
+
+  /** The bands of one image. Pool tasks reach it only through a reference cleared after the write. */
+  private class BandJob(
+    private val pixels: ArgbPixels,
+    private val bytesPerPixel: Int,
+    private val rowBytes: Int,
+    private val rowsPerBand: Int,
+  ) {
+    val bandCount = (pixels.height + rowsPerBand - 1) / rowsPerBand
     val results = List(bandCount) { CompletableFuture<Band>() }
-    val nextBand = AtomicInteger()
-    val compressRemainingBands = Runnable {
+    private val nextBand = AtomicInteger()
+
+    fun compressRemainingBands() {
       while (true) {
         val index = nextBand.getAndIncrement()
         if (index >= bandCount) break
-        val y0 = index * ROWS_PER_BAND
-        val y1 = minOf(pixels.height, y0 + ROWS_PER_BAND)
+        val y0 = index * rowsPerBand
+        val y1 = minOf(pixels.height, y0 + rowsPerBand)
         try {
           results[index].complete(
             compressBand(pixels, y0, y1, bytesPerPixel, rowBytes, last = y1 == pixels.height)
@@ -125,15 +138,35 @@ internal object RoborazziPngWriter {
         }
       }
     }
-    val pool = ForkJoinPool.commonPool()
-    repeat(minOf(bandCount - 1, pool.parallelism)) { pool.execute(compressRemainingBands) }
-    compressRemainingBands.run()
-    return results.map { result ->
-      try {
-        result.join()
-      } catch (e: CompletionException) {
-        throw e.cause ?: e
+  }
+
+  /**
+   * Compresses the bands on the common pool, with the calling thread taking bands too. A band is
+   * only waited for after a running thread has claimed it, so the write finishes even when no pool
+   * thread is available (for example, every worker is busy or the pool's parallelism is 0).
+   * A pool task that starts after the write has finished finds no job and returns, so a task that
+   * stays queued does not keep the image or the compressed bands alive.
+   */
+  private fun compressBands(pixels: ArgbPixels, bytesPerPixel: Int, rowBytes: Int): List<Band> {
+    val job = BandJob(pixels, bytesPerPixel, rowBytes, rowsPerBand(rowBytes))
+    val jobForPool = AtomicReference<BandJob?>(job)
+    try {
+      val pool = ForkJoinPool.commonPool()
+      val helpers = minOf(job.bandCount - 1, pool.parallelism)
+      if (helpers > 0) {
+        val task = Runnable { jobForPool.get()?.compressRemainingBands() }
+        repeat(helpers) { pool.execute(task) }
       }
+      job.compressRemainingBands()
+      return job.results.map { result ->
+        try {
+          result.join()
+        } catch (e: CompletionException) {
+          throw e.cause ?: e
+        }
+      }
+    } finally {
+      jobForPool.set(null)
     }
   }
 
