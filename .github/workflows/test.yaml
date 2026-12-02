@@ -80,7 +80,7 @@ jobs:
         run: |
           ./gradlew javaDocReleaseGeneration
           ./gradlew apiCheck publicationCheck --stacktrace
-          ./gradlew test --stacktrace -x testReleaseUnitTest
+          ./gradlew test --stacktrace
           ./gradlew :roborazzi-painter:iosSimulatorArm64Test --stacktrace
           ./gradlew :roborazzi-compose-ios:iosSimulatorArm64Test --stacktrace
 
