@@ -445,7 +445,7 @@ class PreviewModule(
           }
 
           repositories {
-              mavenCentral()
+              maven("https://maven-central.storage-download.googleapis.com/maven2/")
               google()
           }
         """.trimIndent()
@@ -486,7 +486,7 @@ class PreviewModule(
   }
 
   repositories {
-    mavenCentral()
+    maven("https://maven-central.storage-download.googleapis.com/maven2/")
     google()
   }
   $androidBlock
