@@ -35,10 +35,15 @@ internal val SORT_KEY_ORDER = Comparator<List<Int>> { a, b ->
   a.zip(b).firstOrNull { (x, y) -> x != y }?.let { (x, y) -> x.compareTo(y) } ?: a.size.compareTo(b.size)
 }
 
-/** Walks [tree] in TalkBack order and adds an entry for each focus stop and pane. */
+/**
+ * Walks [tree] in TalkBack order and adds an entry for each focus stop and pane. A hidden [tree] is
+ * left out as any hidden node, and its children are walked in its place, such as the Views in the
+ * holder View of a captured AndroidView.
+ */
 internal fun collectStops(tree: A11yNode, walk: LegendWalk) {
-  if (isHidden(tree, walk)) return
-  collectVisibleStops(tree = tree.copy(children = tree.children.flatMap { withoutHidden(it, walk) }), walk = walk)
+  withoutHidden(tree, walk).forEach {
+    collectVisibleStops(tree = it.copy(ordersTraversal = it.ordersTraversal || tree.ordersTraversal), walk = walk)
+  }
 }
 
 /**
@@ -132,9 +137,9 @@ internal fun collectVisibleStops(tree: A11yNode, walk: LegendWalk) {
 
 /**
  * Hidden from TalkBack: hideFromAccessibility, invisibleToUser, alpha 0. Compose hides the children
- * of a node made transparent or a merging node hidden too, and a View hides those of a View that is
- * not visible, but hideFromAccessibility on a Compose node that doesn't merge hides only that node
- * (B9b). An element scrolled out of the screen is not visible to the user either, but TalkBack
+ * of a node made transparent, and from Compose UI 1.13 those of a merging node hidden too, and a
+ * View hides those of a View that is not visible, but hideFromAccessibility on a Compose node that
+ * doesn't merge hides only that node (B9b). An element scrolled out of the screen is not visible to the user either, but TalkBack
  * scrolls to it, so it stays in the legend marked as offscreen.
  */
 internal fun isHidden(node: A11yNode, walk: LegendWalk): Boolean =

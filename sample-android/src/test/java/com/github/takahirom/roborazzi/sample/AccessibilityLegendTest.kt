@@ -557,6 +557,28 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun composeLegendTextReadsTheViewsOfACapturedAndroidView() {
+    // Compose hides the holder View of the AndroidView, the root of the captured tree here, but
+    // TalkBack stops at the Views in it.
+    composeTestRule.setContent {
+      Column {
+        Text(text = "Compose")
+        AndroidView(
+          factory = { Button(it).apply { text = "Native"; isAllCaps = false; setOnClickListener {} } },
+          modifier = Modifier.size(100.dp).testTag("native"),
+        )
+      }
+    }
+
+    val node = composeTestRule.onNodeWithTag("native").fetchSemanticsNode()
+
+    assertEquals(
+      "1. \"Native\" · Button",
+      accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions())),
+    )
+  }
+
+  @Test
   fun legendTurnsOnTheToolFlagOnlyWhileItReadsTheTree() {
     // A listener runs while the screen reader turns on and off, and its requests are not from a tool.
     composeTestRule.runOnUiThread {
