@@ -43,12 +43,13 @@ internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
     val info = nodeFacts(node) ?: return emptyList()
     androidViewHolders[node.layoutInfo]?.let { holder ->
       // Compose gives screen readers the holder View of an AndroidView in place of its node, and
-      // TalkBack stops at the Views in it as in a View layout (F4b).
+      // TalkBack stops at the Views in it as in a View layout (F4b), where Compose would order the
+      // holder. Compose has checked that it can scroll the holder into view.
       // A holder View with no size gives the Views drawn outside of it in its place. The first
       // takes the place of the holder, and the rest follow it in View order, as [withoutHidden]
       // does.
-      return viewNodes(holder).mapIndexed { index, it ->
-        if (index == 0) it.copy(traversalPosition = positions[node.id]) else it
+      return viewNodes(holder, composeScrolls = holder).mapIndexed { index, it ->
+        if (index == 0) it.copy(traversalPosition = positions[node.id], scrolledIn = scrolledIn[node.id]) else it
       }
     }
     val bounds = node.boundsInWindow.let {

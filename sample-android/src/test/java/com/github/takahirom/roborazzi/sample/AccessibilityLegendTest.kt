@@ -1719,6 +1719,33 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun composeLegendTextReadsAnAndroidViewOutOfViewWhereComposeOrdersItOnceInView() {
+    // Out of view, the AndroidView comes after "Below" in the tree, but Compose reads it first once
+    // scrolled into view, as it is above.
+    composeTestRule.setContent {
+      Column(modifier = Modifier.size(200.dp).verticalScroll(rememberScrollState())) {
+        Text(text = "Top", modifier = Modifier.height(200.dp))
+        Box(modifier = Modifier.height(200.dp)) {
+          Text(text = "Below", modifier = Modifier.align(Alignment.BottomStart))
+          AndroidView(
+            factory = { Button(it).apply { text = "Above"; isAllCaps = false; setOnClickListener {} } },
+            modifier = Modifier.size(width = 120.dp, height = 80.dp).align(Alignment.TopStart),
+          )
+        }
+      }
+    }
+
+    assertEquals(
+      """
+      1. "Top"
+      2. "Above" · Button · offscreen
+      3. "Below" · offscreen
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())),
+    )
+  }
+
+  @Test
   fun composeLegendTextReadsTheViewsOfACapturedAndroidView() {
     // Compose hides the holder View of the AndroidView, the root of the captured tree here, but
     // TalkBack stops at the Views in it.

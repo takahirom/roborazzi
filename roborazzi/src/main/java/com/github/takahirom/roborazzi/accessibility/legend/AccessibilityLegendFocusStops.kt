@@ -64,7 +64,12 @@ internal fun withoutHidden(node: A11yNode, walk: LegendWalk): List<A11yNode> {
   val children = node.children.flatMap { withoutHidden(it, walk) }
   if (!isHidden(node, walk)) return listOf(node.copy(children = children))
   val first = children.firstOrNull() ?: return emptyList()
-  return listOf(first.copy(traversalPosition = first.traversalPosition ?: node.traversalPosition)) + children.drop(1)
+  return listOf(
+    first.copy(
+      traversalPosition = first.traversalPosition ?: node.traversalPosition,
+      scrolledIn = first.scrolledIn ?: node.scrolledIn,
+    ),
+  ) + children.drop(1)
 }
 
 internal fun collectVisibleStops(tree: A11yNode, walk: LegendWalk) {
