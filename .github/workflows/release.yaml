@@ -37,6 +37,8 @@ jobs:
           retry_on: error
           timeout_minutes: 20
           command: |
+            # Without this, a failed root publish is hidden by the include-build publish succeeding.
+            set -e
             ./gradlew publish --rerun-tasks --stacktrace --no-configuration-cache
             cd include-build
             ./gradlew publish --rerun-tasks --stacktrace --no-configuration-cache
