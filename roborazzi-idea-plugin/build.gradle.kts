@@ -10,11 +10,12 @@ version = "1.10.0"
 // Configure Gradle IntelliJ Plugin
 // Read more: https://plugins.jetbrains.com/docs/intellij/tools-gradle-intellij-plugin.html
 repositories {
-  mavenCentral {
+  // Maven Central, fetched from Google's mirror, as in the root settings.gradle.
+  maven("https://maven-central.storage-download.googleapis.com/maven2/") {
     content {
       // The IntelliJ Platform Gradle Plugin serves these groups from a local Ivy
       // repository. Without this, Gradle asks Maven Central for them first, and
-      // an HTTP 429 there fails the build instead of falling through.
+      // an error there other than 404 fails the build instead of falling through.
       excludeGroup("bundledPlugin")
       excludeGroup("bundledModule")
       excludeGroup("localIde")
