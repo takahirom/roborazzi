@@ -19,9 +19,11 @@ private fun buildViewTree(view: View, composeHolder: ComposeHolder?): A11yNode? 
     // The root node is never an AndroidView, so it gives one tree at most.
     return buildComposeTree(startNode = view.semanticsOwner.unmergedRootSemanticsNode).singleOrNull()
   }
+  // TalkBack reaches a View clipped out of view only when it can scroll the View into view. Where
+  // Compose clips the holder of an AndroidView, the Views in it can't see it and tell TalkBack that
+  // they are visible, so TalkBack stops at them, though they are not drawn.
+  if (isClippedOut(view) && !canScrollIntoView(view, composeHolder)) return null
   val clippedOut = isClippedOut(view) || composeHolder?.clipsOut(rectIn(composeHolder.view, view)) == true
-  // TalkBack reaches a View clipped out of view only when it can scroll the View into view.
-  if (clippedOut && !canScrollIntoView(view, composeHolder)) return null
   val location = IntArray(2).also(view::getLocationInWindow)
   // An accessibility node provider can give no node for its View, and then TalkBack reaches
   // neither the View nor what is in it.
@@ -29,8 +31,8 @@ private fun buildViewTree(view: View, composeHolder: ComposeHolder?): A11yNode? 
   if (hasRecyclerView) RecyclerViewItems.addItemInfo(item = view, info = info)
   return A11yNode(
     info = factsOf(info),
-    // A View clipped out of a scroll view gets empty bounds, as a Compose node does: TalkBack
-    // scrolls to it.
+    // A View clipped out of view gets empty bounds, as a Compose node does: it is not drawn, and
+    // TalkBack scrolls to it or stops at it there.
     bounds = if (clippedOut) {
       Rect()
     } else {

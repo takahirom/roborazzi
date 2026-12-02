@@ -1822,6 +1822,33 @@ class AccessibilityLegendTest {
     )
   }
 
+  @Test
+  fun composeLegendTextReadsTheViewsOfAnAndroidViewThatComposeOnlyClipsOut() {
+    // The Views can't see where Compose clips them, so they tell TalkBack that they are visible,
+    // and it stops at them, though they are not drawn.
+    composeTestRule.setContent {
+      Column(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.size(width = 120.dp, height = 120.dp).clipToBounds()) {
+          AndroidView(
+            factory = { buttonColumn(it, "B1", "B2", "B3") },
+            modifier = Modifier.wrapContentHeight(align = Alignment.Top, unbounded = true).height(240.dp),
+          )
+        }
+        Text(text = "After")
+      }
+    }
+
+    assertEquals(
+      """
+      1. "B1" · Button
+      2. "B2" · Button
+      3. "B3" · Button · offscreen
+      4. "After"
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())),
+    )
+  }
+
   /** Buttons, 80dp tall each, one under the other. */
   private fun buttonColumn(context: android.content.Context, vararg texts: String) = LinearLayout(context).apply {
     orientation = LinearLayout.VERTICAL
