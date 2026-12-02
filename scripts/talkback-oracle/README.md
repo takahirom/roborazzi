@@ -58,7 +58,9 @@ Touches are sent through the emulator console, because TalkBack ignores the ones
   the window it enters, such as "In list", only when the focus comes from outside it. So the
   script shows pattern A1, one text outside of any list, before each pattern, and moves the focus
   forward from the first element: a recording has what TalkBack says when the user comes from such
-  a screen and swipes through the screen in order, whatever was recorded before it.
+  a screen and swipes through the screen in order, whatever was recorded before it. The hint can
+  change with where the focus came from too: C1, C6, C9 and E10 were recorded with other hints
+  before A1 was shown before each pattern.
 - TalkBack 16.0.0.738667889 has put ". " between the things it says for an element and between the
   parts of a hint, and later ", ", on the same emulator with no update of TalkBack, its speech
   engine or Google Play services between them. Why is not known, so the script, and the tests that

@@ -28,7 +28,7 @@ CONSOLE_PORT = int(os.environ.get("EMULATOR_CONSOLE_PORT", "5554"))
 SERIAL = f"emulator-{CONSOLE_PORT}"
 MAX_STOPS = 60
 # How long to wait for TalkBack to handle a swipe, then for the focus event when it moved the
-# focus, and then for the hint it speaks after the text. These only bound a wait: whether the focus
+# focus, and then for the hint of the focused element. These only bound a wait: whether the focus
 # moved is read from TalkBack's log, so a slow event fails the recording instead of changing it.
 NAVIGATE_TIMEOUT = 5.0
 FOCUS_TIMEOUT = 5.0
@@ -121,8 +121,9 @@ def swipe_and_read(console, direction):
 
 
 def wait_for_stop():
-    """Waits for a focus event, then for the hint of the last one. None when no focus event
-    comes; fails when the hint doesn't, so that a slow hint is never recorded as no hint."""
+    """Waits for a focus event, then for the hint of the last one, which TalkBack usually logs
+    just before it. None when no focus event comes; fails when the hint doesn't, so that a slow
+    hint is never recorded as no hint."""
     deadline = time.time() + FOCUS_TIMEOUT
     events = focus_events()
     while not events and time.time() < deadline:
