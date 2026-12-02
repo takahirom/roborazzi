@@ -48,8 +48,8 @@ fun interface AwtImageLoader {
 data class JvmImageIoFormat(
   val awtImageWriter: AwtImageWriter = AwtImageWriter { file, contextData, bufferedImage ->
     val imageExtension = file.extension.ifBlank { "png" }
-    if (roborazziRecordParallelPng() &&
-      imageExtension.equals("png", ignoreCase = true) &&
+    if (imageExtension.equals("png", ignoreCase = true) &&
+      roborazziRecordPngWriter() == RoborazziPngWriter.Roborazzi &&
       ParallelPngWriter.writeIfSupported(file, contextData, bufferedImage)
     ) {
       return@AwtImageWriter

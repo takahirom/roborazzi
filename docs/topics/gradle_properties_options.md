@@ -46,14 +46,17 @@ This option enables you to define the naming strategy for the recorded image. Th
 roborazzi.record.namingStrategy=testClassAndMethod
 ```
 
-### roborazzi.record.image.png.parallel
+### roborazzi.record.image.png.writer
 
-**Experimental.** When set to `true`, PNG images are compressed on several threads instead of one. Writing a large screenshot becomes several times faster on a multi-core machine. The default value is `false`.
+**Experimental.** Selects the writer for PNG images. The default value is `imageio`.
 
-The decoded pixels and the text metadata are the same as with the default writer, but the file bytes are not, so turning this on rewrites the existing PNG files the next time they are recorded. The file size stays about the same. Only ARGB images are written this way; other images use the default writer.
+- `imageio`: The JDK ImageIO PNG writer.
+- `roborazzi`: Roborazzi's own writer. It compresses PNG images on several threads, so writing a large screenshot becomes several times faster on a multi-core machine.
+
+With `roborazzi`, the decoded pixels and the text metadata are the same as with `imageio`, but the file bytes are not, so switching writers rewrites the existing PNG files the next time they are recorded. The file size stays about the same. Only ARGB images are written by the `roborazzi` writer; other images still use `imageio`. This property only affects the default writer of `JvmImageIoFormat`, not a custom `AwtImageWriter`. An unknown value fails the recording.
 
 ```properties
-roborazzi.record.image.png.parallel=true
+roborazzi.record.image.png.writer=roborazzi
 ```
 
 ## roborazzi.cleanupOldScreenshots

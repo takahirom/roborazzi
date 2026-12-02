@@ -26,12 +26,26 @@ fun roborazziSystemPropertyResultDirectory(): String {
     ?: "build/test-results/roborazzi/results/"
 }
 
+internal enum class RoborazziPngWriter(val propertyValue: String) {
+  /** Roborazzi's own writer, which compresses PNGs on several threads. */
+  Roborazzi("roborazzi"),
+
+  /** The JDK ImageIO PNG writer. */
+  ImageIo("imageio"),
+}
+
 /**
- * When true, PNG images are compressed on several threads, which makes writing large screenshots
- * much faster. Decoded pixels are the same as with the default writer; the file bytes differ.
+ * The PNG writer selected by `roborazzi.record.image.png.writer`. Decoded pixels are the same with
+ * either writer; the file bytes differ. An unknown value fails instead of falling back, so a typo
+ * in an opt-out is not silently ignored.
  */
-internal fun roborazziRecordParallelPng(): Boolean {
-  return getSystemProperty("roborazzi.record.image.png.parallel", "false").toBoolean()
+internal fun roborazziRecordPngWriter(): RoborazziPngWriter {
+  val value = getSystemProperty("roborazzi.record.image.png.writer", RoborazziPngWriter.ImageIo.propertyValue)
+  return RoborazziPngWriter.entries.firstOrNull { it.propertyValue.equals(value.trim(), ignoreCase = true) }
+    ?: throw IllegalArgumentException(
+      "Unknown roborazzi.record.image.png.writer=$value. " +
+        "Use one of: ${RoborazziPngWriter.entries.joinToString { it.propertyValue }}"
+    )
 }
 
 @ExperimentalRoborazziApi

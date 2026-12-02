@@ -13,6 +13,7 @@ import javax.imageio.metadata.IIOMetadataFormatImpl
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.w3c.dom.Node
@@ -69,7 +70,7 @@ class ParallelPngWriterTest {
       "count" to 7,
       "non_latin" to "日本語 テキスト",
     )
-    val expected = withPngProperty("false") { file ->
+    val expected = withPngProperty("imageio") { file ->
       JvmImageIoFormat().awtImageWriter.write(file, context, image)
       textMetadata(file)
     }
@@ -107,16 +108,38 @@ class ParallelPngWriterTest {
   }
 
   @Test
-  fun theDefaultWriterUsesTheParallelWriterOnlyWhenEnabled() {
+  fun theDefaultWriterUsesTheParallelWriterOnlyWhenSelected() {
     val image = noise(300, 300, seed = 6)
     val parallel = withPngFile { file -> write(file, emptyMap(), image); file.readBytes() }
     withParallelPng { file ->
       JvmImageIoFormat().awtImageWriter.write(file, emptyMap(), image)
       assertContentEquals(parallel, file.readBytes())
     }
-    withPngProperty("false") { file ->
+    withPngProperty("imageio") { file ->
       JvmImageIoFormat().awtImageWriter.write(file, emptyMap(), image)
-      assertFalse(parallel.contentEquals(file.readBytes()), "Disabled, the JDK writer should be used")
+      assertFalse(parallel.contentEquals(file.readBytes()), "With imageio, the JDK writer should be used")
+    }
+    withPngProperty(null) { file ->
+      JvmImageIoFormat().awtImageWriter.write(file, emptyMap(), image)
+      assertFalse(parallel.contentEquals(file.readBytes()), "Unset, the JDK writer should be used")
+    }
+    withPngProperty(" Roborazzi ") { file ->
+      JvmImageIoFormat().awtImageWriter.write(file, emptyMap(), image)
+      assertContentEquals(parallel, file.readBytes())
+    }
+  }
+
+  @Test
+  fun anUnknownWriterFailsInsteadOfFallingBack() {
+    withPngProperty("imagio") { file ->
+      val error = assertFailsWith<IllegalArgumentException> {
+        JvmImageIoFormat().awtImageWriter.write(file, emptyMap(), noise(10, 10, seed = 8))
+      }
+      assertEquals(
+        "Unknown roborazzi.record.image.png.writer=imagio. Use one of: roborazzi, imageio",
+        error.message,
+      )
+      assertFalse(file.exists(), "Nothing should be written")
     }
   }
 
@@ -150,11 +173,11 @@ class ParallelPngWriterTest {
     assertTrue(ParallelPngWriter.writeIfSupported(file, context, image))
   }
 
-  private fun <T> withParallelPng(block: (File) -> T): T = withPngProperty("true", block)
+  private fun <T> withParallelPng(block: (File) -> T): T = withPngProperty("roborazzi", block)
 
-  private fun <T> withPngProperty(value: String, block: (File) -> T): T {
+  private fun <T> withPngProperty(value: String?, block: (File) -> T): T {
     val previous = System.getProperty(PROPERTY)
-    System.setProperty(PROPERTY, value)
+    if (value == null) System.clearProperty(PROPERTY) else System.setProperty(PROPERTY, value)
     try {
       return withPngFile(block)
     } finally {
@@ -228,6 +251,6 @@ class ParallelPngWriterTest {
   }
 
   private companion object {
-    const val PROPERTY = "roborazzi.record.image.png.parallel"
+    const val PROPERTY = "roborazzi.record.image.png.writer"
   }
 }
