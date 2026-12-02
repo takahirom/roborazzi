@@ -111,3 +111,67 @@ jobs:
         with:
           path: ~/.m2/repository/org/robolectric
           key: ${{ steps.robolectric-cache.outputs.cache-primary-key }}
+
+  # Records the Robolectric-based screenshots on Linux arm64, which needs
+  # Robolectric 4.18+. It does not verify them against the x86_64 or macOS
+  # baselines: pixels differ slightly between architectures, so this only checks
+  # that recording works.
+  record-linux-arm64:
+    runs-on: ubuntu-24.04-arm
+
+    steps:
+      - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3
+      - uses: actions/setup-java@0ab4596768b603586c0de567f2430c30f5b0d2b0 # v3.13.0
+        with:
+          distribution: 'zulu'
+          java-version: 19
+
+      - name: Gradle cache
+        uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+
+      # The ubuntu-24.04-arm image ships without an Android SDK.
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+
+      # AGP picks the "linux_arm64" aapt2 only from 9.5.0; older AGP downloads
+      # the x86_64 one, which cannot run here. Remove this once AGP is 9.5.0+.
+      # The jar bundles a musl loader next to aapt2, so extract all of it.
+      - name: Fetch Linux arm64 aapt2
+        run: |
+          v=9.5.1-16666295
+          mkdir -p "$RUNNER_TEMP/aapt2"
+          curl -fsSL -o "$RUNNER_TEMP/aapt2.jar" "https://dl.google.com/android/maven2/com/android/tools/build/aapt2/$v/aapt2-$v-linux_arm64.jar"
+          unzip -o -q "$RUNNER_TEMP/aapt2.jar" -d "$RUNNER_TEMP/aapt2"
+          chmod +x "$RUNNER_TEMP/aapt2/aapt2"
+          "$RUNNER_TEMP/aapt2/aapt2" version
+          echo "AAPT2_OVERRIDE=$RUNNER_TEMP/aapt2/aapt2" >> "$GITHUB_ENV"
+
+      - name: Compute Robolectric cache key
+        id: robolectric-key
+        run: echo "key=robolectric-$(grep -E '^robolectric(-android-all)? = ' gradle/libs.versions.toml | shasum -a 256 | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Robolectric jars
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ steps.robolectric-key.outputs.key }}
+          restore-keys: |
+            robolectric-
+
+      - name: Record screenshots
+        run: ./gradlew recordRoborazziDebug recordRoborazziAndroidHostTest --stacktrace -Pandroid.aapt2FromMavenOverride="$AAPT2_OVERRIDE"
+
+      # Guards against the record tasks silently doing nothing.
+      - name: Check screenshots were recorded
+        run: |
+          count=$(find . -path '*/build/outputs/roborazzi/*' -name '*.png' | wc -l)
+          echo "Recorded $count PNGs"
+          test "$count" -gt 0
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ always() }}
+        with:
+          name: record-linux-arm64-reports
+          path: |
+            **/build/reports
+            **/build/outputs/roborazzi
+          retention-days: 7
