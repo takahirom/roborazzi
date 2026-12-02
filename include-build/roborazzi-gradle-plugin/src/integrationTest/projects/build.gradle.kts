@@ -81,6 +81,14 @@ allprojects {
     }
   }
 
+  // Same as the root build.gradle: Robolectric downloads android-all jars from
+  // Maven Central at test runtime, and Maven Central often rejects CI runners
+  // with HTTP 429. Fetch them from Google's Maven Central mirror instead.
+  tasks.withType(org.gradle.api.tasks.testing.Test::class.java).configureEach {
+    systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
+    systemProperty("robolectric.dependency.repo.id", "google-maven-central-mirror")
+  }
+
   // Gradle 9 fails test tasks that have test sources but no discovered tests.
   // sample-generate-preview-tests exercises this path in scenarios that
   // deliberately produce zero discovered tests (e.g. the missing
