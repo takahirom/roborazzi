@@ -41,6 +41,19 @@ jobs:
         uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
         with:
           gradle-version: wrapper
+
+      # Robolectric downloads android-all jars into ~/.m2 at test runtime, which
+      # setup-gradle does not cache. Restore them so each run does not fetch them
+      # again; only main saves, as a PR-scoped cache could not be shared anyway.
+      - name: Restore Robolectric jars
+        id: robolectric-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ github.workflow }}-${{ github.job }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            robolectric-${{ github.workflow }}-${{ github.job }}-
+            robolectric-
       - name: Get base branch HEAD commit
         id: get_base_branch_head
         run: echo "sha=$(git rev-parse origin/${{ github.base_ref }})" >> "$GITHUB_OUTPUT"
@@ -113,3 +126,14 @@ jobs:
         with:
           name: pr
           path: pr/
+
+      - name: Robolectric jar cache size
+        if: ${{ always() }}
+        run: du -sh ~/.m2/repository/org/robolectric || true
+
+      - name: Save Robolectric jars
+        if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.robolectric-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ steps.robolectric-cache.outputs.cache-primary-key }}
