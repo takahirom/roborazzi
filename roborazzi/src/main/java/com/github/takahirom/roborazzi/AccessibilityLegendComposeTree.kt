@@ -56,7 +56,7 @@ internal fun buildComposeTree(startNode: SemanticsNode): A11yNode? {
           isImportantForAccessibility = true
           contentDescription = description
         }
-      children.add(0, A11yNode(info = factsOf(childInfo), bounds = bounds, children = emptyList(), source = NodeSource.Compose(role = null, isHeading = false)))
+      children.add(0, A11yNode(info = factsOf(childInfo), bounds = bounds, children = emptyList(), source = NodeSource.Compose(role = null)))
     }
     // A View in an AndroidView is read where its node is. The holder of the View has the whole
     // size of the node, even where an ancestor clips the node.
@@ -104,11 +104,8 @@ internal class SemanticsReads(node: SemanticsNode) {
     .takeIf { it.isMergingSemanticsOfDescendants && !it.isClearingSemantics && node.children.isNotEmpty() }
     ?.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull()
 
-  /** The role and heading TalkBack names the element from. */
-  val source = NodeSource.Compose(
-    role = config.getOrNull(SemanticsProperties.Role)?.toString(),
-    isHeading = config.contains(SemanticsProperties.Heading),
-  )
+  /** The role TalkBack names the element from. */
+  val source = NodeSource.Compose(role = config.getOrNull(SemanticsProperties.Role)?.toString())
 }
 
 // Compose gives that child the id of the node plus this.

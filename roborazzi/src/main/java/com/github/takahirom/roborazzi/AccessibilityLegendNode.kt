@@ -38,10 +38,10 @@ internal data class A11yNode(
  */
 internal sealed interface NodeSource {
   /**
-   * TalkBack names a Compose element from its [role] and [isHeading] semantics, which the node info
-   * Compose builds in Robolectric doesn't carry. Read by [SemanticsReads].
+   * TalkBack names a Compose element from its [role] semantics, which the node info Compose builds
+   * in Robolectric doesn't carry for a button or a tab. Read by [SemanticsReads].
    */
-  data class Compose(val role: String?, val isHeading: Boolean) : NodeSource
+  data class Compose(val role: String?) : NodeSource
 
   /**
    * [text] is what a TextView shows, null for other Views: TalkBack reads it as the value of an

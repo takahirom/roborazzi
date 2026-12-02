@@ -113,7 +113,6 @@ internal fun ownRole(node: A11yNode): String? {
   val source = node.source
   return when {
     info.isHeading -> "Heading"
-    source is NodeSource.Compose && source.isHeading -> "Heading"
     info.isEditable -> "EditText"
     source is NodeSource.Compose && source.role != null -> source.role
     else -> classNameRole(info.className.orEmpty())
