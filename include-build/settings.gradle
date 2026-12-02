@@ -1,7 +1,16 @@
 pluginManagement {
   repositories {
+    // Look in Google's Maven first, for only the groups it hosts. AGP is published
+    // only there, so a transient Gradle Plugin Portal failure can no longer fail
+    // resolving it in a build that starts without a Gradle cache.
+    google {
+      content {
+        includeGroupByRegex("com\\.android.*")
+        includeGroupByRegex("com\\.google.*")
+        includeGroupByRegex("androidx.*")
+      }
+    }
     gradlePluginPortal()
-    google()
     mavenCentral()
   }
 }
