@@ -12,6 +12,7 @@ import com.github.takahirom.roborazzi.RoboComponent
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.fetchRobolectricWindowRoots
 import com.github.takahirom.roborazzi.offscreenNodeInfoComparison
+import com.github.takahirom.roborazzi.traversalOrderMismatches
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -40,24 +41,33 @@ class A11yLegendOffscreenNodeInfoTest(
 
   @Test
   fun offscreenNodeInfoFollowsCompose() {
+    val comparison = onPatternScreen(::offscreenNodeInfoComparison)
+    // A pattern of Views may have no Compose nodes, but one of Compose has some to compare.
+    if (a11yLegendPattern(patternId) is A11yLegendPattern.Compose) {
+      assertTrue("No Compose node compared", comparison.compared > 0)
+    }
+    assertEquals("Facts that differ, Compose != built", "", comparison.mismatches.joinToString("\n"))
+  }
+
+  @Test
+  fun traversalOrderFollowsCompose() {
+    assertEquals("Orders that differ", "", onPatternScreen(::traversalOrderMismatches).joinToString("\n"))
+  }
+
+  private fun <T> onPatternScreen(block: (RoboComponent.Screen) -> T): T {
     val intent = Intent(
       ApplicationProvider.getApplicationContext(),
       A11yLegendPatternActivity::class.java,
     ).putExtra(A11yLegendPatternActivity.EXTRA_PATTERN, patternId)
-    val comparison = ActivityScenario.launch<A11yLegendPatternActivity>(intent).use {
+    return ActivityScenario.launch<A11yLegendPatternActivity>(intent).use {
       composeRule.waitForIdle()
-      offscreenNodeInfoComparison(
+      block(
         RoboComponent.Screen(
           rootsOrderByDepth = fetchRobolectricWindowRoots(),
           roborazziOptions = RoborazziOptions(),
         )
       )
     }
-    // A pattern of Views may have no Compose nodes, but one of Compose has some to compare.
-    if (a11yLegendPattern(patternId) is A11yLegendPattern.Compose) {
-      assertTrue("No Compose node compared", comparison.compared > 0)
-    }
-    assertEquals("Facts that differ, Compose != built", "", comparison.mismatches.joinToString("\n"))
   }
 
   companion object {

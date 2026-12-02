@@ -112,11 +112,6 @@ class OffscreenNodeInfoComparison(val compared: Int, val mismatches: List<String
 fun offscreenNodeInfoComparison(rootComponent: RoboComponent.Screen): OffscreenNodeInfoComparison {
   val decorViews = rootComponent.windows.map { it.first }
   val context = decorViews.firstOrNull()?.context ?: return OffscreenNodeInfoComparison(0, emptyList())
-  fun composeRoots(view: View): List<ViewRootForTest> = when {
-    view is ViewRootForTest -> listOf(view)
-    view is ViewGroup -> (0 until view.childCount).flatMap { composeRoots(view.getChildAt(it)) }
-    else -> emptyList()
-  }
   var compared = 0
   val mismatches = withScreenReader(context = context) {
     decorViews.flatMap(::composeRoots).flatMap { root ->
@@ -196,6 +191,13 @@ internal object PopulateMethod {
     )
     null
   }
+}
+
+/** The Compose roots in [view] and the Views in it. */
+internal fun composeRoots(view: View): List<ViewRootForTest> = when (view) {
+  is ViewRootForTest -> listOf(view)
+  is ViewGroup -> (0 until view.childCount).flatMap { composeRoots(view.getChildAt(it)) }
+  else -> emptyList()
 }
 
 /** InvisibleToUser, and HideFromAccessibility, which replaces it since Compose UI 1.8. */

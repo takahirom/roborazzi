@@ -1,3 +1,7 @@
+public final class com/github/takahirom/roborazzi/AccessibilityLegendComposeOrderKt {
+	public static final fun traversalOrderMismatches (Lcom/github/takahirom/roborazzi/RoboComponent$Screen;)Ljava/util/List;
+}
+
 public final class com/github/takahirom/roborazzi/AccessibilityLegendEntriesKt {
 	public static final fun accessibilityLegendText (Lcom/github/takahirom/roborazzi/RoboComponent;)Ljava/lang/String;
 }

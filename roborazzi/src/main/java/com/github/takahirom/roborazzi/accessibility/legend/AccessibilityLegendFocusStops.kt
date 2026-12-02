@@ -11,24 +11,31 @@ internal class Stop(val node: A11yNode, val sortKey: List<Int>, val collection: 
 
 /**
  * The order of the nodes under one Compose root, or of the Views outside of any. A node Compose
- * doesn't order is read after the ordered node before it in the tree. A Compose root starts a new
- * order, which [prefix], the key of the root in the order around it, places as a whole.
+ * doesn't order is read after the ordered node before it in the tree, and among the nodes there by
+ * its [A11yNode.scrolledInRank], or else after the node before it in the tree. A Compose root starts
+ * a new order, which [prefix], the key of the root in the order around it, places as a whole.
  */
 internal class TraversalOrder(private val prefix: List<Int>) {
   private var lastPosition = -1
+  private var lastRank = -1
   private var sequence = 0
 
   fun visit(node: A11yNode) {
-    node.traversalPosition?.let {
-      lastPosition = it
+    val position = node.traversalPosition
+    if (position != null) {
+      lastPosition = position
+      lastRank = -1
+      sequence = 0
+    } else if (node.scrolledInRank != null) {
+      lastRank = node.scrolledInRank
       sequence = 0
     }
   }
 
   fun keyOf(node: A11yNode): List<Int> =
-    prefix + (node.traversalPosition?.let { listOf(it, 0) } ?: listOf(lastPosition, ++sequence))
+    prefix + (node.traversalPosition?.let { listOf(it, -1, 0) } ?: listOf(lastPosition, lastRank, ++sequence))
 
-  fun inner(): TraversalOrder = TraversalOrder(prefix + listOf(lastPosition, ++sequence))
+  fun inner(): TraversalOrder = TraversalOrder(prefix + listOf(lastPosition, lastRank, ++sequence))
 }
 
 internal val SORT_KEY_ORDER = Comparator<List<Int>> { a, b ->

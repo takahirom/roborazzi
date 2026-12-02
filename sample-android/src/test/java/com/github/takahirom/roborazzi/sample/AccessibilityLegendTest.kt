@@ -326,6 +326,82 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun composeLegendTextOrdersOffscreenSiblingsByPosition() {
+    assertOffscreenOrderIsInViewOrder(labels = listOf("Upper", "Lower")) {
+      Box(modifier = Modifier.height(100.dp)) {
+        Text(text = "Lower", modifier = Modifier.offset(y = 50.dp))
+        Text(text = "Upper")
+      }
+    }
+  }
+
+  @Test
+  fun composeLegendTextOrdersOffscreenSiblingsInARowFromLeftToRight() {
+    assertOffscreenOrderIsInViewOrder(labels = listOf("Left", "Right")) {
+      Box(modifier = Modifier.fillMaxWidth().height(100.dp)) {
+        // Starts higher than "Left", but is in the same row, as their heights overlap.
+        Text(text = "Right", modifier = Modifier.offset(x = 200.dp).height(80.dp))
+        Text(text = "Left", modifier = Modifier.offset(y = 20.dp))
+      }
+    }
+  }
+
+  @Test
+  fun composeLegendTextOrdersOffscreenNodesInColumnsByRow() {
+    assertOffscreenOrderIsInViewOrder(labels = listOf("A", "B", "C")) {
+      Row {
+        Column {
+          Text(text = "A")
+          Text(text = "C")
+        }
+        Column {
+          Text(text = "B")
+        }
+      }
+    }
+  }
+
+  @Test
+  fun composeLegendTextOrdersOffscreenNodesByTraversalIndexOfNestedNodes() {
+    assertOffscreenOrderIsInViewOrder(labels = listOf("B", "A")) {
+      Column {
+        // A node of its own, which isn't a traversal group.
+        Box(modifier = Modifier.testTag("a")) {
+          Text(text = "A", modifier = Modifier.semantics { traversalIndex = 1f })
+        }
+        Text(text = "B")
+      }
+    }
+  }
+
+  /**
+   * Compose gives the nodes of [content] in the order of [labels] once they are scrolled into view,
+   * and the legend reads them in that order while they are out of view, after "Top".
+   */
+  private fun assertOffscreenOrderIsInViewOrder(labels: List<String>, content: @Composable () -> Unit) {
+    composeTestRule.setContent {
+      Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+        Text(text = "Top")
+        Spacer(modifier = Modifier.height(2000.dp))
+        Box(modifier = Modifier.testTag("content")) { content() }
+      }
+    }
+    fun legendLines() = accessibilityLegendText(
+      RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())
+    ).lines()
+    val offscreen = legendLines()
+    composeTestRule.onNodeWithTag("content").performScrollTo()
+    assertEquals(
+      listOf("1. \"Top\" · offscreen") + labels.mapIndexed { i, label -> "${i + 2}. \"$label\"" },
+      legendLines(),
+    )
+    assertEquals(
+      listOf("1. \"Top\"") + labels.mapIndexed { i, label -> "${i + 2}. \"$label\" · offscreen" },
+      offscreen,
+    )
+  }
+
+  @Test
   fun composeLegendTextReadsOffscreenElementsLikeOnscreenOnes() {
     composeTestRule.setContent {
       Column(modifier = Modifier.verticalScroll(rememberScrollState())) {

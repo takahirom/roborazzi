@@ -7,7 +7,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeProvider
 import androidx.compose.ui.layout.LayoutInfo
 import androidx.compose.ui.platform.ViewRootForTest
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.geometry.Rect as ComposeRect
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -28,20 +28,17 @@ internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
   val provider = root.view.accessibilityNodeProvider ?: return emptyList()
   val unmergedRoot = root.semanticsOwner.unmergedRootSemanticsNode
   val start = unmergedRoot.findById(startNode.id) ?: startNode
-  val infos = mutableMapOf<Int, AccessibilityNodeInfo>()
-  fun collectInfos(node: SemanticsNode) {
-    val virtualId = if (node.id == unmergedRoot.id) AccessibilityNodeProvider.HOST_VIEW_ID else node.id
-    provider.createAccessibilityNodeInfo(virtualId)?.let { info ->
-      provider.addExtraDataToAccessibilityNodeInfo(virtualId, info, TRAVERSAL_BEFORE, null)
-      infos[node.id] = info
-    }
-    node.children.forEach(::collectInfos)
-  }
-  collectInfos(unmergedRoot)
+  val infos = composeNodeInfos(unmergedRoot, provider)
   val positions = traversalPositions(infos)
+  // The facts of the node info of each node, which Compose gives a node in view, and which is built
+  // for a node out of view that TalkBack can scroll into view.
+  val facts = mutableMapOf<Int, NodeFacts?>()
+  fun nodeFacts(node: SemanticsNode): NodeFacts? =
+    facts.getOrPut(node.id) { (infos[node.id] ?: offscreenNodeInfo(node, root.view))?.let(::factsOf) }
+  val scrolledInRanks = scrolledInTraversalRanks(unmergedRoot, ::nodeFacts)
   val androidViewHolders = androidViewHolders(root.view)
   fun build(node: SemanticsNode): List<A11yNode> {
-    val info = (infos[node.id] ?: offscreenNodeInfo(node, root.view))?.let(::factsOf) ?: return emptyList()
+    val info = nodeFacts(node) ?: return emptyList()
     androidViewHolders[node.layoutInfo]?.let { holder ->
       // Compose gives screen readers the holder View of an AndroidView in place of its node, and
       // TalkBack stops at the Views in it as in a View layout (F4b).
@@ -59,7 +56,7 @@ internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
     val children = if (semantics.clearsChildren) {
       mutableListOf()
     } else {
-      inViewOrder(node.children, hasNodeInfo = { it.id in infos }).flatMap(::build).toMutableList()
+      node.children.flatMap(::build).toMutableList()
     }
     // Read first among the children.
     semantics.contentDescriptionChild?.let { description ->
@@ -77,12 +74,31 @@ internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
         children = children,
         source = semantics.source,
         traversalPosition = positions[node.id],
+        scrolledInRank = scrolledInRanks[node.id],
       ),
     )
   }
   // The holder of an AndroidView whose node Compose gives no node info, such as one covered by
   // another, is not given to screen readers either (F4c).
   return build(start).map { it.copy(ordersTraversal = true) }
+}
+
+/**
+ * The node info Compose gives screen readers for each node under [unmergedRoot] that has one, with
+ * the next node in the order for screen readers.
+ */
+internal fun composeNodeInfos(unmergedRoot: SemanticsNode, provider: AccessibilityNodeProvider): Map<Int, AccessibilityNodeInfo> {
+  val infos = mutableMapOf<Int, AccessibilityNodeInfo>()
+  fun collect(node: SemanticsNode) {
+    val virtualId = if (node.id == unmergedRoot.id) AccessibilityNodeProvider.HOST_VIEW_ID else node.id
+    provider.createAccessibilityNodeInfo(virtualId)?.let { info ->
+      provider.addExtraDataToAccessibilityNodeInfo(virtualId, info, TRAVERSAL_BEFORE, null)
+      infos[node.id] = info
+    }
+    node.children.forEach(::collect)
+  }
+  collect(unmergedRoot)
+  return infos
 }
 
 /**
@@ -93,7 +109,8 @@ internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
  * node keeps an actionable child out of its own text, and the child gets its own focus stop.
  *
  * No other code of the legend reads the semantics, except [offscreenNodeInfo], which builds for a
- * node out of view the node info Compose gives it in view.
+ * node out of view the node info Compose gives it in view, and [composeTraversalOrder], which
+ * orders the nodes as Compose does, from the facts here.
  */
 internal class SemanticsReads(node: SemanticsNode) {
   private val config = node.config
@@ -110,27 +127,35 @@ internal class SemanticsReads(node: SemanticsNode) {
     ?.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull()
 
   /**
-   * Where Compose puts the node among its siblings in the order for screen readers before where
-   * it is on the screen.
+   * Where Compose puts the node in the order for screen readers before where it is on the screen,
+   * among the nodes it orders together.
    */
   val traversalIndex: Float = config.getOrElse(SemanticsProperties.TraversalIndex) { 0f }
+
+  /** Compose orders the nodes under the node together, and apart from the nodes around it. */
+  val isTraversalGroup: Boolean = config.getOrElse(SemanticsProperties.IsTraversalGroup) { false }
 
   /** The role TalkBack names the element from. */
   val source = NodeSource.Compose(role = config.getOrNull(SemanticsProperties.Role)?.toString())
 }
 
 /**
- * [children] in the order Compose gives them to screen readers once they are in view. Compose
- * orders only the nodes in view, so TalkBack reads a node out of view in the order Compose gives
- * it once TalkBack scrolls it into view: by its traversal index, then by where it is, which in a
- * scrolling parent is the order of the tree. So the nodes without node info are sorted by their
- * traversal index among themselves, and the nodes with node info, which Compose orders, keep
- * their places.
+ * The rank of each node in the order Compose gives screen readers once every node TalkBack can
+ * scroll to is in view, as if nothing were clipped. TalkBack reads a node out of view in the order
+ * Compose gives once TalkBack scrolls it into view, but Compose orders only the nodes in view, so
+ * the order of the nodes out of view among themselves is worked out from where they are.
+ * [factsOf] is null for a node TalkBack doesn't reach.
  */
-private fun inViewOrder(children: List<SemanticsNode>, hasNodeInfo: (SemanticsNode) -> Boolean): List<SemanticsNode> {
-  val withoutNodeInfo = children.filterNot(hasNodeInfo).sortedBy { SemanticsReads(it).traversalIndex }.iterator()
-  return children.map { if (hasNodeInfo(it)) it else withoutNodeInfo.next() }
-}
+internal fun scrolledInTraversalRanks(root: SemanticsNode, factsOf: (SemanticsNode) -> NodeFacts?): Map<Int, Int> =
+  composeTraversalOrder(
+    root = root,
+    isVisible = { factsOf(it) != null },
+    isFocusable = { factsOf(it)?.isScreenReaderFocusable == true },
+    bounds = { node ->
+      val position = node.positionInWindow
+      ComposeRect(position.x, position.y, position.x + node.size.width, position.y + node.size.height)
+    },
+  ).withIndex().associate { (rank, node) -> node.id to rank }
 
 // Compose gives that child the id of the node plus this.
 internal const val CONTENT_DESCRIPTION_CHILD_ID = 2_000_000_000
