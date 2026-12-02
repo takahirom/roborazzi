@@ -49,7 +49,7 @@ roborazzi.record.namingStrategy=testClassAndMethod
 
 ### roborazzi.record.image.png.writer
 
-**Experimental.** Selects the writer for PNG images. The default value is `imageio`.
+**Experimental.** Selects the writer for PNG images. The default value is `imageio`. It will change to `roborazzi` soon; set `imageio` to keep the current writer.
 
 - `imageio`: The JDK ImageIO PNG writer.
 - `roborazzi`: Roborazzi's own writer. It compresses PNG images on several threads, so writing a large screenshot becomes several times faster on a multi-core machine.
