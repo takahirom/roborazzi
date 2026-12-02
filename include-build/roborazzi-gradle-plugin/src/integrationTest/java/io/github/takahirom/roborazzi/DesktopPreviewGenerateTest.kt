@@ -325,7 +325,7 @@ class DesktopPreviewModule(
             }
 
             repositories {
-                mavenCentral()
+                maven("https://maven-central.storage-download.googleapis.com/maven2/")
                 google()
             }
           """.trimIndent()
@@ -420,7 +420,7 @@ class DesktopPreviewModule(
         ${createRoborazziExtension()}
 
         repositories {
-            mavenCentral()
+            maven("https://maven-central.storage-download.googleapis.com/maven2/")
             google()
         }
       """.trimIndent()

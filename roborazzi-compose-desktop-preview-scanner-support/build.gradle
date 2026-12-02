@@ -9,7 +9,7 @@ if (System.getenv("INTEGRATION_TEST") != "true") {
 }
 repositories {
   google()
-  mavenCentral()
+  maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
 }
 
 // ComposablePreviewScanner publishes JVM 17 metadata/bytecode, so this module
