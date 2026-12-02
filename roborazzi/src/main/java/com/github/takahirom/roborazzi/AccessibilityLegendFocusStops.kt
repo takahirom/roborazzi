@@ -144,8 +144,8 @@ internal fun isActionable(node: A11yNode): Boolean = with(node.info) {
 
 /**
  * A list or a scroll view: TalkBack moves into its items instead of reading it as one. A
- * RecyclerView or a ScrollView is one even when it can't scroll, but a LazyColumn that can't scroll is not:
- * TalkBack reads each row of a short RecyclerView as one stop, and each text of a short LazyColumn
+ * RecyclerView or a ScrollView is one even when it can't scroll, but a LazyColumn that can't
+ * scroll is not: TalkBack reads each row of a short RecyclerView as one stop, and each text of a short LazyColumn
  * row as its own (E11b and E11c). A slider is not a list though it has scroll actions, which
  * adjust its value: TalkBack reads it as one stop even when its thumb is a child node (C10a).
  */
@@ -157,8 +157,8 @@ internal const val RECYCLER_VIEW = "androidx.recyclerview.widget.RecyclerView"
 
 /**
  * The Views TalkBack moves into even when they can't scroll: TalkBack stops at each text in a
- * ScrollView or a HorizontalScrollView too short to scroll (E12 and E13). NestedScrollView gives
- * the class name of ScrollView.
+ * ScrollView or a HorizontalScrollView too short to scroll (E12 and E13). NestedScrollView, and
+ * a Compose node with verticalScroll, give the class name of ScrollView too (E12b).
  */
 private val CONTAINER_CLASS_NAMES = setOf(
   RECYCLER_VIEW, "android.widget.ScrollView", "android.widget.HorizontalScrollView",
@@ -169,7 +169,10 @@ private val CONTAINER_CLASS_NAMES = setOf(
  * something to read outside of any actionable node.
  */
 internal fun isFocusStopNode(node: A11yNode): Boolean {
-  if (!node.info.isImportantForAccessibility || isContainer(node)) return false
+  if (!node.info.isImportantForAccessibility) return false
+  // TalkBack stops at a scroll view with a description of its own before its items, but not at a
+  // list, whose description it reads with its first item (E11e, E12b and E12c).
+  if (isContainer(node)) return node.info.collectionInfo == null && node.info.contentDescription.toLabel() != null
   return if (isActionable(node)) {
     node.children.isEmpty() || speaks(node) || node.readChildren.any(::speaks)
   } else {

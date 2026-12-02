@@ -518,6 +518,13 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 | 1 | Title 0, Detail 0, 1 of 2, In list, 2 items |  | "Title 0, Detail 0" · 1 of 2 |
 | 2 | Title 1, Detail 1, 2 of 2 |  | "Title 1, Detail 1" · 2 of 2 |
 
+## E11e-recycler-view-with-description
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | Item 0, 1 of 2, In list Feed, 2 items |  | "Item 0" · 1 of 2 |
+| 2 | Item 1, 2 of 2 |  | "Item 1" · 2 of 2 |
+
 ## E11c-lazy-column-rows-of-texts
 
 | # | TalkBack says | TalkBack hints | Legend |
@@ -547,6 +554,22 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 |---|---|---|---|
 | 1 | First |  | "First" |
 | 2 | Second |  | "Second" |
+
+## E12b-short-vertical-scroll-with-description
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | Feed |  | "Feed" |
+| 2 | First |  | "First" |
+| 3 | Second |  | "Second" |
+
+## E12c-short-scroll-view-with-description
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | Feed |  | "Feed" |
+| 2 | First |  | "First" |
+| 3 | Second |  | "Second" |
 
 ## E13-short-horizontal-scroll-view
 

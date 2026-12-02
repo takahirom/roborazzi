@@ -233,10 +233,11 @@ class A11yLegendTalkBackOracleTest(private val patternId: String, private val fi
     )
 
     /**
-     * What TalkBack says about the screen rather than the stop: entering a list and its size, the
-     * length of a text, and the title of a window it moves to.
+     * What TalkBack says about the screen rather than the stop: entering a list, with the
+     * description of the list (E11e), and its size, the length of a text, and the title of a window
+     * it moves to. The legend doesn't show the description of a list.
      */
-    private val SCREEN = Regex("""In list|Out of list|\d+ items|\d+ characters|Window .*""")
+    private val SCREEN = Regex("""In list( .+)?|Out of list|\d+ items|\d+ characters|Window .*""")
 
     /** The role the legend shows for each role TalkBack says. */
     private val ROLES = mapOf(

@@ -736,6 +736,23 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       }
     }
   },
+  A11yLegendPattern.Views("E11e", "recycler-view-with-description") { context ->
+    // A short list with a description of its own.
+    RecyclerView(context).apply {
+      contentDescription = "Feed"
+      layoutManager = LinearLayoutManager(context)
+      adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+          object : RecyclerView.ViewHolder(label(context, "").apply { setPadding(0, 32, 0, 32) }) {}
+
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+          (holder.itemView as TextView).text = "Item $position"
+        }
+
+        override fun getItemCount() = 2
+      }
+    }
+  },
   A11yLegendPattern.Compose("E11c", "lazy-column-rows-of-texts") {
     // The same in a LazyColumn.
     LazyColumn {
@@ -770,6 +787,21 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
   A11yLegendPattern.Views("E12", "short-scroll-view") { context ->
     // A ScrollView that fits on the screen, so it can't scroll.
     ScrollView(context).apply { addView(column(context, label(context, "First"), label(context, "Second"))) }
+  },
+  A11yLegendPattern.Compose("E12b", "short-vertical-scroll-with-description") {
+    // A Column with verticalScroll that fits on the screen, so it can't scroll. Compose gives it
+    // the class name of ScrollView.
+    Column(Modifier.verticalScroll(rememberScrollState()).semantics { contentDescription = "Feed" }) {
+      Text("First")
+      Text("Second")
+    }
+  },
+  A11yLegendPattern.Views("E12c", "short-scroll-view-with-description") { context ->
+    // A ScrollView is focusable, unlike the Column of E12b.
+    ScrollView(context).apply {
+      contentDescription = "Feed"
+      addView(column(context, label(context, "First"), label(context, "Second")))
+    }
   },
   A11yLegendPattern.Views("E13", "short-horizontal-scroll-view") { context ->
     HorizontalScrollView(context).apply {
