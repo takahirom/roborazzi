@@ -45,6 +45,25 @@ jobs:
         with:
           gradle-version: wrapper
 
+      # Robolectric downloads android-all jars into ~/.m2 at test runtime, which
+      # setup-gradle does not cache. Restore them so each run does not fetch them
+      # again. The jars do not depend on the OS, so every job shares one entry,
+      # keyed only by the Robolectric versions; the Actions cache is near its
+      # 10GB limit. Only the main run of test.yaml's `test` job saves it, as it
+      # runs the tests of every module and so fetches every jar the others need.
+      - name: Compute Robolectric cache key
+        id: robolectric-key
+        run: echo "key=robolectric-$(grep -E '^robolectric(-android-all)? = ' gradle/libs.versions.toml | shasum -a 256 | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Robolectric jars
+        id: robolectric-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ steps.robolectric-key.outputs.key }}
+          restore-keys: |
+            robolectric-
+
       - name: record include-build
         id: record-include-build
         continue-on-error: true
@@ -86,3 +105,7 @@ jobs:
           path: |
             **/build/test-results
           retention-days: 30
+
+      - name: Robolectric jar cache size
+        if: ${{ always() }}
+        run: du -sh ~/.m2/repository/org/robolectric || true
