@@ -148,12 +148,14 @@ internal fun entryOf(
   walk: LegendWalk,
   order: Int,
   position: String?,
+  liveRegion: String?,
 ): AccessibilityLegendEntry {
   val info = node.info
   val label = label(node)
   val clickable = info.has(ActionKind.Click)
+  // A disabled button has no click action, but it is still clickable (A5b and D3b).
   val problem = isActionable(node) && label == null &&
-    (clickable || info.isCheckable || info.isEditable || info.rangeInfo != null)
+    (clickable || info.isClickable || info.isCheckable || info.isEditable || info.rangeInfo != null)
   val offscreen = isOffscreen(node, walk)
   val details = buildList {
     info.rangeInfo?.let { add(rangeValue(current = it.current, min = it.min, max = it.max)) }
@@ -166,7 +168,7 @@ internal fun entryOf(
       if (info.isPassword) add("password (characters hidden)")
     }
     paneTitle(node)?.let { add("pane title: \"$it\", announced when shown") }
-    liveRegion(node)?.let { add("live region: $it, changes are announced") }
+    liveRegion?.let { add("live region: $it, changes are announced") }
   }
   val role = role(node)
   // Such as a selected tab, which TalkBack gives no hint for, as tapping it does nothing.

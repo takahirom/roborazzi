@@ -3,8 +3,11 @@ package com.github.takahirom.roborazzi
 import android.graphics.Rect
 import com.github.takahirom.roborazzi.NodeFacts.ActionKind
 
-/** [collection] is the nearest ancestor of [node] that TalkBack reads a position in. */
-internal class Stop(val node: A11yNode, val sortKey: List<Int>, val collection: A11yNode?)
+/**
+ * [collection] is the nearest ancestor of [node] that TalkBack reads a position in. [liveRegion] is
+ * [node] or its nearest ancestor that is a live region, whose changes TalkBack announces.
+ */
+internal class Stop(val node: A11yNode, val sortKey: List<Int>, val collection: A11yNode?, val liveRegion: A11yNode?)
 
 /**
  * The order of the nodes under one Compose root, or of the Views outside of any. A node Compose
@@ -51,15 +54,19 @@ internal fun collectVisibleStops(tree: A11yNode, walk: LegendWalk) {
     insideStop: Boolean,
     inContainer: Boolean,
     collection: A11yNode?,
+    liveRegion: A11yNode?,
     outerOrder: TraversalOrder,
   ) {
     val order = if (node.ordersTraversal) outerOrder.inner() else outerOrder
+    // A live region covers the texts of its children too (View.setAccessibilityLiveRegion), so a
+    // stop inside one, such as a text in a row that is a live region, shows it (C16).
+    val nodeLiveRegion = node.takeIf { liveRegion(it) != null } ?: liveRegion
     order.visit(node)
     // An actionable node inside a focus stop still gets its own stop, and is not read with it.
     val stop = (!insideStop || isActionable(node)) &&
       (node.isFocusStop || inContainer && isScrollItem(node))
     if (stop) {
-      stops += Stop(node = node, sortKey = order.keyOf(node), collection = collection)
+      stops += Stop(node = node, sortKey = order.keyOf(node), collection = collection, liveRegion = nodeLiveRegion)
     } else if (!insideStop && paneTitle(node) != null && ownLabel(node) == null) {
       panes += node
     }
@@ -77,16 +84,30 @@ internal fun collectVisibleStops(tree: A11yNode, walk: LegendWalk) {
         insideStop = (insideStop || stop && (isActionable(node) || inContainer)) && !isContainer(node),
         inContainer = isContainer(node),
         collection = childCollection,
+        liveRegion = nodeLiveRegion,
         outerOrder = order,
       )
     }
   }
-  visit(tree, insideStop = false, inContainer = false, collection = null, outerOrder = TraversalOrder(emptyList()))
+  visit(
+    tree,
+    insideStop = false,
+    inContainer = false,
+    collection = null,
+    liveRegion = null,
+    outerOrder = TraversalOrder(emptyList()),
+  )
   val base = walk.entries.size
   stops.sortedWith(compareBy(SORT_KEY_ORDER) { it.sortKey })
     .forEachIndexed { index, stop ->
       val position = stop.collection?.let { positionIn(collection = it, item = stop.node) }
-      walk.entries += entryOf(stop.node, walk, order = base + index, position = position)
+      walk.entries += entryOf(
+        stop.node,
+        walk,
+        order = base + index,
+        position = position,
+        liveRegion = stop.liveRegion?.let(::liveRegion),
+      )
     }
   panes.forEach { pane ->
     walk.entries += AccessibilityLegendEntry(
@@ -123,16 +144,25 @@ internal fun isActionable(node: A11yNode): Boolean = with(node.info) {
 
 /**
  * A list or a scroll view: TalkBack moves into its items instead of reading it as one. A
- * RecyclerView is a list even when it can't scroll, but a LazyColumn that can't scroll is not:
+ * RecyclerView or a ScrollView is one even when it can't scroll, but a LazyColumn that can't scroll is not:
  * TalkBack reads each row of a short RecyclerView as one stop, and each text of a short LazyColumn
  * row as its own (E11b and E11c). A slider is not a list though it has scroll actions, which
  * adjust its value: TalkBack reads it as one stop even when its thumb is a child node (C10a).
  */
 internal fun isContainer(node: A11yNode): Boolean = node.children.isNotEmpty() && (
-  node.info.className == RECYCLER_VIEW || node.info.has(ActionKind.Scroll) && node.info.rangeInfo == null
+  node.info.className in CONTAINER_CLASS_NAMES || node.info.has(ActionKind.Scroll) && node.info.rangeInfo == null
   )
 
 internal const val RECYCLER_VIEW = "androidx.recyclerview.widget.RecyclerView"
+
+/**
+ * The Views TalkBack moves into even when they can't scroll: TalkBack stops at each text in a
+ * ScrollView or a HorizontalScrollView too short to scroll (E12 and E13). NestedScrollView gives
+ * the class name of ScrollView.
+ */
+private val CONTAINER_CLASS_NAMES = setOf(
+  RECYCLER_VIEW, "android.widget.ScrollView", "android.widget.HorizontalScrollView",
+)
 
 /**
  * A focus stop is an actionable node that has something to read or no children, or a node with

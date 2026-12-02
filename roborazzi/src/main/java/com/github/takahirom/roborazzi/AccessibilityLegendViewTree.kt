@@ -151,10 +151,19 @@ internal val hasRecyclerView = try {
 internal object RecyclerViewItems {
   fun isList(view: View): Boolean = view is RecyclerView
 
-  /** Like [ViewGroup.addChildrenForAccessibility], with the items RecyclerView makes important. */
+  /**
+   * Like [ViewGroup.addChildrenForAccessibility], with the items RecyclerView makes important. The
+   * items are in the order the framework sorts them by where they are, which TalkBack reads, such
+   * as from the top for a list laid out from the bottom (E11d).
+   */
   fun addChildrenForAccessibility(list: View, children: ArrayList<View>) {
     list as RecyclerView
-    (0 until list.childCount).map(list::getChildAt).forEach { item ->
+    // The framework sorts the children of each View, and adds the descendants of a child together.
+    val sorted = ArrayList<View>().also(list::addChildrenForAccessibility).map { descendant ->
+      generateSequence(descendant) { view -> (view.parent as? View)?.takeIf { it !== list } }.last()
+    }.distinct()
+    val items = sorted + (0 until list.childCount).map(list::getChildAt).filter { it !in sorted }
+    items.forEach { item ->
       if (isImportant(item)) children += item else item.addChildrenForAccessibility(children)
     }
   }
