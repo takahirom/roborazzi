@@ -139,6 +139,12 @@ class A11yLegendTalkBackOracleTest(private val patternId: String, private val fi
           if (label == "open link") legendStop.actions.any { it.startsWith("link: ") } else legendStop.clickable,
         )
       }
+      if (legendStop.clickable) {
+        assertTrue(
+          "TalkBack gives no double tap hint for the click the legend shows, $stop",
+          hinted.any { it.first == "click" },
+        )
+      }
       if (hinted.any { it.first == "long click" }) {
         assertTrue(
           "The legend doesn't show the long click TalkBack hints at, $stop",
