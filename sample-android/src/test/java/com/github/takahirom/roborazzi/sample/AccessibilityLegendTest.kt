@@ -70,6 +70,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
@@ -285,6 +287,41 @@ class AccessibilityLegendTest {
       2. "Read second"
       """.trimIndent(),
       accessibilityLegendText(root),
+    )
+  }
+
+  @Test
+  fun composeLegendTextFollowsTraversalIndexOfOffscreenNodes() {
+    composeTestRule.setContent {
+      Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+        Text(text = "Top")
+        Spacer(modifier = Modifier.height(2000.dp))
+        Text(text = "Read third", modifier = Modifier.semantics { traversalIndex = 1f })
+        Text(text = "Read second")
+      }
+    }
+
+    val node = composeTestRule.onRoot().fetchSemanticsNode()
+    val root = RoboComponent.Compose(node, RoborazziOptions())
+
+    assertEquals(
+      """
+      1. "Top"
+      2. "Read second" · offscreen
+      3. "Read third" · offscreen
+      """.trimIndent(),
+      accessibilityLegendText(root),
+    )
+
+    // The order Compose gives them once TalkBack scrolls them into view.
+    composeTestRule.onNodeWithText("Read second").performScrollTo()
+    assertEquals(
+      """
+      1. "Top" · offscreen
+      2. "Read second"
+      3. "Read third"
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())),
     )
   }
 

@@ -59,7 +59,7 @@ internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
     val children = if (semantics.clearsChildren) {
       mutableListOf()
     } else {
-      node.children.flatMap(::build).toMutableList()
+      inViewOrder(node.children, hasNodeInfo = { it.id in infos }).flatMap(::build).toMutableList()
     }
     // Read first among the children.
     semantics.contentDescriptionChild?.let { description ->
@@ -109,8 +109,27 @@ internal class SemanticsReads(node: SemanticsNode) {
     .takeIf { it.isMergingSemanticsOfDescendants && !it.isClearingSemantics && node.children.isNotEmpty() }
     ?.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull()
 
+  /**
+   * Where Compose puts the node among its siblings in the order for screen readers before where
+   * it is on the screen.
+   */
+  val traversalIndex: Float = config.getOrElse(SemanticsProperties.TraversalIndex) { 0f }
+
   /** The role TalkBack names the element from. */
   val source = NodeSource.Compose(role = config.getOrNull(SemanticsProperties.Role)?.toString())
+}
+
+/**
+ * [children] in the order Compose gives them to screen readers once they are in view. Compose
+ * orders only the nodes in view, so TalkBack reads a node out of view in the order Compose gives
+ * it once TalkBack scrolls it into view: by its traversal index, then by where it is, which in a
+ * scrolling parent is the order of the tree. So the nodes without node info are sorted by their
+ * traversal index among themselves, and the nodes with node info, which Compose orders, keep
+ * their places.
+ */
+private fun inViewOrder(children: List<SemanticsNode>, hasNodeInfo: (SemanticsNode) -> Boolean): List<SemanticsNode> {
+  val withoutNodeInfo = children.filterNot(hasNodeInfo).sortedBy { SemanticsReads(it).traversalIndex }.iterator()
+  return children.map { if (hasNodeInfo(it)) it else withoutNodeInfo.next() }
 }
 
 // Compose gives that child the id of the node plus this.
