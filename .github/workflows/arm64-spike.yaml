@@ -42,6 +42,20 @@ jobs:
         if: ${{ runner.arch == 'ARM64' }}
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
 
+      # AGP 8.13.2 only knows the x86_64 "linux" aapt2; AGP 9.5.0+ picks
+      # "linux_arm64". Use the same aapt2 9.5.1 build on every arm so the
+      # pixel comparison is not confounded by the aapt2 version.
+      - name: Fetch aapt2 9.5.1 for this host
+        run: |
+          v=9.5.1-16666295
+          if [ "${{ runner.arch }}" = "ARM64" ]; then c=linux_arm64; else c=linux; fi
+          mkdir -p "$RUNNER_TEMP/aapt2"
+          curl -fsSL -o "$RUNNER_TEMP/aapt2.jar" "https://dl.google.com/android/maven2/com/android/tools/build/aapt2/$v/aapt2-$v-$c.jar"
+          unzip -o -q "$RUNNER_TEMP/aapt2.jar" aapt2 -d "$RUNNER_TEMP/aapt2"
+          chmod +x "$RUNNER_TEMP/aapt2/aapt2"
+          file "$RUNNER_TEMP/aapt2/aapt2"; "$RUNNER_TEMP/aapt2/aapt2" version
+          echo "AAPT2_OVERRIDE=$RUNNER_TEMP/aapt2/aapt2" >> "$GITHUB_ENV"
+
       - name: Pin Robolectric version
         run: |
           sed -i 's/^robolectric = ".*"/robolectric = "${{ matrix.robolectric }}"/' gradle/libs.versions.toml
@@ -52,7 +66,7 @@ jobs:
         id: record
         continue-on-error: true
         run: |
-          ./gradlew recordRoborazziDebug recordRoborazziAndroidHostTest --continue --stacktrace
+          ./gradlew recordRoborazziDebug recordRoborazziAndroidHostTest --continue --stacktrace -Pandroid.aapt2FromMavenOverride="$AAPT2_OVERRIDE"
 
       - name: Record outcome
         if: always()
