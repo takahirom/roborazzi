@@ -113,6 +113,8 @@ roborazzi.problemSeverity.composePreview.renderScaleMismatch=warning
 | Problem ID | Default | Reported when |
 |---|---|---|
 | `composePreview.renderScaleMismatch` | `error` | A custom `ComposePreviewTester` does not apply the `renderScale` configured for the generated preview tests, or declared with `@RoboComposePreviewOptions(renderScale = ...)` on a preview. |
+| `composePreview.includeAndroidResources` | `warning` | Generated preview tests run without `isIncludeAndroidResources = true`. See [Preview generation diagnostics](https://takahirom.github.io/roborazzi/preview-support.html#preview-generation-diagnostics). |
+| `composePreview.pixelCopyRenderMode` | `warning` | Generated preview tests run without `robolectric.pixelCopyRenderMode=hardware`. |
 
 ## Robolectric Options
 
