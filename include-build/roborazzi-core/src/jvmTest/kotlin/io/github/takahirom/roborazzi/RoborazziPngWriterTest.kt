@@ -1,7 +1,7 @@
 package io.github.takahirom.roborazzi
 
 import com.github.takahirom.roborazzi.JvmImageIoFormat
-import com.github.takahirom.roborazzi.ParallelPngWriter
+import com.github.takahirom.roborazzi.RoborazziPngWriter
 import java.awt.image.BufferedImage
 import java.io.File
 import java.util.Random
@@ -18,12 +18,12 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.w3c.dom.Node
 
-class ParallelPngWriterTest {
+class RoborazziPngWriterTest {
   @Test
   fun opaqueImageSpanningSeveralBandsDecodesToTheSamePixelsAsRgb() {
     // 517 rows: several 128-row bands plus a partial one.
     val image = gradient(301, 517, alpha = { _, _ -> 255 })
-    withParallelPng { file ->
+    withRoborazziPngWriter { file ->
       write(file, emptyMap(), image)
       assertEquals(2, pngColorType(file))
       assertPixelsEqual(image, ImageIO.read(file))
@@ -34,7 +34,7 @@ class ParallelPngWriterTest {
   fun transparentAndTranslucentPixelsKeepTheirExactValues() {
     // Includes alpha 0 pixels with non-zero color, which PNG must keep as they are.
     val image = gradient(257, 300, alpha = { x, y -> (x * 7 + y * 3) % 256 })
-    withParallelPng { file ->
+    withRoborazziPngWriter { file ->
       write(file, emptyMap(), image)
       assertEquals(6, pngColorType(file))
       assertPixelsEqual(image, ImageIO.read(file))
@@ -45,7 +45,7 @@ class ParallelPngWriterTest {
   fun tinyAndThinImages() {
     for ((w, h) in listOf(1 to 1, 40 to 3, 1 to 700, 700 to 1)) {
       val image = noise(w, h, seed = w * 31 + h)
-      withParallelPng { file ->
+      withRoborazziPngWriter { file ->
         write(file, emptyMap(), image)
         assertPixelsEqual(image, ImageIO.read(file))
       }
@@ -56,7 +56,7 @@ class ParallelPngWriterTest {
   fun subimageReadsOnlyItsOwnPixels() {
     val parent = noise(400, 400, seed = 1)
     val image = parent.getSubimage(13, 150, 201, 170)
-    withParallelPng { file ->
+    withRoborazziPngWriter { file ->
       write(file, emptyMap(), image)
       assertPixelsEqual(image, ImageIO.read(file))
     }
@@ -74,7 +74,7 @@ class ParallelPngWriterTest {
       JvmImageIoFormat().awtImageWriter.write(file, context, image)
       textMetadata(file)
     }
-    withParallelPng { file ->
+    withRoborazziPngWriter { file ->
       write(file, context, image)
       assertEquals(expected, textMetadata(file))
       assertPixelsEqual(image, ImageIO.read(file))
@@ -83,7 +83,7 @@ class ParallelPngWriterTest {
 
   @Test
   fun rewritingWithASmallerImageLeavesNoTrailingBytes() {
-    withParallelPng { file ->
+    withRoborazziPngWriter { file ->
       write(file, emptyMap(), noise(500, 500, seed = 3))
       val small = noise(10, 10, seed = 4)
       write(file, emptyMap(), small)
@@ -99,8 +99,8 @@ class ParallelPngWriterTest {
     val image = BufferedImage(50, 60, BufferedImage.TYPE_INT_RGB)
     val source = noise(50, 60, seed = 5)
     for (y in 0 until 60) for (x in 0 until 50) image.setRGB(x, y, source.getRGB(x, y))
-    withParallelPng { file ->
-      assertFalse(ParallelPngWriter.writeIfSupported(file, emptyMap(), image))
+    withRoborazziPngWriter { file ->
+      assertFalse(RoborazziPngWriter.writeIfSupported(file, emptyMap(), image))
       assertFalse(file.exists(), "Nothing should be written for an unsupported image")
       JvmImageIoFormat().awtImageWriter.write(file, emptyMap(), image)
       assertPixelsEqual(image, ImageIO.read(file))
@@ -108,10 +108,10 @@ class ParallelPngWriterTest {
   }
 
   @Test
-  fun theDefaultWriterUsesTheParallelWriterOnlyWhenSelected() {
+  fun theDefaultWriterUsesTheRoborazziWriterOnlyWhenSelected() {
     val image = noise(300, 300, seed = 6)
     val parallel = withPngFile { file -> write(file, emptyMap(), image); file.readBytes() }
-    withParallelPng { file ->
+    withRoborazziPngWriter { file ->
       JvmImageIoFormat().awtImageWriter.write(file, emptyMap(), image)
       assertContentEquals(parallel, file.readBytes())
     }
@@ -170,10 +170,10 @@ class ParallelPngWriterTest {
   }
 
   private fun write(file: File, context: Map<String, Any>, image: BufferedImage) {
-    assertTrue(ParallelPngWriter.writeIfSupported(file, context, image))
+    assertTrue(RoborazziPngWriter.writeIfSupported(file, context, image))
   }
 
-  private fun <T> withParallelPng(block: (File) -> T): T = withPngProperty("roborazzi", block)
+  private fun <T> withRoborazziPngWriter(block: (File) -> T): T = withPngProperty("roborazzi", block)
 
   private fun <T> withPngProperty(value: String?, block: (File) -> T): T {
     val previous = System.getProperty(PROPERTY)
@@ -186,7 +186,7 @@ class ParallelPngWriterTest {
   }
 
   private fun <T> withPngFile(block: (File) -> T): T {
-    val dir = kotlin.io.path.createTempDirectory("parallel-png").toFile()
+    val dir = kotlin.io.path.createTempDirectory("roborazzi-png").toFile()
     try {
       return block(File(dir, "image.png"))
     } finally {

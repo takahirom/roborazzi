@@ -30,7 +30,7 @@ import javax.imageio.ImageIO
  * Text chunks for the context data are produced by the JDK PNG writer itself, so they follow the
  * same encoding rules (tEXt for Latin-1 values, iTXt otherwise) as the default writer.
  */
-internal object ParallelPngWriter {
+internal object RoborazziPngWriter {
   // The JDK PNG writer's default deflate level.
   private const val COMPRESSION_LEVEL = 4
   private const val ROWS_PER_BAND = 128

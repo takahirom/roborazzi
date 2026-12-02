@@ -26,7 +26,7 @@ fun roborazziSystemPropertyResultDirectory(): String {
     ?: "build/test-results/roborazzi/results/"
 }
 
-internal enum class RoborazziPngWriter(val propertyValue: String) {
+internal enum class PngWriterType(val propertyValue: String) {
   /** Roborazzi's own writer, which compresses PNGs on several threads. */
   Roborazzi("roborazzi"),
 
@@ -39,12 +39,12 @@ internal enum class RoborazziPngWriter(val propertyValue: String) {
  * either writer; the file bytes differ. An unknown value fails instead of falling back, so a typo
  * in an opt-out is not silently ignored.
  */
-internal fun roborazziRecordPngWriter(): RoborazziPngWriter {
-  val value = getSystemProperty("roborazzi.record.image.png.writer", RoborazziPngWriter.ImageIo.propertyValue)
-  return RoborazziPngWriter.entries.firstOrNull { it.propertyValue.equals(value.trim(), ignoreCase = true) }
+internal fun roborazziRecordPngWriter(): PngWriterType {
+  val value = getSystemProperty("roborazzi.record.image.png.writer", PngWriterType.ImageIo.propertyValue)
+  return PngWriterType.entries.firstOrNull { it.propertyValue.equals(value.trim(), ignoreCase = true) }
     ?: throw IllegalArgumentException(
       "Unknown roborazzi.record.image.png.writer=$value. " +
-        "Use one of: ${RoborazziPngWriter.entries.joinToString { it.propertyValue }}"
+        "Use one of: ${PngWriterType.entries.joinToString { it.propertyValue }}"
     )
 }
 

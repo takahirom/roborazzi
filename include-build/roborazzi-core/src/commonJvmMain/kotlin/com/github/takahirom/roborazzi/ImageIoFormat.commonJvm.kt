@@ -49,8 +49,8 @@ data class JvmImageIoFormat(
   val awtImageWriter: AwtImageWriter = AwtImageWriter { file, contextData, bufferedImage ->
     val imageExtension = file.extension.ifBlank { "png" }
     if (imageExtension.equals("png", ignoreCase = true) &&
-      roborazziRecordPngWriter() == RoborazziPngWriter.Roborazzi &&
-      ParallelPngWriter.writeIfSupported(file, contextData, bufferedImage)
+      roborazziRecordPngWriter() == PngWriterType.Roborazzi &&
+      RoborazziPngWriter.writeIfSupported(file, contextData, bufferedImage)
     ) {
       return@AwtImageWriter
     }
