@@ -22,9 +22,10 @@ internal const val TRAVERSAL_BEFORE =
  * The unmerged semantics tree under [startNode], with the node info Compose gives screen readers
  * for each node. TalkBack reads that tree, not the merged one: a merged node keeps an actionable
  * child out of its own text, and the child gets its own focus stop. A captured AndroidView gives the
- * Views in its holder View, which may be more than one.
+ * Views in its holder View, which may be more than one. [outerHolder] is the AndroidView that this
+ * Compose is in, if any.
  */
-internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
+internal fun buildComposeTree(startNode: SemanticsNode, outerHolder: ComposeHolder? = null): List<A11yNode> {
   val root = startNode.root as? ViewRootForTest ?: return emptyList()
   val provider = root.view.accessibilityNodeProvider ?: return emptyList()
   val unmergedRoot = root.semanticsOwner.unmergedRootSemanticsNode
@@ -49,7 +50,7 @@ internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
       // A holder View with no size gives the Views drawn outside of it in its place. The first
       // takes the place of the holder, and the rest follow it in View order, as [withoutHidden]
       // does.
-      return viewNodes(holder, AndroidViewNode(holder, node)).mapIndexed { index, it ->
+      return viewNodes(holder, AndroidViewNode(holder, node, outerHolder)).mapIndexed { index, it ->
         if (index == 0) it.copy(traversalPosition = positions[node.id], scrolledIn = scrolledIn[node.id]) else it
       }
     }
@@ -219,7 +220,11 @@ internal fun androidViewHolders(composeView: View): Map<LayoutInfo, View> {
 }
 
 /** The node of an AndroidView with its [view], the holder View, as [ComposeHolder]. */
-private class AndroidViewNode(override val view: View, private val node: SemanticsNode) : ComposeHolder {
+private class AndroidViewNode(
+  override val view: View,
+  private val node: SemanticsNode,
+  override val outer: ComposeHolder?,
+) : ComposeHolder {
   override fun clipsOut(rect: RectF): Boolean = isClippedOut(node, rect.toComposeRect())
 
   override val composeView: View

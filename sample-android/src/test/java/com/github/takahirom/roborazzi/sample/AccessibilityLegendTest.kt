@@ -79,6 +79,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -1956,6 +1957,91 @@ class AccessibilityLegendTest {
       4. "B2" · Button · offscreen
       """.trimIndent(),
       accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun viewLegendTextLeavesOutTheViewsOfAnAndroidViewOutOfTheComposeViewThatAScrollViewScrolls() {
+    // The ComposeView clips what Compose draws out of it, where scrolling the ScrollView doesn't
+    // bring it, and the Views there tell TalkBack that they are not visible.
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      val height = (1000 * activity.resources.displayMetrics.density).toInt()
+      activity.setContentView(
+        ScrollView(activity).apply {
+          addView(
+            LinearLayout(activity).apply {
+              orientation = LinearLayout.VERTICAL
+              addView(
+                TextView(activity).apply { text = "Top" },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height),
+              )
+              addView(ComposeView(activity).apply {
+                setContent {
+                  Box(modifier = Modifier.size(width = 120.dp, height = 100.dp)) {
+                    AndroidView(
+                      factory = { context -> buttonColumn(context, "B1", "B2", "B3") },
+                      modifier = Modifier.wrapContentHeight(align = Alignment.Top, unbounded = true).height(240.dp),
+                    )
+                  }
+                }
+              })
+              addView(
+                TextView(activity).apply { text = "Bottom" },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height),
+              )
+            },
+          )
+        },
+      )
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    assertEquals(
+      """
+      1. "Top"
+      2. "B1" · Button · offscreen
+      3. "B2" · Button · offscreen
+      4. "Bottom" · offscreen
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun composeLegendTextReadsTheViewsOfAnAndroidViewInAComposeViewInAnAndroidViewThatComposeScrolls() {
+    // The outer Compose scrolls the AndroidView that holds the inner ComposeView, and the Views in
+    // the inner AndroidView with it.
+    composeTestRule.setContent {
+      Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Text(text = "Top", modifier = Modifier.height(1000.dp))
+        AndroidView(
+          factory = { context ->
+            ComposeView(context).apply {
+              setContent {
+                AndroidView(
+                  factory = { inner -> buttonColumn(inner, "B1", "B2") },
+                  modifier = Modifier.size(width = 120.dp, height = 160.dp),
+                )
+              }
+            }
+          },
+          modifier = Modifier.size(width = 120.dp, height = 160.dp),
+        )
+        Text(text = "Rest")
+      }
+    }
+
+    assertEquals(
+      """
+      1. "Top"
+      2. "B1" · Button · offscreen
+      3. "B2" · Button · offscreen
+      4. "Rest" · offscreen
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(composeTestRule.onAllNodes(androidx.compose.ui.test.isRoot()).onFirst().fetchSemanticsNode(), RoborazziOptions())),
     )
   }
 

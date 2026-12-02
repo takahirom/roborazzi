@@ -17,7 +17,7 @@ private fun buildViewTree(view: View, composeHolder: ComposeHolder?): A11yNode? 
   if (view.visibility != View.VISIBLE || isTransparent(view)) return null
   if (hasCompose && view is ViewRootForTest) {
     // The root node is never an AndroidView, so it gives one tree at most.
-    return buildComposeTree(startNode = view.semanticsOwner.unmergedRootSemanticsNode).singleOrNull()
+    return buildComposeTree(startNode = view.semanticsOwner.unmergedRootSemanticsNode, outerHolder = composeHolder).singleOrNull()
   }
   // TalkBack reaches a View clipped out of view only when it can scroll the View into view. Where
   // Compose clips the holder of an AndroidView, the Views in it can't see it and tell TalkBack that
@@ -72,6 +72,9 @@ internal interface ComposeHolder {
   /** The View that Compose draws in, whose coordinates the root of Compose has. */
   val composeView: View
 
+  /** The AndroidView that [composeView] is in, if any, as when a ComposeView is in an AndroidView. */
+  val outer: ComposeHolder?
+
   /**
    * Where the parents in Compose that scroll can move [rect], in the coordinates of [composeView],
    * or null if they can't place it. The Views can't see where Compose clips them, so that doesn't
@@ -124,19 +127,23 @@ internal fun isClippedOut(view: View): Boolean {
  * in its own bounds along the axes it scrolls on, but not along the other axis, where [view] must
  * be in its bounds. A View that clips its children and doesn't scroll moves nothing, so [view] must
  * be in its bounds on both axes. Between the holder of [composeHolder] and the View that Compose
- * draws in, Compose places and scrolls [view], and from there the Views above do.
+ * draws in, Compose places and scrolls [view], within the bounds of that View, which clips what is
+ * drawn out of it, and from there the Views above do, up to the AndroidView it is in, if any.
  */
 internal fun canScrollIntoView(view: View, composeHolder: ComposeHolder? = null): Boolean {
+  var holder = composeHolder
   // Where scrolling can put [view], in the coordinates of [current].
   val rect = RectF(0f, 0f, view.width.toFloat(), view.height.toFloat())
   var current = view
   var scrolls = false
   while (true) {
-    if (composeHolder != null && current === composeHolder.view) {
-      val placed = composeHolder.scrollIntoComposeView(rect) ?: return false
+    if (holder != null && current === holder.view) {
+      val placed = holder.scrollIntoComposeView(rect) ?: return false
       rect.set(placed.rect)
       scrolls = scrolls || placed.scrolls
-      current = composeHolder.composeView
+      current = holder.composeView
+      if (!rect.intersect(0f, 0f, current.width.toFloat(), current.height.toFloat())) return false
+      holder = holder.outer
       continue
     }
     val parent = current.parent as? ViewGroup ?: return scrolls
