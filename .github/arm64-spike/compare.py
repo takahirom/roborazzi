@@ -85,8 +85,12 @@ for left, right in pairs:
         if n == 0:
             identical += 1
             continue
+        # Roborazzi's default: SimpleImageComparator(maxDistance = 0.007) on
+        # Euclidean distance of RGBA/255, and ThresholdValidator(0).
+        euclid = np.sqrt((((a - b).astype(np.float64) / 255.0) ** 2).sum(axis=2))
         rows.append({
             "file": k,
+            "default_misses": int((euclid > 0.007).sum()),
             "diff_pixels": n,
             "diff_ratio": n / d.size,
             "max_delta": int(d.max()),
@@ -112,12 +116,13 @@ for left, right in pairs:
     print(f"- common: {len(common)}, only {left}: {len(set(lp) - set(rp))}, only {right}: {len(set(rp) - set(lp))}")
     print(f"- pixel-identical: {identical}, size differs: {size_diff}, pixels differ: {len(differing)}")
     print(f"- max channel delta buckets (differing files): {buckets}")
+    print(f"- would fail Roborazzi default verify (any pixel distance > 0.007): {sum(1 for r in differing if r['default_misses'] > 0)}")
     if differing:
         ratios = sorted(r["diff_ratio"] for r in differing)
         print(f"- diff ratio median {ratios[len(ratios)//2]:.5f}, max {ratios[-1]:.5f}")
-        print("\n| file | diff px | ratio | max Δ | mean Δ |\n|---|---|---|---|---|")
+        print("\n| file | diff px | default misses | ratio | max Δ | mean Δ |\n|---|---|---|---|---|---|")
         for r in differing[:25]:
-            print(f"| {r['file'].split('roborazzi/')[-1]} | {r['diff_pixels']} | {r['diff_ratio']:.5f} | {r['max_delta']} | {r['mean_delta_in_diff']:.1f} |")
+            print(f"| {r['file'].split('roborazzi/')[-1]} | {r['diff_pixels']} | {r['default_misses']} | {r['diff_ratio']:.5f} | {r['max_delta']} | {r['mean_delta_in_diff']:.1f} |")
     print()
     # Save the worst ones for eyeballing: left | right | amplified diff mask.
     pair_dir = os.path.join(out_dir, name)

@@ -21,9 +21,11 @@ kotlin {
     }
   }
 
-  iosX64()
-  iosArm64()
-  iosSimulatorArm64()
+  if (org.jetbrains.kotlin.konan.target.HostManager.hostIsSupported) {
+    iosX64()
+    iosArm64()
+    iosSimulatorArm64()
+  }
 
   sourceSets {
     commonMain {
