@@ -34,6 +34,28 @@ internal fun roborazziRecordSkipSavingUnchangedImage(): Boolean {
   return getSystemProperty("roborazzi.record.skipSavingUnchangedImage", "false").toBoolean()
 }
 
+internal enum class PngWriterType(val propertyValue: String) {
+  /** Roborazzi's own writer, which compresses PNGs on several threads. */
+  Roborazzi("roborazzi"),
+
+  /** The JDK ImageIO PNG writer. */
+  ImageIo("imageio"),
+}
+
+/**
+ * The PNG writer selected by `roborazzi.record.image.png.writer`. Decoded pixels are the same with
+ * either writer; the file bytes differ. An unknown value fails instead of falling back, so a typo
+ * in an opt-out is not silently ignored.
+ */
+internal fun roborazziRecordPngWriter(): PngWriterType {
+  val value = getSystemProperty("roborazzi.record.image.png.writer", PngWriterType.ImageIo.propertyValue)
+  return PngWriterType.entries.firstOrNull { it.propertyValue.equals(value.trim(), ignoreCase = true) }
+    ?: throw IllegalArgumentException(
+      "Unknown roborazzi.record.image.png.writer=$value. " +
+        "Use one of: ${PngWriterType.entries.joinToString { it.propertyValue }}"
+    )
+}
+
 @ExperimentalRoborazziApi
 // This will be removed when we found if this is safe.
 fun roborazziEnableContextData(): Boolean {

@@ -2048,6 +2048,19 @@ For PNG, the context data embedded in the file is compared too, so an image whos
 roborazzi.record.skipSavingUnchangedImage=true
 ```
 
+### roborazzi.record.image.png.writer
+
+**Experimental.** Selects the writer for PNG images. The default value is `imageio`. It will change to `roborazzi` soon; set `imageio` to keep the current writer.
+
+- `imageio`: The JDK ImageIO PNG writer.
+- `roborazzi`: Roborazzi's own writer. It compresses PNG images on several threads, so writing a large screenshot becomes several times faster on a multi-core machine.
+
+With `roborazzi`, the decoded pixels and the text metadata are the same as with `imageio`, but the file bytes are not, so switching writers rewrites the existing PNG files the next time they are recorded. The file size stays about the same. Only ARGB images are written by the `roborazzi` writer; other images still use `imageio`. This property only affects the default writer of `JvmImageIoFormat`, not a custom `AwtImageWriter`. An unknown value fails the recording.
+
+```properties
+roborazzi.record.image.png.writer=roborazzi
+```
+
 ## roborazzi.cleanupOldScreenshots
 
 This option allows you to clean up old screenshots. By default, this option is set to false.
