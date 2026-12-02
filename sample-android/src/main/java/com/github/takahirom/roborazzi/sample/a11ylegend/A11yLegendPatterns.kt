@@ -930,6 +930,19 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       }
     }
   },
+  A11yLegendPattern.Compose("F7d", "two-columns-cut-by-the-screen") {
+    // The columns of F7c in a scroll longer than the screen: the lines out of view are read in
+    // rows too, not down the left column first.
+    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+      Row {
+        listOf("Left", "Right").forEach { side ->
+          Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            repeat(12) { index -> Text("$side $index", modifier = Modifier.height(120.dp)) }
+          }
+        }
+      }
+    }
+  },
   // endregion
   // region G. What a focus stop reads inside a descendant with a content description
   // TalkBack reads such a descendant by its description. These check whether it also reads the

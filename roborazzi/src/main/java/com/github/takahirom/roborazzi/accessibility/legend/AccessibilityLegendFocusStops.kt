@@ -11,8 +11,8 @@ internal class Stop(val node: A11yNode, val sortKey: List<Int>, val collection: 
 
 /**
  * The order of the nodes under one Compose root, or of the Views outside of any. A node Compose
- * doesn't order is read after the ordered node before it in the tree, and among the nodes there by
- * its [A11yNode.scrolledInRank], or else after the node before it in the tree. A Compose root starts
+ * doesn't order is read where its [A11yNode.scrolledIn] places it, or else after the node before it
+ * in the tree. A Compose root starts
  * a new order, which [prefix], the key of the root in the order around it, places as a whole.
  */
 internal class TraversalOrder(private val prefix: List<Int>) {
@@ -26,8 +26,9 @@ internal class TraversalOrder(private val prefix: List<Int>) {
       lastPosition = position
       lastRank = -1
       sequence = 0
-    } else if (node.scrolledInRank != null) {
-      lastRank = node.scrolledInRank
+    } else if (node.scrolledIn != null) {
+      lastPosition = node.scrolledIn.afterPosition
+      lastRank = node.scrolledIn.rank
       sequence = 0
     }
   }

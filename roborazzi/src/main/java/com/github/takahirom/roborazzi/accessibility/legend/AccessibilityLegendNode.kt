@@ -10,16 +10,22 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import com.github.takahirom.roborazzi.accessibility.legend.NodeFacts.ActionKind
 
 /**
+ * Where a node out of view is read: after the node at [afterPosition] in the order Compose reports,
+ * the last such node before it in the order Compose gives once every node is in view, and among the
+ * nodes there by [rank] in that order.
+ */
+internal data class ScrolledIn(val afterPosition: Int, val rank: Int)
+
+/**
  * A node of the tree TalkBack walks.
  *
  * The TalkBack rules read [info], and [source] for what TalkBack knows that [info] doesn't carry
  * in Robolectric. For Compose, [info] is the node info Compose builds from the unmerged semantics,
  * never the merged semantics. [traversalPosition] is the position Compose reports for screen
  * readers, null when Compose reports none for this node, as for a node out of view.
- * [scrolledInRank] orders such a node among the nodes after the same position: its rank in the
- * order Compose gives once every node is in view, see [scrolledInTraversalRanks]. [ordersTraversal] marks the root of a
- * Compose tree: the positions under it count from its own first node, and the whole tree is read
- * where it is in the tree around it.
+ * [scrolledIn] places such a node where Compose would order it once it is in view, see
+ * [scrolledInOrder]. [ordersTraversal] marks the root of a Compose tree: the positions under it
+ * count from its own first node, and the whole tree is read where it is in the tree around it.
  */
 internal data class A11yNode(
   val info: NodeFacts,
@@ -27,7 +33,7 @@ internal data class A11yNode(
   val children: List<A11yNode>,
   val source: NodeSource,
   val traversalPosition: Int? = null,
-  val scrolledInRank: Int? = null,
+  val scrolledIn: ScrolledIn? = null,
   val ordersTraversal: Boolean = false,
 ) {
   // The rules call each other down the tree, so each is worked out once per node.

@@ -103,6 +103,8 @@ import org.robolectric.annotation.GraphicsMode
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
+import kotlinx.coroutines.runBlocking
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -372,6 +374,31 @@ class AccessibilityLegendTest {
         Text(text = "B")
       }
     }
+  }
+
+  @Test
+  fun composeLegendTextOrdersNodesInColumnsByRowWhenTheFoldSplitsThem() {
+    val scrollState = ScrollState(0)
+    composeTestRule.setContent {
+      Column(modifier = Modifier.height(200.dp).verticalScroll(scrollState)) {
+        Row {
+          Column {
+            listOf("A", "C", "E", "G").forEach { Text(text = it, modifier = Modifier.height(100.dp)) }
+          }
+          Column {
+            listOf("B", "D", "F", "H").forEach { Text(text = it, modifier = Modifier.height(100.dp)) }
+          }
+        }
+      }
+    }
+    fun labels() = accessibilityLegendText(
+      RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())
+    ).lines().map { it.substringAfter("\"").substringBefore("\"") }
+    val inOrder = listOf("A", "B", "C", "D", "E", "F", "G", "H")
+    // A to D in view, then E to H in view, with A to D above the view.
+    assertEquals(inOrder, labels())
+    composeTestRule.runOnIdle { runBlocking { scrollState.scrollTo(scrollState.maxValue) } }
+    assertEquals(inOrder, labels())
   }
 
   /**

@@ -35,7 +35,7 @@ internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
   val facts = mutableMapOf<Int, NodeFacts?>()
   fun nodeFacts(node: SemanticsNode): NodeFacts? =
     facts.getOrPut(node.id) { (infos[node.id] ?: offscreenNodeInfo(node, root.view))?.let(::factsOf) }
-  val scrolledInRanks = scrolledInTraversalRanks(unmergedRoot, ::nodeFacts)
+  val scrolledIn = scrolledInOrder(unmergedRoot, positions, ::nodeFacts)
   val androidViewHolders = androidViewHolders(root.view)
   fun build(node: SemanticsNode): List<A11yNode> {
     val info = nodeFacts(node) ?: return emptyList()
@@ -74,7 +74,7 @@ internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
         children = children,
         source = semantics.source,
         traversalPosition = positions[node.id],
-        scrolledInRank = scrolledInRanks[node.id],
+        scrolledIn = scrolledIn[node.id],
       ),
     )
   }
@@ -140,13 +140,32 @@ internal class SemanticsReads(node: SemanticsNode) {
 }
 
 /**
- * The rank of each node in the order Compose gives screen readers once every node TalkBack can
- * scroll to is in view, as if nothing were clipped. TalkBack reads a node out of view in the order
- * Compose gives once TalkBack scrolls it into view, but Compose orders only the nodes in view, so
- * the order of the nodes out of view among themselves is worked out from where they are.
- * [factsOf] is null for a node TalkBack doesn't reach.
+ * Where each node that Compose reports no [positions] for is read, from the order Compose gives
+ * screen readers once every node TalkBack can scroll to is in view, as if nothing were clipped.
+ * TalkBack reads a node out of view in the order Compose gives once TalkBack scrolls it into view,
+ * but Compose orders only the nodes in view, so the order of the nodes out of view is worked out
+ * from where they are. Such a node is read after the node with the highest position before it in
+ * that order, not after the node before it in the tree, as a column the screen cuts is read with
+ * the column beside it row by row. [factsOf] is null for a node TalkBack doesn't reach.
  */
-internal fun scrolledInTraversalRanks(root: SemanticsNode, factsOf: (SemanticsNode) -> NodeFacts?): Map<Int, Int> =
+internal fun scrolledInOrder(
+  root: SemanticsNode,
+  positions: Map<Int, Int>,
+  factsOf: (SemanticsNode) -> NodeFacts?,
+): Map<Int, ScrolledIn> {
+  var afterPosition = -1
+  return scrolledInTraversalOrder(root, factsOf).withIndex().mapNotNull { (rank, node) ->
+    val position = positions[node.id]
+    if (position != null) {
+      afterPosition = maxOf(afterPosition, position)
+      null
+    } else {
+      node.id to ScrolledIn(afterPosition = afterPosition, rank = rank)
+    }
+  }.toMap()
+}
+
+private fun scrolledInTraversalOrder(root: SemanticsNode, factsOf: (SemanticsNode) -> NodeFacts?): List<SemanticsNode> =
   composeTraversalOrder(
     root = root,
     isVisible = { factsOf(it) != null },
@@ -155,7 +174,7 @@ internal fun scrolledInTraversalRanks(root: SemanticsNode, factsOf: (SemanticsNo
       val position = node.positionInWindow
       ComposeRect(position.x, position.y, position.x + node.size.width, position.y + node.size.height)
     },
-  ).withIndex().associate { (rank, node) -> node.id to rank }
+  )
 
 // Compose gives that child the id of the node plus this.
 internal const val CONTENT_DESCRIPTION_CHILD_ID = 2_000_000_000
