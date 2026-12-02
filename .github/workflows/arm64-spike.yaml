@@ -51,7 +51,7 @@ jobs:
           if [ "${{ runner.arch }}" = "ARM64" ]; then c=linux_arm64; else c=linux; fi
           mkdir -p "$RUNNER_TEMP/aapt2"
           curl -fsSL -o "$RUNNER_TEMP/aapt2.jar" "https://dl.google.com/android/maven2/com/android/tools/build/aapt2/$v/aapt2-$v-$c.jar"
-          unzip -o -q "$RUNNER_TEMP/aapt2.jar" aapt2 -d "$RUNNER_TEMP/aapt2"
+          unzip -o -q "$RUNNER_TEMP/aapt2.jar" -d "$RUNNER_TEMP/aapt2"; ls -la "$RUNNER_TEMP/aapt2"
           chmod +x "$RUNNER_TEMP/aapt2/aapt2"
           file "$RUNNER_TEMP/aapt2/aapt2"; "$RUNNER_TEMP/aapt2/aapt2" version
           echo "AAPT2_OVERRIDE=$RUNNER_TEMP/aapt2/aapt2" >> "$GITHUB_ENV"
