@@ -132,19 +132,6 @@ jobs:
       # The ubuntu-24.04-arm image ships without an Android SDK.
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
 
-      # AGP picks the "linux_arm64" aapt2 only from 9.5.0; older AGP downloads
-      # the x86_64 one, which cannot run here. Remove this once AGP is 9.5.0+.
-      # The jar bundles a musl loader next to aapt2, so extract all of it.
-      - name: Fetch Linux arm64 aapt2
-        run: |
-          v=9.5.1-16666295
-          mkdir -p "$RUNNER_TEMP/aapt2"
-          curl -fsSL -o "$RUNNER_TEMP/aapt2.jar" "https://dl.google.com/android/maven2/com/android/tools/build/aapt2/$v/aapt2-$v-linux_arm64.jar"
-          unzip -o -q "$RUNNER_TEMP/aapt2.jar" -d "$RUNNER_TEMP/aapt2"
-          chmod +x "$RUNNER_TEMP/aapt2/aapt2"
-          "$RUNNER_TEMP/aapt2/aapt2" version
-          echo "AAPT2_OVERRIDE=$RUNNER_TEMP/aapt2/aapt2" >> "$GITHUB_ENV"
-
       - name: Compute Robolectric cache key
         id: robolectric-key
         run: echo "key=robolectric-$(grep -E '^robolectric(-android-all)? = ' gradle/libs.versions.toml | shasum -a 256 | cut -c1-16)" >> "$GITHUB_OUTPUT"
@@ -158,7 +145,7 @@ jobs:
             robolectric-
 
       - name: Record screenshots
-        run: ./gradlew recordRoborazziDebug recordRoborazziAndroidHostTest --stacktrace -Pandroid.aapt2FromMavenOverride="$AAPT2_OVERRIDE"
+        run: ./gradlew recordRoborazziDebug recordRoborazziAndroidHostTest --stacktrace
 
       # Guards against the record tasks silently doing nothing.
       - name: Check screenshots were recorded
