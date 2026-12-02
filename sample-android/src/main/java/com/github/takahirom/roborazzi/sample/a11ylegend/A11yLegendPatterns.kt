@@ -26,6 +26,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -71,6 +72,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -898,6 +900,15 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
       Text("First")
       Text("Second")
+    }
+  },
+  A11yLegendPattern.Compose("F6c", "vertical-scroll-column-under-a-button") {
+    // The button covers the lines under it until they are scrolled up.
+    Box(modifier = Modifier.fillMaxSize()) {
+      Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        repeat(30) { index -> Text("Line $index", modifier = Modifier.padding(vertical = 8.dp)) }
+      }
+      Button(onClick = {}, modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(100.dp)) { Text("Buy") }
     }
   },
   A11yLegendPattern.Compose("F7a", "scaffold") {

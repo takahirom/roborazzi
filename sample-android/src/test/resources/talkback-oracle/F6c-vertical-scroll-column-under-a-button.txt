@@ -1,0 +1,31 @@
+# TalkBack 16.0.0.738667889, API 36, recorded by scripts/talkback-oracle/record.py
+# One line per focus stop: spoken text, then | and the hint if TalkBack gives one
+1. Line 0
+2. Line 1
+3. Line 2
+4. Line 3
+5. Line 4
+6. Line 5
+7. Line 6
+8. Line 7
+9. Line 8
+10. Line 9
+11. Line 10
+12. Line 11
+13. Line 12
+14. Line 13
+15. Line 14
+16. Line 15
+17. Line 16
+18. Line 17
+19. Line 18
+20. Line 19
+21. Line 20
+22. Line 21
+23. Line 22
+24. Line 23
+25. Line 24
+26. Line 25
+27. Line 26
+28. Line 27
+29. Buy, Button | Double-tap to activate

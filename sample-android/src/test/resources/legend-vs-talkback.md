@@ -707,6 +707,40 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 | 1 | First |  | "First" |
 | 2 | Second |  | "Second" |
 
+## F6c-vertical-scroll-column-under-a-button
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | Line 0 |  | "Line 0" |
+| 2 | Line 1 |  | "Line 1" |
+| 3 | Line 2 |  | "Line 2" |
+| 4 | Line 3 |  | "Line 3" |
+| 5 | Line 4 |  | "Line 4" |
+| 6 | Line 5 |  | "Line 5" |
+| 7 | Line 6 |  | "Line 6" |
+| 8 | Line 7 |  | "Line 7" |
+| 9 | Line 8 |  | "Line 8" |
+| 10 | Line 9 |  | "Line 9" |
+| 11 | Line 10 |  | "Line 10" |
+| 12 | Line 11 |  | "Line 11" |
+| 13 | Line 12 |  | "Line 12" |
+| 14 | Line 13 |  | "Line 13" |
+| 15 | Line 14 |  | "Line 14" |
+| 16 | Line 15 |  | "Line 15" |
+| 17 | Line 16 |  | "Line 16" |
+| 18 | Line 17 |  | "Line 17" |
+| 19 | Line 18 |  | "Line 18" |
+| 20 | Line 19 |  | "Line 19" |
+| 21 | Line 20 |  | "Line 20" · offscreen |
+| 22 | Line 21 |  | "Line 21" · offscreen |
+| 23 | Line 22 |  | "Line 22" · offscreen |
+| 24 | Line 23 |  | "Line 23" · offscreen |
+| 25 | Line 24 |  | "Line 24" · offscreen |
+| 26 | Line 25 |  | "Line 25" · offscreen |
+| 27 | Line 26 |  | "Line 26" · offscreen |
+| 28 | Line 27 |  | "Line 27" · offscreen |
+| 29 | Buy, Button | Double-tap to activate | "Buy" · Button |
+
 ## F7a-scaffold
 
 | # | TalkBack says | TalkBack hints | Legend |

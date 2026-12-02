@@ -33,7 +33,7 @@ internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
   // The facts of the node info of each node, which Compose gives a node in view, and which is built
   // for a node out of view that TalkBack can scroll into view.
   val facts = mutableMapOf<Int, NodeFacts?>()
-  val offscreen = OffscreenNodeInfos(root.view, infos)
+  val offscreen = OffscreenNodeInfos(view = root.view, root = unmergedRoot, infos = infos)
   fun nodeFacts(node: SemanticsNode): NodeFacts? =
     if (node.id in facts) facts[node.id]
     else (infos[node.id] ?: offscreen.nodeInfo(node))?.let(::factsOf).also { facts[node.id] = it }
