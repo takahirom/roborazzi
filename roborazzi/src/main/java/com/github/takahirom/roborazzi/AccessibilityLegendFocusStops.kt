@@ -58,9 +58,11 @@ internal fun collectVisibleStops(tree: A11yNode, walk: LegendWalk) {
     outerOrder: TraversalOrder,
   ) {
     val order = if (node.ordersTraversal) outerOrder.inner() else outerOrder
-    // A live region covers the texts of its children too (View.setAccessibilityLiveRegion), so a
-    // stop inside one, such as a text in a row that is a live region, shows it (C16).
-    val nodeLiveRegion = node.takeIf { liveRegion(it) != null } ?: liveRegion
+    // A View that is a live region announces the changes of its children too, as View sends them
+    // from it (View.setAccessibilityLiveRegion), so a stop inside one shows it (C16b). Compose
+    // sends a change from the node that changed, so a Compose live region covers only itself (C16).
+    val nodeLiveRegion = node.takeIf { liveRegion(it) != null }
+      ?: liveRegion.takeIf { node.source is NodeSource.View }
     order.visit(node)
     // An actionable node inside a focus stop still gets its own stop, and is not read with it.
     val stop = (!insideStop || isActionable(node)) &&
@@ -176,7 +178,8 @@ internal fun isFocusStopNode(node: A11yNode): Boolean {
   return if (isActionable(node)) {
     node.children.isEmpty() || speaks(node) || node.readChildren.any(::speaks)
   } else {
-    speaks(node) || paneTitle(node) == null && liveRegion(node) != null && node.readChildren.any(::speaks)
+    // A layout that is a live region is not a stop of its own: TalkBack stops at its texts (C16b).
+    speaks(node)
   }
 }
 

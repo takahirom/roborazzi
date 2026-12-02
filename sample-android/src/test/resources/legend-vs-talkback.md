@@ -318,6 +318,12 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
+| 1 | 3 new |  | "3 new" |
+
+## C16b-live-region-view-row
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
 | 1 | 3 new |  | "3 new"<br>live region: Polite, changes are announced |
 
 ## D1-text-views

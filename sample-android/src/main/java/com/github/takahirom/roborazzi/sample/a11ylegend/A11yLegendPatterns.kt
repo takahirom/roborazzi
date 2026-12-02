@@ -482,6 +482,12 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
   A11yLegendPattern.Compose("C16", "live-region-row") {
     Row(modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { Text("3 new") }
   },
+  A11yLegendPattern.Views("C16b", "live-region-view-row") { context ->
+    // A layout that is a live region is important for accessibility, but has no text of its own.
+    column(context, label(context, "3 new")).apply {
+      accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+    }
+  },
   // endregion
   // region D. Views basics
   A11yLegendPattern.Views("D1", "text-views") { context ->
