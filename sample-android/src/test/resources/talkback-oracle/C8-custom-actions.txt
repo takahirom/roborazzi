@@ -1,3 +1,3 @@
 # TalkBack 16.0.0.738667889, API 36, recorded by scripts/talkback-oracle/record.py
 # One line per focus stop: spoken text, then | and the hint if TalkBack gives one
-1. Email from Anna | Double-tap to activate. Actions available, use Tap with 3 fingers to view
+1. Email from Anna | Double-tap to activate, Actions available, use Tap with 3 fingers to view

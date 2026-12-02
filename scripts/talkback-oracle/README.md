@@ -58,6 +58,9 @@ Touches are sent through the emulator console, because TalkBack ignores the ones
   the window it enters, such as "In list", only when the focus comes from outside it. The script
   moves the focus forward from the first element, so a recording has what TalkBack says when the
   user swipes through the screen in order.
+- TalkBack 16.0.0.738667889 on the same emulator has put both ". " and ", " between the things it
+  says for an element and between the parts of a hint, without a change to its settings. So the
+  script, and the tests that read the recordings, take either.
 - Recording a pattern again removes its recording under an earlier name. A recording of a pattern
   that no longer exists is listed at the end, to be removed by hand.
 - Turn TalkBack off when done in Settings > Accessibility > TalkBack. When TalkBack is the only

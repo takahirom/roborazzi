@@ -193,13 +193,23 @@ def reached_end(console, stops):
     return stop is not None and any(same_element(stop, recorded) for recorded in stops)
 
 
+# What TalkBack puts between the things it says for an element.
+SEPARATORS = (". ", ", ")
+
+
 def same_element(stop, other):
     """The same id, and the same text but for the list TalkBack adds, such as "In list", when the
     focus comes from outside it. A RecyclerView gives the id of a row it reuses to another item, which
     the text tells apart."""
     (stop_id, text, _), (other_id, other_text, _) = stop, other
     return stop_id == other_id and (
-        text == other_text or text.startswith(other_text + ". ") or other_text.startswith(text + ". ")
+        text == other_text
+        or any(
+            longer.startswith(shorter + separator)
+            for longer, shorter in ((text, other_text), (other_text, text))
+            # The same TalkBack version has joined them with either.
+            for separator in SEPARATORS
+        )
     )
 
 

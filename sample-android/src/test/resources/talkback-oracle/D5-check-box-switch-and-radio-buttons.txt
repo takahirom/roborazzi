@@ -1,6 +1,6 @@
 # TalkBack 16.0.0.738667889, API 36, recorded by scripts/talkback-oracle/record.py
 # One line per focus stop: spoken text, then | and the hint if TalkBack gives one
-1. not checked. Remember me. Check box | Double-tap to toggle
-2. ON. Wi-Fi. Switch | Double-tap to toggle
-3. selected. Small. Radio button | Double-tap to toggle
-4. not selected. Medium. Radio button | Double-tap to toggle
+1. not checked, Remember me, Check box | Double-tap to toggle
+2. ON, Wi-Fi, Switch | Double-tap to toggle
+3. selected, Small, Radio button | Double-tap to toggle
+4. not selected, Medium, Radio button | Double-tap to toggle

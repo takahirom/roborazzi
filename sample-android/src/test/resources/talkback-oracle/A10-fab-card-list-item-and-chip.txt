@@ -1,6 +1,6 @@
 # TalkBack 16.0.0.738667889, API 36, recorded by scripts/talkback-oracle/record.py
 # One line per focus stop: spoken text, then | and the hint if TalkBack gives one
-1. Compose. Button | Double-tap to activate
+1. Compose, Button | Double-tap to activate
 2. Card title | Double-tap to activate
-3. Headline. Supporting
-4. Chip. Button | Double-tap to activate
+3. Headline, Supporting
+4. Chip, Button | Double-tap to activate
