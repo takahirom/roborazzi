@@ -218,18 +218,6 @@ class AccessibilityLegendTest {
   }
 
   @Test
-  @Config(sdk = [25])
-  fun composeLegendFailsBelowApi26() {
-    composeTestRule.setContent { ComposeScreen() }
-
-    val node = composeTestRule.onRoot().fetchSemanticsNode()
-    val error = assertThrows(IllegalStateException::class.java) {
-      accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions()))
-    }
-    assertTrue(error.message!!.contains("API 26"))
-  }
-
-  @Test
   fun view() {
     composeTestRule.runOnUiThread { composeTestRule.activity.setContentView(viewScreen()) }
 
@@ -307,6 +295,29 @@ class AccessibilityLegendTest {
         setText("Taro")
       })
     }
+  }
+}
+
+// Kept apart from AccessibilityLegendTest on purpose: its class-level device
+// qualifiers would apply to SDK 25 too, and Robolectric 4.18 crashes when
+// parsing qualifiers below API 26 (Configuration.colorMode is API 26+).
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [25])
+class AccessibilityLegendBelowApi26Test {
+
+  @get:Rule
+  val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+  @Test
+  fun composeLegendFailsBelowApi26() {
+    composeTestRule.setContent { ComposeScreen() }
+
+    val node = composeTestRule.onRoot().fetchSemanticsNode()
+    val error = assertThrows(IllegalStateException::class.java) {
+      accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions()))
+    }
+    assertTrue(error.message!!.contains("API 26"))
   }
 }
 
