@@ -1,0 +1,90 @@
+publication desktop
+  artifact io.github.takahirom.roborazzi:roborazzi-compose-desktop-desktop:${VERSION}
+  dependency io.github.takahirom.roborazzi:roborazzi-core-jvm:${VERSION} scope=compile
+  dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
+  dependency org.jetbrains.compose.ui:ui-test-junit4-desktop:1.10.3 scope=compile
+  dependency org.jetbrains.compose.runtime:runtime-desktop:1.10.3 scope=runtime
+  dependency org.jetbrains.compose.desktop:desktop-jvm-macos-arm64:1.10.3 scope=runtime
+  dependency io.github.takahirom.roborazzi:roborazzi-painter-jvm:${VERSION} scope=runtime
+  dependency org.jetbrains.compose.ui:ui-graphics-desktop:1.10.3 scope=runtime
+  component io.github.takahirom.roborazzi:roborazzi-compose-desktop:${VERSION}
+  variant desktopApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-api
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency org.jetbrains.compose.ui:ui-test-junit4-desktop requires=1.10.3
+    file roborazzi-compose-desktop-desktop.jar
+  variant desktopRuntimeElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency org.jetbrains.compose.ui:ui-test-junit4-desktop requires=1.10.3
+    dependency org.jetbrains.compose.runtime:runtime requires=1.10.3
+    dependency org.jetbrains.compose.desktop:desktop-jvm-macos-arm64 requires=1.10.3
+    dependency io.github.takahirom.roborazzi:roborazzi-painter requires=${VERSION}
+    dependency org.jetbrains.compose.ui:ui-graphics-desktop requires=1.10.3
+    file roborazzi-compose-desktop-desktop.jar
+  variant desktopSourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    file roborazzi-compose-desktop-desktop-sources.jar
+
+publication kotlinMultiplatform
+  artifact io.github.takahirom.roborazzi:roborazzi-compose-desktop:${VERSION}
+  dependency io.github.takahirom.roborazzi:roborazzi-core:${VERSION} scope=runtime
+  dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=runtime
+  dependency org.jetbrains.compose.ui:ui-test-junit4-desktop:1.10.3 scope=runtime
+  component io.github.takahirom.roborazzi:roborazzi-compose-desktop:${VERSION}
+  variant desktopApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-api
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    available-at io.github.takahirom.roborazzi:roborazzi-compose-desktop-desktop:${VERSION}
+  variant desktopRuntimeElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    available-at io.github.takahirom.roborazzi:roborazzi-compose-desktop-desktop:${VERSION}
+  variant desktopSourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    available-at io.github.takahirom.roborazzi:roborazzi-compose-desktop-desktop:${VERSION}
+  variant metadataApiElements
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-metadata
+    attribute org.jetbrains.kotlin.platform.type=common
+    dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency org.jetbrains.compose.ui:ui-test-junit4-desktop requires=1.10.3
+    file roborazzi-compose-desktop-metadata.jar
+  variant metadataSourcesElements
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-runtime
+    attribute org.jetbrains.kotlin.platform.type=common
+    file roborazzi-compose-desktop-kotlin-sources.jar

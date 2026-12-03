@@ -1,0 +1,376 @@
+publication androidRelease
+  artifact io.github.takahirom.roborazzi:roborazzi-ai-gemini-android:${VERSION}
+  packaging aar
+  dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
+  dependency dev.shreyaspatil.generativeai:generativeai-google-jvm:0.9.0-1.0.1 scope=compile
+  dependency io.github.takahirom.roborazzi:roborazzi-core-android:${VERSION} scope=runtime
+    exclusion org.jetbrains.kotlin:kotlin-stdlib-common
+    exclusion org.jetbrains.kotlin:kotlin-test-common
+    exclusion org.jetbrains.kotlin:kotlin-test-annotations-common
+  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.7.3 scope=runtime
+    exclusion org.jetbrains.kotlin:kotlin-stdlib-common
+    exclusion org.jetbrains.kotlin:kotlin-test-common
+    exclusion org.jetbrains.kotlin:kotlin-test-annotations-common
+  dependency org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.6.3 scope=runtime
+    exclusion org.jetbrains.kotlin:kotlin-stdlib-common
+    exclusion org.jetbrains.kotlin:kotlin-test-common
+    exclusion org.jetbrains.kotlin:kotlin-test-annotations-common
+  component io.github.takahirom.roborazzi:roborazzi-ai-gemini:${VERSION}
+  variant releaseApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=android
+    attribute org.gradle.usage=java-api
+    attribute org.jetbrains.kotlin.platform.type=androidJvm
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency dev.shreyaspatil.generativeai:generativeai-google requires=0.9.0-1.0.1
+    file roborazzi-ai-gemini-release.aar
+  variant releaseRuntimeElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=android
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=androidJvm
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+      exclude org.jetbrains.kotlin:kotlin-stdlib-common
+      exclude org.jetbrains.kotlin:kotlin-test-common
+      exclude org.jetbrains.kotlin:kotlin-test-annotations-common
+    dependency dev.shreyaspatil.generativeai:generativeai-google requires=0.9.0-1.0.1
+      exclude org.jetbrains.kotlin:kotlin-stdlib-common
+      exclude org.jetbrains.kotlin:kotlin-test-common
+      exclude org.jetbrains.kotlin:kotlin-test-annotations-common
+    dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
+      exclude org.jetbrains.kotlin:kotlin-stdlib-common
+      exclude org.jetbrains.kotlin:kotlin-test-common
+      exclude org.jetbrains.kotlin:kotlin-test-annotations-common
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+      exclude org.jetbrains.kotlin:kotlin-stdlib-common
+      exclude org.jetbrains.kotlin:kotlin-test-common
+      exclude org.jetbrains.kotlin:kotlin-test-annotations-common
+    dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
+      exclude org.jetbrains.kotlin:kotlin-stdlib-common
+      exclude org.jetbrains.kotlin:kotlin-test-common
+      exclude org.jetbrains.kotlin:kotlin-test-annotations-common
+    file roborazzi-ai-gemini-release.aar
+  variant releaseSourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=android
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=androidJvm
+    file roborazzi-ai-gemini-android-sources.jar
+  aar-metadata aarFormatVersion=1.0
+  aar-metadata aarMetadataVersion=1.0
+  aar-metadata coreLibraryDesugaringEnabled=false
+  aar-metadata minAndroidGradlePluginVersion=1.0.0
+  aar-metadata minCompileSdk=1
+  aar-metadata minCompileSdkExtension=0
+
+publication iosArm64
+  artifact io.github.takahirom.roborazzi:roborazzi-ai-gemini-iosarm64:${VERSION}
+  packaging klib
+  dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
+  dependency dev.shreyaspatil.generativeai:generativeai-google-iosarm64:0.9.0-1.0.1 scope=compile
+  dependency io.github.takahirom.roborazzi:roborazzi-core-iosarm64:${VERSION} scope=compile
+  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-iosarm64:1.7.3 scope=compile
+  dependency org.jetbrains.kotlinx:kotlinx-serialization-json-iosarm64:1.6.3 scope=compile
+  component io.github.takahirom.roborazzi:roborazzi-ai-gemini:${VERSION}
+  variant iosArm64ApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-api
+    attribute org.jetbrains.kotlin.native.target=ios_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency dev.shreyaspatil.generativeai:generativeai-google requires=0.9.0-1.0.1
+    dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
+    file roborazzi-ai-gemini-iosArm64Main.klib
+  variant iosArm64MetadataElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-metadata
+    attribute org.jetbrains.kotlin.native.target=ios_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency dev.shreyaspatil.generativeai:generativeai-google requires=0.9.0-1.0.1
+    dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
+    file roborazzi-ai-gemini-iosarm64-metadata.jar
+  variant iosArm64SourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-runtime
+    attribute org.jetbrains.kotlin.native.target=ios_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    file roborazzi-ai-gemini-iosarm64-sources.jar
+
+publication iosSimulatorArm64
+  artifact io.github.takahirom.roborazzi:roborazzi-ai-gemini-iossimulatorarm64:${VERSION}
+  packaging klib
+  dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
+  dependency dev.shreyaspatil.generativeai:generativeai-google-iossimulatorarm64:0.9.0-1.0.1 scope=compile
+  dependency io.github.takahirom.roborazzi:roborazzi-core-iossimulatorarm64:${VERSION} scope=compile
+  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-iossimulatorarm64:1.7.3 scope=compile
+  dependency org.jetbrains.kotlinx:kotlinx-serialization-json-iossimulatorarm64:1.6.3 scope=compile
+  component io.github.takahirom.roborazzi:roborazzi-ai-gemini:${VERSION}
+  variant iosSimulatorArm64ApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-api
+    attribute org.jetbrains.kotlin.native.target=ios_simulator_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency dev.shreyaspatil.generativeai:generativeai-google requires=0.9.0-1.0.1
+    dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
+    file roborazzi-ai-gemini-iosSimulatorArm64Main.klib
+  variant iosSimulatorArm64MetadataElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-metadata
+    attribute org.jetbrains.kotlin.native.target=ios_simulator_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency dev.shreyaspatil.generativeai:generativeai-google requires=0.9.0-1.0.1
+    dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
+    file roborazzi-ai-gemini-iossimulatorarm64-metadata.jar
+  variant iosSimulatorArm64SourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-runtime
+    attribute org.jetbrains.kotlin.native.target=ios_simulator_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    file roborazzi-ai-gemini-iossimulatorarm64-sources.jar
+
+publication iosX64
+  artifact io.github.takahirom.roborazzi:roborazzi-ai-gemini-iosx64:${VERSION}
+  packaging klib
+  dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
+  dependency dev.shreyaspatil.generativeai:generativeai-google-iosx64:0.9.0-1.0.1 scope=compile
+  dependency io.github.takahirom.roborazzi:roborazzi-core-iosx64:${VERSION} scope=compile
+  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-iosx64:1.7.3 scope=compile
+  dependency org.jetbrains.kotlinx:kotlinx-serialization-json-iosx64:1.6.3 scope=compile
+  component io.github.takahirom.roborazzi:roborazzi-ai-gemini:${VERSION}
+  variant iosX64ApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-api
+    attribute org.jetbrains.kotlin.native.target=ios_x64
+    attribute org.jetbrains.kotlin.platform.type=native
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency dev.shreyaspatil.generativeai:generativeai-google requires=0.9.0-1.0.1
+    dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
+    file roborazzi-ai-gemini-iosX64Main.klib
+  variant iosX64MetadataElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-metadata
+    attribute org.jetbrains.kotlin.native.target=ios_x64
+    attribute org.jetbrains.kotlin.platform.type=native
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency dev.shreyaspatil.generativeai:generativeai-google requires=0.9.0-1.0.1
+    dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
+    file roborazzi-ai-gemini-iosx64-metadata.jar
+  variant iosX64SourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-runtime
+    attribute org.jetbrains.kotlin.native.target=ios_x64
+    attribute org.jetbrains.kotlin.platform.type=native
+    file roborazzi-ai-gemini-iosx64-sources.jar
+
+publication jvm
+  artifact io.github.takahirom.roborazzi:roborazzi-ai-gemini-jvm:${VERSION}
+  dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
+  dependency dev.shreyaspatil.generativeai:generativeai-google-jvm:0.9.0-1.0.1 scope=compile
+  dependency io.github.takahirom.roborazzi:roborazzi-core-jvm:${VERSION} scope=runtime
+  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.6.0 scope=runtime
+  dependency org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.6.3 scope=runtime
+  component io.github.takahirom.roborazzi:roborazzi-ai-gemini:${VERSION}
+  variant jvmApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-api
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency dev.shreyaspatil.generativeai:generativeai-google requires=0.9.0-1.0.1
+    file roborazzi-ai-gemini-jvm.jar
+  variant jvmRuntimeElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency dev.shreyaspatil.generativeai:generativeai-google requires=0.9.0-1.0.1
+    dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
+    file roborazzi-ai-gemini-jvm.jar
+  variant jvmSourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    file roborazzi-ai-gemini-jvm-sources.jar
+
+publication kotlinMultiplatform
+  artifact io.github.takahirom.roborazzi:roborazzi-ai-gemini:${VERSION}
+  dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=runtime
+  dependency dev.shreyaspatil.generativeai:generativeai-google:0.9.0-1.0.1 scope=runtime
+  dependency io.github.takahirom.roborazzi:roborazzi-core:${VERSION} scope=runtime
+  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.0 scope=runtime
+  dependency org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3 scope=runtime
+  component io.github.takahirom.roborazzi:roborazzi-ai-gemini:${VERSION}
+  variant iosArm64ApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-api
+    attribute org.jetbrains.kotlin.native.target=ios_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-gemini-iosarm64:${VERSION}
+  variant iosArm64MetadataElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-metadata
+    attribute org.jetbrains.kotlin.native.target=ios_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-gemini-iosarm64:${VERSION}
+  variant iosArm64SourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-runtime
+    attribute org.jetbrains.kotlin.native.target=ios_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-gemini-iosarm64:${VERSION}
+  variant iosSimulatorArm64ApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-api
+    attribute org.jetbrains.kotlin.native.target=ios_simulator_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-gemini-iossimulatorarm64:${VERSION}
+  variant iosSimulatorArm64MetadataElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-metadata
+    attribute org.jetbrains.kotlin.native.target=ios_simulator_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-gemini-iossimulatorarm64:${VERSION}
+  variant iosSimulatorArm64SourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-runtime
+    attribute org.jetbrains.kotlin.native.target=ios_simulator_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-gemini-iossimulatorarm64:${VERSION}
+  variant iosX64ApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-api
+    attribute org.jetbrains.kotlin.native.target=ios_x64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-gemini-iosx64:${VERSION}
+  variant iosX64MetadataElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-metadata
+    attribute org.jetbrains.kotlin.native.target=ios_x64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-gemini-iosx64:${VERSION}
+  variant iosX64SourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-runtime
+    attribute org.jetbrains.kotlin.native.target=ios_x64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-gemini-iosx64:${VERSION}
+  variant jvmApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-api
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-gemini-jvm:${VERSION}
+  variant jvmRuntimeElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-gemini-jvm:${VERSION}
+  variant jvmSourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-gemini-jvm:${VERSION}
+  variant metadataApiElements
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-metadata
+    attribute org.jetbrains.kotlin.platform.type=common
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency dev.shreyaspatil.generativeai:generativeai-google requires=0.9.0-1.0.1
+    dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
+    file roborazzi-ai-gemini-metadata.jar
+  variant metadataSourcesElements
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-runtime
+    attribute org.jetbrains.kotlin.platform.type=common
+    file roborazzi-ai-gemini-kotlin-sources.jar
+  variant releaseApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=android
+    attribute org.gradle.usage=java-api
+    attribute org.jetbrains.kotlin.platform.type=androidJvm
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-gemini-android:${VERSION}
+  variant releaseRuntimeElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=android
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=androidJvm
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-gemini-android:${VERSION}
+  variant releaseSourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=android
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=androidJvm
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-gemini-android:${VERSION}

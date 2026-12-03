@@ -1,0 +1,140 @@
+// Dumps what each published module declares to its consumers (POM dependencies,
+// Gradle module metadata variants, AAR metadata) into publication-dump.txt next
+// to its build file, like the binary-compatibility-validator api dumps.
+// The resolved dependency graph does not show these: a POM can declare an older
+// version than the one the build itself resolves, and Maven consumers get that
+// declared version.
+//
+//   ./gradlew publicationDump    rewrite the dumps
+//   ./gradlew publicationCheck   fail if a dump is out of date
+//
+// Generate the dumps on macOS: iOS targets are only configured there.
+
+import groovy.json.JsonSlurper
+import groovy.xml.XmlSlurper
+import java.util.zip.ZipFile
+
+def roborazziGroup = "io.github.takahirom.roborazzi"
+
+def normalizeVersion = { String value, String version ->
+  value == version ? '${VERSION}' : value
+}
+
+def dumpPom = { File pom, String version, List<String> out ->
+  def xml = new XmlSlurper().parse(pom)
+  out << "  artifact ${xml.groupId}:${xml.artifactId}:${normalizeVersion(xml.version.text(), version)}"
+  if (xml.packaging.text()) out << "  packaging ${xml.packaging}"
+  xml.dependencies.dependency.each { dep ->
+    def depVersion = dep.groupId.text() == roborazziGroup ? normalizeVersion(dep.version.text(), version) : dep.version.text()
+    def line = "  dependency ${dep.groupId}:${dep.artifactId}:${depVersion} scope=${dep.scope.text() ?: 'compile'}"
+    if (dep.optional.text()) line += " optional=${dep.optional}"
+    out << line
+    dep.exclusions.exclusion.each { ex -> out << "    exclusion ${ex.groupId}:${ex.artifactId}" }
+  }
+}
+
+def describeVersion = { Map versionSpec, String group, String version ->
+  if (versionSpec == null) return ""
+  versionSpec.keySet().sort().collect { key ->
+    def value = versionSpec[key]
+    if (group == roborazziGroup && value instanceof String) value = normalizeVersion(value, version)
+    "${key}=${value}"
+  }.join(" ")
+}
+
+def dumpModule = { File moduleFile, String version, List<String> out ->
+  def json = new JsonSlurper().parse(moduleFile)
+  def component = json.component
+  out << "  component ${component.group}:${component.module}:${normalizeVersion(component.version as String, version)}"
+  json.variants.sort { it.name }.each { variant ->
+    out << "  variant ${variant.name}"
+    (variant.attributes ?: [:]).keySet().sort().each { key -> out << "    attribute ${key}=${variant.attributes[key]}" }
+    if (variant.'available-at') {
+      def at = variant.'available-at'
+      out << "    available-at ${at.group}:${at.module}:${normalizeVersion(at.version as String, version)}"
+    }
+    (variant.dependencies ?: []).each { dep ->
+      out << "    dependency ${dep.group}:${dep.module} ${describeVersion(dep.version, dep.group, version)}".replaceAll(/\s+$/, "")
+      (dep.excludes ?: []).each { ex -> out << "      exclude ${ex.group}:${ex.module}" }
+      (dep.attributes ?: [:]).keySet().sort().each { key -> out << "      attribute ${key}=${dep.attributes[key]}" }
+      (dep.requestedCapabilities ?: []).each { cap -> out << "      capability ${cap.group}:${cap.name}" }
+    }
+    (variant.dependencyConstraints ?: []).each { dep ->
+      out << "    constraint ${dep.group}:${dep.module} ${describeVersion(dep.version, dep.group, version)}".replaceAll(/\s+$/, "")
+    }
+    (variant.capabilities ?: []).each { cap ->
+      out << "    capability ${cap.group}:${cap.name}:${normalizeVersion(cap.version as String, version)}"
+    }
+    (variant.files ?: []).each { file -> out << "    file ${file.name.replace(version, '${VERSION}')}" }
+  }
+}
+
+def dumpAarMetadata = { File aar, List<String> out ->
+  new ZipFile(aar).withCloseable { zip ->
+    def entry = zip.getEntry("META-INF/com/android/build/gradle/aar-metadata.properties")
+    if (entry == null) return
+    def props = new Properties()
+    zip.getInputStream(entry).withCloseable { props.load(it) }
+    props.stringPropertyNames().sort().each { key -> out << "  aar-metadata ${key}=${props.getProperty(key)}" }
+  }
+}
+
+allprojects { p ->
+  p.plugins.withId("maven-publish") {
+    def generatedDump = p.layout.buildDirectory.file("publication-dump/publication-dump.txt")
+    def committedDump = p.file("publication-dump.txt")
+
+    def generate = p.tasks.register("publicationDumpGenerate") { task ->
+      task.group = "verification"
+      task.outputs.file(generatedDump)
+      task.outputs.upToDateWhen { false }
+      task.notCompatibleWithConfigurationCache("Reads publications and task outputs of the project")
+      def publications = p.publishing.publications.withType(MavenPublication)
+      publications.all { pub ->
+        def name = pub.name.capitalize()
+        // withType keeps unrelated lazily registered tasks from being created.
+        task.dependsOn(p.tasks.withType(GenerateMavenPom).matching { it.name == "generatePomFileFor${name}Publication" })
+        task.dependsOn(p.tasks.withType(GenerateModuleMetadata).matching { it.name == "generateMetadataFileFor${name}Publication" })
+        task.dependsOn { pub.artifacts.findAll { it.extension == "aar" }.collect { it.buildDependencies } }
+      }
+      task.doLast {
+        def out = []
+        publications.sort { it.name }.each { pub ->
+          // The version is replaced with ${VERSION} so that a release bump
+          // does not touch the dumps.
+          def version = pub.version
+          def name = pub.name.capitalize()
+          out << "publication ${pub.name}"
+          def pomTask = p.tasks.findByName("generatePomFileFor${name}Publication")
+          if (pomTask != null) dumpPom(pomTask.destination, version, out)
+          def moduleTask = p.tasks.findByName("generateMetadataFileFor${name}Publication")
+          if (moduleTask != null && moduleTask.outputFile.get().asFile.exists()) dumpModule(moduleTask.outputFile.get().asFile, version, out)
+          pub.artifacts.findAll { it.extension == "aar" }.each { dumpAarMetadata(it.file, out) }
+          out << ""
+        }
+        def file = generatedDump.get().asFile
+        file.parentFile.mkdirs()
+        file.text = out.join("\n")
+      }
+    }
+
+    p.tasks.register("publicationDump") { task ->
+      task.group = "verification"
+      task.notCompatibleWithConfigurationCache("Reads files of the project at execution time")
+      task.dependsOn(generate)
+      task.doLast { committedDump.text = generatedDump.get().asFile.text }
+    }
+
+    p.tasks.register("publicationCheck") { task ->
+      task.group = "verification"
+      task.notCompatibleWithConfigurationCache("Reads files of the project at execution time")
+      task.dependsOn(generate)
+      task.doLast {
+        def actual = generatedDump.get().asFile.text
+        if (!committedDump.exists() || committedDump.text != actual) {
+          throw new GradleException("${committedDump} is out of date. Run ./gradlew publicationDump and review the diff.")
+        }
+      }
+    }
+  }
+}

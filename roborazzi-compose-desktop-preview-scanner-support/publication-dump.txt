@@ -1,0 +1,38 @@
+publication maven
+  artifact io.github.takahirom.roborazzi:roborazzi-compose-desktop-preview-scanner-support:${VERSION}
+  dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
+  dependency io.github.takahirom.roborazzi:roborazzi-compose-desktop-desktop:${VERSION} scope=compile
+  dependency io.github.takahirom.roborazzi:roborazzi-annotations-jvm:${VERSION} scope=compile
+  dependency org.jetbrains.compose.foundation:foundation-desktop:1.10.3 scope=runtime
+  component io.github.takahirom.roborazzi:roborazzi-compose-desktop-preview-scanner-support:${VERSION}
+  variant apiElements
+    attribute org.gradle.category=library
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.jvm.version=17
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-api
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency io.github.takahirom.roborazzi:roborazzi-compose-desktop requires=${VERSION}
+    dependency io.github.takahirom.roborazzi:roborazzi-annotations requires=${VERSION}
+    file roborazzi-compose-desktop-preview-scanner-support-${VERSION}.jar
+  variant runtimeElements
+    attribute org.gradle.category=library
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.jvm.version=17
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    dependency org.jetbrains.compose.foundation:foundation-desktop requires=1.10.3
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency io.github.takahirom.roborazzi:roborazzi-compose-desktop requires=${VERSION}
+    dependency io.github.takahirom.roborazzi:roborazzi-annotations requires=${VERSION}
+    file roborazzi-compose-desktop-preview-scanner-support-${VERSION}.jar
+  variant sourcesElements
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.usage=java-runtime
+    file roborazzi-compose-desktop-preview-scanner-support-${VERSION}-sources.jar

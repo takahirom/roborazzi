@@ -1,0 +1,48 @@
+publication maven
+  artifact io.github.takahirom.roborazzi:roborazzi:${VERSION}
+  packaging aar
+  dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
+  dependency io.github.takahirom.roborazzi:roborazzi-core:${VERSION} scope=compile
+  dependency com.dropbox.differ:differ:0.3.0 scope=compile
+  dependency androidx.test.espresso:espresso-core:3.5.1 scope=compile
+  dependency io.github.takahirom.roborazzi:roborazzi-painter:${VERSION} scope=runtime
+  component io.github.takahirom.roborazzi:roborazzi:${VERSION}
+  variant releaseVariantReleaseApiPublication
+    attribute org.gradle.category=library
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.libraryelements=aar
+    attribute org.gradle.usage=java-api
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
+    dependency com.dropbox.differ:differ requires=0.3.0
+    dependency androidx.test.espresso:espresso-core requires=3.5.1
+    file roborazzi-${VERSION}.aar
+  variant releaseVariantReleaseJavaDocPublication
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=javadoc
+    attribute org.gradle.usage=java-runtime
+    file roborazzi-${VERSION}-javadoc.jar
+  variant releaseVariantReleaseRuntimePublication
+    attribute org.gradle.category=library
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.libraryelements=aar
+    attribute org.gradle.usage=java-runtime
+    dependency io.github.takahirom.roborazzi:roborazzi-painter requires=${VERSION}
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
+    dependency com.dropbox.differ:differ requires=0.3.0
+    dependency androidx.test.espresso:espresso-core requires=3.5.1
+    file roborazzi-${VERSION}.aar
+  variant releaseVariantReleaseSourcePublication
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.usage=java-runtime
+    file roborazzi-${VERSION}-sources.jar
+  aar-metadata aarFormatVersion=1.0
+  aar-metadata aarMetadataVersion=1.0
+  aar-metadata coreLibraryDesugaringEnabled=false
+  aar-metadata minAndroidGradlePluginVersion=1.0.0
+  aar-metadata minCompileSdk=1
+  aar-metadata minCompileSdkExtension=0
