@@ -1,0 +1,2 @@
+1. ⚠ NO LABEL · Slider · 30 percent.
+   value: 30 of 0–100

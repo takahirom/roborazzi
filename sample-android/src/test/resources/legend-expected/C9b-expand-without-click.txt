@@ -1,0 +1,2 @@
+1. "More" · collapsed
+2. "Status" · clickable · expanded

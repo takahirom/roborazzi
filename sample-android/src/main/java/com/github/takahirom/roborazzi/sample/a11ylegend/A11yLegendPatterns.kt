@@ -11,12 +11,14 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.RadioButton
 import android.widget.RadioGroup
+import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.appcompat.widget.SwitchCompat
@@ -24,6 +26,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -74,7 +77,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collapse
@@ -85,10 +90,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.LinkAnnotation
@@ -156,6 +164,9 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
   },
   A11yLegendPattern.Compose("A5", "icon-button-without-description") {
     IconButton(onClick = {}) { Icon(painterResource(share), contentDescription = null) }
+  },
+  A11yLegendPattern.Compose("A5b", "disabled-icon-button-without-description") {
+    IconButton(onClick = {}, enabled = false) { Icon(painterResource(share), contentDescription = null) }
   },
   A11yLegendPattern.Compose("A6", "images") {
     Column {
@@ -271,6 +282,16 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       Text("Transparent", modifier = Modifier.alpha(0f))
     }
   },
+  A11yLegendPattern.Compose("B9b", "hidden-parent") {
+    // hideFromAccessibility on a parent that doesn't merge hides the parent only, in Compose.
+    Column {
+      Text("Shown")
+      Column(modifier = Modifier.semantics { hideFromAccessibility() }) {
+        Text("Inside hidden")
+        Button(onClick = {}) { Text("Button inside hidden") }
+      }
+    }
+  },
   A11yLegendPattern.Compose("B11a", "traversal-index") {
     Column {
       Text("Second", modifier = Modifier.semantics { traversalIndex = 1f })
@@ -299,6 +320,10 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
         )
       }
     }
+  },
+  A11yLegendPattern.Compose("B13", "role-on-a-parent-that-does-not-merge") {
+    // The role is on a node TalkBack doesn't stop at, as it neither merges nor is clickable.
+    Box(modifier = Modifier.semantics { role = Role.Button }) { Text("Go") }
   },
   // endregion
   // region C. Compose state / actions
@@ -408,8 +433,28 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       )
     }
   },
+  // Expand without a click, and a state description that says "expanded" without an action.
+  A11yLegendPattern.Compose("C9b", "expand-without-click") {
+    Column {
+      Text("More", modifier = Modifier.semantics { expand { true } })
+      Text(
+        "Status",
+        modifier = Modifier.clickable {}.semantics { stateDescription = "expanded" },
+      )
+    }
+  },
   A11yLegendPattern.Compose("C10", "slider") {
     Slider(value = 30f, onValueChange = {}, valueRange = 0f..100f)
+  },
+  // A thumb with semantics of its own, as every background has from Compose 1.13. It doesn't make
+  // the slider a list for TalkBack, though the slider has a child and scroll actions.
+  A11yLegendPattern.Compose("C10a", "slider-with-thumb-node") {
+    Slider(
+      value = 30f,
+      onValueChange = {},
+      valueRange = 0f..100f,
+      thumb = { Box(Modifier.size(20.dp).testTag("thumb")) },
+    )
   },
   A11yLegendPattern.Compose("C12", "text-field-with-error") {
     OutlinedTextField(
@@ -444,6 +489,15 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       },
     )
   },
+  A11yLegendPattern.Compose("C16", "live-region-row") {
+    Row(modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { Text("3 new") }
+  },
+  A11yLegendPattern.Views("C16b", "live-region-view-row") { context ->
+    // A layout that is a live region is important for accessibility, but has no text of its own.
+    column(context, label(context, "3 new")).apply {
+      accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+    }
+  },
   // endregion
   // region D. Views basics
   A11yLegendPattern.Views("D1", "text-views") { context ->
@@ -475,6 +529,12 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       },
       ImageButton(context).apply { setImageResource(share) },
     )
+  },
+  A11yLegendPattern.Views("D3b", "disabled-image-button-without-description") { context ->
+    column(context, ImageButton(context).apply {
+      setImageResource(share)
+      isEnabled = false
+    })
   },
   A11yLegendPattern.Views("D4", "image-views") { context ->
     column(
@@ -672,6 +732,65 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       }
     }
   },
+  A11yLegendPattern.Views("E11b", "recycler-view-short-list") { context ->
+    // The rows of E11 in a list that fits on the screen, so it can't scroll.
+    RecyclerView(context).apply {
+      layoutManager = LinearLayoutManager(context)
+      adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+          object : RecyclerView.ViewHolder(
+            row(context, label(context, ""), label(context, "")).apply { setPadding(0, 32, 0, 32) },
+          ) {}
+
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+          val row = holder.itemView as ViewGroup
+          (row.getChildAt(0) as TextView).text = "Title $position"
+          (row.getChildAt(1) as TextView).text = "Detail $position"
+        }
+
+        override fun getItemCount() = 2
+      }
+    }
+  },
+  A11yLegendPattern.Views("E11e", "recycler-view-with-description") { context ->
+    // A short list with a description of its own.
+    RecyclerView(context).apply {
+      contentDescription = "Feed"
+      layoutManager = LinearLayoutManager(context)
+      adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+          object : RecyclerView.ViewHolder(label(context, "").apply { setPadding(0, 32, 0, 32) }) {}
+
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+          (holder.itemView as TextView).text = "Item $position"
+        }
+
+        override fun getItemCount() = 2
+      }
+    }
+  },
+  A11yLegendPattern.Compose("E11c", "lazy-column-rows-of-texts") {
+    // The same in a LazyColumn.
+    LazyColumn {
+      items(2) { index -> Row { Text("Title $index"); Text("Detail $index") } }
+    }
+  },
+  A11yLegendPattern.Views("E11d", "recycler-view-reverse-layout") { context ->
+    // The last item is at the top.
+    RecyclerView(context).apply {
+      layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, true)
+      adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+          object : RecyclerView.ViewHolder(label(context, "").apply { setPadding(0, 32, 0, 32) }) {}
+
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+          (holder.itemView as TextView).text = "Item $position"
+        }
+
+        override fun getItemCount() = 3
+      }
+    }
+  },
   A11yLegendPattern.Views("E10", "invisible-views") { context ->
     column(
       context,
@@ -680,6 +799,30 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       label(context, "Gone").apply { visibility = View.GONE },
       label(context, "Transparent").apply { alpha = 0f },
     )
+  },
+  A11yLegendPattern.Views("E12", "short-scroll-view") { context ->
+    // A ScrollView that fits on the screen, so it can't scroll.
+    ScrollView(context).apply { addView(column(context, label(context, "First"), label(context, "Second"))) }
+  },
+  A11yLegendPattern.Compose("E12b", "short-vertical-scroll-with-description") {
+    // A Column with verticalScroll that fits on the screen, so it can't scroll. Compose gives it
+    // the class name of ScrollView.
+    Column(Modifier.verticalScroll(rememberScrollState()).semantics { contentDescription = "Feed" }) {
+      Text("First")
+      Text("Second")
+    }
+  },
+  A11yLegendPattern.Views("E12c", "short-scroll-view-with-description") { context ->
+    // A ScrollView is focusable, unlike the Column of E12b.
+    ScrollView(context).apply {
+      contentDescription = "Feed"
+      addView(column(context, label(context, "First"), label(context, "Second")))
+    }
+  },
+  A11yLegendPattern.Views("E13", "short-horizontal-scroll-view") { context ->
+    HorizontalScrollView(context).apply {
+      addView(row(context, label(context, "Left"), label(context, "Right").apply { setPadding(32, 0, 0, 0) }))
+    }
   },
   // endregion
   // region F. Cross-cutting
@@ -712,6 +855,21 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       AndroidView(factory = { context -> Button(context).apply { text = "Native" } })
     }
   },
+  A11yLegendPattern.Compose("F4b", "android-view-texts-in-compose") {
+    Column {
+      Text("Compose text")
+      AndroidView(factory = { context -> column(context, label(context, "Native first"), label(context, "Native second")) })
+    }
+  },
+  A11yLegendPattern.Compose("F4c", "android-views-over-each-other") {
+    Column {
+      Text("Compose text")
+      Box {
+        AndroidView(factory = { context -> Button(context).apply { text = "Under" } }, modifier = Modifier.size(100.dp))
+        AndroidView(factory = { context -> Button(context).apply { text = "Over" } }, modifier = Modifier.size(100.dp))
+      }
+    }
+  },
   A11yLegendPattern.Views("F5", "compose-view-in-views") { context ->
     column(
       context,
@@ -720,9 +878,26 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       label(context, "View bottom"),
     )
   },
+  A11yLegendPattern.Views("F5b", "two-compose-views") { context ->
+    column(
+      context,
+      ComposeView(context).apply {
+        setContent { Column { Text("Alpha one"); Text("Alpha two"); Text("Alpha three") } }
+      },
+      label(context, "View middle"),
+      ComposeView(context).apply { setContent { Column { Text("Beta one"); Text("Beta two") } } },
+    )
+  },
   A11yLegendPattern.Compose("F6", "vertical-scroll-column") {
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
       repeat(40) { index -> Text("Line $index", modifier = Modifier.padding(vertical = 8.dp)) }
+    }
+  },
+  A11yLegendPattern.Compose("F6b", "short-vertical-scroll-column") {
+    // A Column that fits on the screen, so it can't scroll.
+    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+      Text("First")
+      Text("Second")
     }
   },
   A11yLegendPattern.Compose("F7a", "scaffold") {
@@ -790,6 +965,52 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
             Text("Gift")
           }
         }
+      }
+      Text("After")
+    }
+  },
+  // A focus stop with its own content description: whether TalkBack also reads the checked box
+  // inside it.
+  A11yLegendPattern.Views("G3a", "views-row-description-with-check-box") { context ->
+    column(
+      context,
+      row(
+        context,
+        CheckBox(context).apply {
+          text = "Gift"
+          isChecked = true
+          isClickable = false
+          isFocusable = false
+        },
+      ).apply {
+        contentDescription = "Order"
+        setOnClickListener {}
+      },
+      label(context, "After"),
+    )
+  },
+  A11yLegendPattern.Compose("G3b", "compose-row-description-with-checked-text") {
+    Column {
+      Row(modifier = Modifier.clickable {}.semantics { contentDescription = "Order" }) {
+        Text("Gift", modifier = Modifier.semantics { toggleableState = ToggleableState.On })
+      }
+      Text("After")
+    }
+  },
+  // A group with a content description that can't be clicked or focused: whether TalkBack also
+  // stops at the texts inside it.
+  A11yLegendPattern.Views("G4a", "views-description-group-of-texts") { context ->
+    column(
+      context,
+      row(context, label(context, "Title"), label(context, "Body")).apply { contentDescription = "Card" },
+      label(context, "After"),
+    )
+  },
+  A11yLegendPattern.Compose("G4b", "compose-description-group-of-texts") {
+    Column {
+      Row(modifier = Modifier.semantics { contentDescription = "Card" }) {
+        Text("Title")
+        Text("Body")
       }
       Text("After")
     }

@@ -332,23 +332,56 @@ composeTestRule.onRoot().captureRoboImage(
 For each element the legend shows:
 
 - the label: content description or text; for a clickable container, the texts of its descendants;
-- the role (Button, Checkbox, Switch, Tab, Slider, Heading, EditText, …), the state (checked, selected, disabled or a
-  state description) and the value of sliders and progress bars;
+- the role (Button, Checkbox, Switch, Tab, Slider, Heading, EditText, …), the state (checked, selected, disabled,
+  collapsed or expanded, or a state description) and the value of sliders and progress bars;
+- the actions: `clickable`, click and long click labels, custom actions and links in text, and `not clickable` for an
+  element such as a selected tab, which does nothing when tapped;
 - for text fields, the value, hint, error and whether it is a password;
 - live regions and pane titles;
-- `⚠ NO LABEL` for a clickable element without a label.
+- `⚠ NO LABEL` for a clickable element without a label;
+- the position in a list or a group, such as `2 of 3` for the second of three tabs;
+- `offscreen` for an element scrolled out of the screen, which TalkBack scrolls to.
 
 The numbers sit in a column next to the screenshot, so they don't cover the UI. Colors come from a hash of the element's
 text, so inserting an element rarely recolors the others.
 
-Compose content is read from the merged semantics tree in the order Compose reports to screen readers. Views are read
-from `AccessibilityNodeInfo`, so `AccessibilityDelegate`s are taken into account. Compose computes the order only while
-a screen reader is on, so the capture turns one on in Robolectric while it reads the tree and restores the previous
-state afterwards. The screenshot itself is taken before that.
+The legend follows the rules TalkBack uses to choose its focus stops and what it reads for each one, applied to the
+`AccessibilityNodeInfo` tree that TalkBack reads: the one of each View, so `AccessibilityDelegate`s are taken into
+account, and the one Compose builds for each node of its unmerged semantics tree. Views and Compose follow the same
+rules, so, as with TalkBack, a clickable element inside a merged row gets its own focus stop, and a dialog hides the
+screen below it. Compose content is ordered the way Compose reports to screen readers. Compose computes the order only
+while a screen reader is on, so the capture turns one on in Robolectric while it reads the tree and restores the
+previous state afterwards. The screenshot itself is taken before that. `RecyclerView` prepares its items for screen
+readers only when it binds them while one is on, as it always is with TalkBack, so the legend reads its items as they
+would be then.
 
-The legend approximates what TalkBack reads; it doesn't run TalkBack. It works on Android with Robolectric only.
-Views that expose virtual children through their own `AccessibilityNodeProvider` (for example charts or custom widgets)
-are not expanded: their virtual children don't appear in the legend.
+The legend doesn't run TalkBack. Its focus stops, labels, states and actions are checked against TalkBack 16 recordings
+of the patterns in the `sample-android` module (see `scripts/talkback-oracle`), not word for word. For a list longer
+than the screen, only the items on the screenshot are checked. It works on Android with Robolectric on API 26 or higher
+only.
+
+Known limitations:
+
+- A list that is longer than the screen shows only the items on the screenshot. TalkBack scrolls the list and reads the
+  other items too, but `LazyColumn` and `RecyclerView` don't create the items outside of the screen, so they are not in
+  the tree when the legend is made.
+- An element of a Compose scroll view, such as a `Column` with `verticalScroll`, that is scrolled out of the screen is
+  left out: Compose gives no `AccessibilityNodeInfo` for it.
+- A View that is a live region announces the changes of its children too, so the legend shows it on the focus stops
+  inside it. Compose announces a change from the node that changed, so a Compose live region is shown only on a focus
+  stop that declares it. The recordings check where TalkBack stops in a live region, not what it says when the region
+  changes.
+- A `ListView` or a `GridView` is not read as a list: its items get no position and no click action. Like
+  `RecyclerView`, it prepares its items for screen readers only when it binds them while one is on, but the legend
+  doesn't redo that for it.
+- Views that expose virtual children through their own `AccessibilityNodeProvider` (for example charts or custom
+  widgets) are not expanded: their virtual children don't appear in the legend.
+- A View is read in the order of the View tree: `accessibilityTraversalBefore` and `accessibilityTraversalAfter` are not
+  taken into account.
+
+The legend shows the position only in a list or a group with a single row or column. TalkBack also says the size of a
+list ("In list, 30 items"), and its description, when the focus moves into it from outside; the legend leaves that
+out, as it depends on where the focus comes from.
 
 ## Roborazzi options
 
