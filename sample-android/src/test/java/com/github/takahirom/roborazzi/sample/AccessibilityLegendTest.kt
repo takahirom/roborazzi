@@ -882,6 +882,33 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun viewLegendTextOutlinesAPaneInsideAClickableGroup() {
+    // TalkBack announces the title of a pane when it is shown, wherever the pane is, so a pane read
+    // as part of a clickable group is still outlined. Compose can't merge a pane into a group.
+    lateinit var group: LinearLayout
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      group = LinearLayout(activity).apply {
+        setOnClickListener {}
+        addView(FrameLayout(activity).apply {
+          ViewCompat.setAccessibilityPaneTitle(this, "Filters")
+          addView(TextView(activity).apply { text = "Unread only" })
+        })
+      }
+      activity.setContentView(group)
+    }
+    composeTestRule.waitForIdle()
+
+    assertEquals(
+      """
+      1. "Unread only" · clickable
+      [pane "Filters": announced when shown]
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.View(group, RoborazziOptions())),
+    )
+  }
+
+  @Test
   fun composeLegendTextFollowsTheTraversalOrderThroughAnAndroidView() {
     composeTestRule.setContent {
       Column {

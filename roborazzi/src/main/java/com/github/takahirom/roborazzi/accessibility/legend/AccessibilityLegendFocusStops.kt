@@ -82,7 +82,8 @@ internal fun collectVisibleStops(tree: A11yNode, walk: LegendWalk) {
       (node.isFocusStop || inContainer && isScrollItem(node))
     if (stop) {
       stops += Stop(node = node, sortKey = order.keyOf(node), collection = collection, liveRegion = nodeLiveRegion)
-    } else if (!insideStop && paneTitle(node) != null && ownLabel(node) == null) {
+    } else if (paneTitle(node) != null && ownLabel(node) == null) {
+      // TalkBack announces a pane when it is shown, even one read as part of a stop.
       panes += node
     }
     // TalkBack doesn't see a collection that is not important for accessibility, such as a
