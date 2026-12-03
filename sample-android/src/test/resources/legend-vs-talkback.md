@@ -679,26 +679,26 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 | 18 | Line 17 |  | "Line 17" |
 | 19 | Line 18 |  | "Line 18" |
 | 20 | Line 19 |  | "Line 19" |
-| 21 | Line 20 |  |  |
-| 22 | Line 21 |  |  |
-| 23 | Line 22 |  |  |
-| 24 | Line 23 |  |  |
-| 25 | Line 24 |  |  |
-| 26 | Line 25 |  |  |
-| 27 | Line 26 |  |  |
-| 28 | Line 27 |  |  |
-| 29 | Line 28 |  |  |
-| 30 | Line 29 |  |  |
-| 31 | Line 30 |  |  |
-| 32 | Line 31 |  |  |
-| 33 | Line 32 |  |  |
-| 34 | Line 33 |  |  |
-| 35 | Line 34 |  |  |
-| 36 | Line 35 |  |  |
-| 37 | Line 36 |  |  |
-| 38 | Line 37 |  |  |
-| 39 | Line 38 |  |  |
-| 40 | Line 39 |  |  |
+| 21 | Line 20 |  | "Line 20" · offscreen |
+| 22 | Line 21 |  | "Line 21" · offscreen |
+| 23 | Line 22 |  | "Line 22" · offscreen |
+| 24 | Line 23 |  | "Line 23" · offscreen |
+| 25 | Line 24 |  | "Line 24" · offscreen |
+| 26 | Line 25 |  | "Line 25" · offscreen |
+| 27 | Line 26 |  | "Line 26" · offscreen |
+| 28 | Line 27 |  | "Line 27" · offscreen |
+| 29 | Line 28 |  | "Line 28" · offscreen |
+| 30 | Line 29 |  | "Line 29" · offscreen |
+| 31 | Line 30 |  | "Line 30" · offscreen |
+| 32 | Line 31 |  | "Line 31" · offscreen |
+| 33 | Line 32 |  | "Line 32" · offscreen |
+| 34 | Line 33 |  | "Line 33" · offscreen |
+| 35 | Line 34 |  | "Line 34" · offscreen |
+| 36 | Line 35 |  | "Line 35" · offscreen |
+| 37 | Line 36 |  | "Line 36" · offscreen |
+| 38 | Line 37 |  | "Line 37" · offscreen |
+| 39 | Line 38 |  | "Line 38" · offscreen |
+| 40 | Line 39 |  | "Line 39" · offscreen |
 
 ## F6b-short-vertical-scroll-column
 
@@ -706,6 +706,40 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 |---|---|---|---|
 | 1 | First |  | "First" |
 | 2 | Second |  | "Second" |
+
+## F6c-vertical-scroll-column-under-a-button
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | Line 0 |  | "Line 0" |
+| 2 | Line 1 |  | "Line 1" |
+| 3 | Line 2 |  | "Line 2" |
+| 4 | Line 3 |  | "Line 3" |
+| 5 | Line 4 |  | "Line 4" |
+| 6 | Line 5 |  | "Line 5" |
+| 7 | Line 6 |  | "Line 6" |
+| 8 | Line 7 |  | "Line 7" |
+| 9 | Line 8 |  | "Line 8" |
+| 10 | Line 9 |  | "Line 9" |
+| 11 | Line 10 |  | "Line 10" |
+| 12 | Line 11 |  | "Line 11" |
+| 13 | Line 12 |  | "Line 12" |
+| 14 | Line 13 |  | "Line 13" |
+| 15 | Line 14 |  | "Line 14" |
+| 16 | Line 15 |  | "Line 15" |
+| 17 | Line 16 |  | "Line 16" |
+| 18 | Line 17 |  | "Line 17" |
+| 19 | Line 18 |  | "Line 18" |
+| 20 | Line 19 |  | "Line 19" |
+| 21 | Line 20 |  | "Line 20" · offscreen |
+| 22 | Line 21 |  | "Line 21" · offscreen |
+| 23 | Line 22 |  | "Line 22" · offscreen |
+| 24 | Line 23 |  | "Line 23" · offscreen |
+| 25 | Line 24 |  | "Line 24" · offscreen |
+| 26 | Line 25 |  | "Line 25" · offscreen |
+| 27 | Line 26 |  | "Line 26" · offscreen |
+| 28 | Line 27 |  | "Line 27" · offscreen |
+| 29 | Buy, Button | Double-tap to activate | "Buy" · Button |
 
 ## F7a-scaffold
 
@@ -730,6 +764,35 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 | 2 | Right top |  | "Right top" |
 | 3 | Left bottom |  | "Left bottom" |
 | 4 | Right bottom |  | "Right bottom" |
+
+## F7d-two-columns-cut-by-the-screen
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | Left 0 |  | "Left 0" |
+| 2 | Right 0 |  | "Right 0" |
+| 3 | Left 1 |  | "Left 1" |
+| 4 | Right 1 |  | "Right 1" |
+| 5 | Left 2 |  | "Left 2" |
+| 6 | Right 2 |  | "Right 2" |
+| 7 | Left 3 |  | "Left 3" |
+| 8 | Right 3 |  | "Right 3" |
+| 9 | Left 4 |  | "Left 4" |
+| 10 | Right 4 |  | "Right 4" |
+| 11 | Left 5 |  | "Left 5" |
+| 12 | Right 5 |  | "Right 5" |
+| 13 | Left 6 |  | "Left 6" |
+| 14 | Right 6 |  | "Right 6" |
+| 15 | Left 7 |  | "Left 7" · offscreen |
+| 16 | Right 7 |  | "Right 7" · offscreen |
+| 17 | Left 8 |  | "Left 8" · offscreen |
+| 18 | Right 8 |  | "Right 8" · offscreen |
+| 19 | Left 9 |  | "Left 9" · offscreen |
+| 20 | Right 9 |  | "Right 9" · offscreen |
+| 21 | Left 10 |  | "Left 10" · offscreen |
+| 22 | Right 10 |  | "Right 10" · offscreen |
+| 23 | Left 11 |  | "Left 11" · offscreen |
+| 24 | Right 11 |  | "Right 11" · offscreen |
 
 ## G1-views-card-description-over-check-box
 

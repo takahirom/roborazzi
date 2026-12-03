@@ -26,6 +26,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -71,6 +72,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -900,6 +902,15 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       Text("Second")
     }
   },
+  A11yLegendPattern.Compose("F6c", "vertical-scroll-column-under-a-button") {
+    // The button covers the lines under it until they are scrolled up.
+    Box(modifier = Modifier.fillMaxSize()) {
+      Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        repeat(30) { index -> Text("Line $index", modifier = Modifier.padding(vertical = 8.dp)) }
+      }
+      Button(onClick = {}, modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(100.dp)) { Text("Buy") }
+    }
+  },
   A11yLegendPattern.Compose("F7a", "scaffold") {
     Scaffold(
       topBar = { TopAppBar(title = { Text("Title") }) },
@@ -927,6 +938,19 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       Column {
         Text("Right top")
         Text("Right bottom")
+      }
+    }
+  },
+  A11yLegendPattern.Compose("F7d", "two-columns-cut-by-the-screen") {
+    // The columns of F7c in a scroll longer than the screen: the lines out of view are read in
+    // rows too, not down the left column first.
+    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+      Row {
+        listOf("Left", "Right").forEach { side ->
+          Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            repeat(12) { index -> Text("$side $index", modifier = Modifier.height(120.dp)) }
+          }
+        }
       }
     }
   },

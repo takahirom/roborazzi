@@ -10,14 +10,22 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import com.github.takahirom.roborazzi.accessibility.legend.NodeFacts.ActionKind
 
 /**
+ * Where a node out of view is read: after the node at [afterPosition] in the order Compose reports,
+ * the last such node before it in the order Compose gives once every node is in view, and among the
+ * nodes there by [rank] in that order.
+ */
+internal data class ScrolledIn(val afterPosition: Int, val rank: Int)
+
+/**
  * A node of the tree TalkBack walks.
  *
  * The TalkBack rules read [info], and [source] for what TalkBack knows that [info] doesn't carry
  * in Robolectric. For Compose, [info] is the node info Compose builds from the unmerged semantics,
  * never the merged semantics. [traversalPosition] is the position Compose reports for screen
- * readers, null when Compose reports none for this node. [ordersTraversal] marks the root of a
- * Compose tree: the positions under it count from its own first node, and the whole tree is read
- * where it is in the tree around it.
+ * readers, null when Compose reports none for this node, as for a node out of view.
+ * [scrolledIn] places such a node where Compose would order it once it is in view, see
+ * [scrolledInOrder]. [ordersTraversal] marks the root of a Compose tree: the positions under it
+ * count from its own first node, and the whole tree is read where it is in the tree around it.
  */
 internal data class A11yNode(
   val info: NodeFacts,
@@ -25,6 +33,7 @@ internal data class A11yNode(
   val children: List<A11yNode>,
   val source: NodeSource,
   val traversalPosition: Int? = null,
+  val scrolledIn: ScrolledIn? = null,
   val ordersTraversal: Boolean = false,
 ) {
   // The rules call each other down the tree, so each is worked out once per node.
@@ -34,7 +43,8 @@ internal data class A11yNode(
 
 /**
  * What TalkBack knows about a node that its node info doesn't carry in Robolectric, read from the
- * semantics or the View while the tree is built.
+ * semantics or the View while the tree is built. Besides this, the semantics are read only in
+ * AccessibilityLegendOffscreenNodeInfo.kt, for a node Compose builds no node info for.
  */
 internal sealed interface NodeSource {
   /**
@@ -54,8 +64,9 @@ internal sealed interface NodeSource {
 
 /**
  * What the TalkBack rules read from the node info of a node, and nothing else. Built from the node
- * info by [factsOf], which reads where an API level or AndroidX decides where the node info keeps a
- * fact.
+ * info by [factsOf], so the rules read the same facts whether Compose built the node info or
+ * [OffscreenNodeInfos] did, which the parity test in the sample checks for every node in view.
+ * Read where an API level or AndroidX decides where the node info keeps a fact.
  */
 internal data class NodeFacts(
   val text: String?,

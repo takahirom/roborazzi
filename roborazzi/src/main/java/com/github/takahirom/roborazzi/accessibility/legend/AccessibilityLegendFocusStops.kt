@@ -11,24 +11,32 @@ internal class Stop(val node: A11yNode, val sortKey: List<Int>, val collection: 
 
 /**
  * The order of the nodes under one Compose root, or of the Views outside of any. A node Compose
- * doesn't order is read after the ordered node before it in the tree. A Compose root starts a new
- * order, which [prefix], the key of the root in the order around it, places as a whole.
+ * doesn't order is read where its [A11yNode.scrolledIn] places it, or else after the node before it
+ * in the tree. A Compose root starts
+ * a new order, which [prefix], the key of the root in the order around it, places as a whole.
  */
 internal class TraversalOrder(private val prefix: List<Int>) {
   private var lastPosition = -1
+  private var lastRank = -1
   private var sequence = 0
 
   fun visit(node: A11yNode) {
-    node.traversalPosition?.let {
-      lastPosition = it
+    val position = node.traversalPosition
+    if (position != null) {
+      lastPosition = position
+      lastRank = -1
+      sequence = 0
+    } else if (node.scrolledIn != null) {
+      lastPosition = node.scrolledIn.afterPosition
+      lastRank = node.scrolledIn.rank
       sequence = 0
     }
   }
 
   fun keyOf(node: A11yNode): List<Int> =
-    prefix + (node.traversalPosition?.let { listOf(it, 0) } ?: listOf(lastPosition, ++sequence))
+    prefix + (node.traversalPosition?.let { listOf(it, -1, 0) } ?: listOf(lastPosition, lastRank, ++sequence))
 
-  fun inner(): TraversalOrder = TraversalOrder(prefix + listOf(lastPosition, ++sequence))
+  fun inner(): TraversalOrder = TraversalOrder(prefix + listOf(lastPosition, lastRank, ++sequence))
 }
 
 internal val SORT_KEY_ORDER = Comparator<List<Int>> { a, b ->
@@ -56,7 +64,12 @@ internal fun withoutHidden(node: A11yNode, walk: LegendWalk): List<A11yNode> {
   val children = node.children.flatMap { withoutHidden(it, walk) }
   if (!isHidden(node, walk)) return listOf(node.copy(children = children))
   val first = children.firstOrNull() ?: return emptyList()
-  return listOf(first.copy(traversalPosition = first.traversalPosition ?: node.traversalPosition)) + children.drop(1)
+  return listOf(
+    first.copy(
+      traversalPosition = first.traversalPosition ?: node.traversalPosition,
+      scrolledIn = first.scrolledIn ?: node.scrolledIn,
+    ),
+  ) + children.drop(1)
 }
 
 internal fun collectVisibleStops(tree: A11yNode, walk: LegendWalk) {

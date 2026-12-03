@@ -734,11 +734,12 @@ The legend follows the rules TalkBack uses to choose its focus stops and what it
 `AccessibilityNodeInfo` tree that TalkBack reads: the one of each View, so `AccessibilityDelegate`s are taken into
 account, and the one Compose builds for each node of its unmerged semantics tree. Views and Compose follow the same
 rules, so, as with TalkBack, a clickable element inside a merged row gets its own focus stop, and a dialog hides the
-screen below it. Compose content is ordered the way Compose reports to screen readers. Compose computes the order only
-while a screen reader is on, so the capture turns one on in Robolectric while it reads the tree and restores the
-previous state afterwards. The screenshot itself is taken before that. `RecyclerView` prepares its items for screen
-readers only when it binds them while one is on, as it always is with TalkBack, so the legend reads its items as they
-would be then.
+screen below it. Compose content is ordered the way Compose reports to screen readers. Compose reports no order for an
+element scrolled out of the screen, so the legend puts it where Compose orders it once it is scrolled into view. Compose
+computes the order only while a screen reader is on, so the capture turns one on in Robolectric while it reads the tree
+and restores the previous state afterwards. The screenshot itself is taken before that. `RecyclerView` prepares its
+items for screen readers only when it binds them while one is on, as it always is with TalkBack, so the legend reads its
+items as they would be then.
 
 The legend doesn't run TalkBack. Its focus stops, labels, states and actions are checked against TalkBack 16 recordings
 of the patterns in the `sample-android` module (see `scripts/talkback-oracle`), not word for word. For a list longer
@@ -750,8 +751,6 @@ Known limitations:
 - A list that is longer than the screen shows only the items on the screenshot. TalkBack scrolls the list and reads the
   other items too, but `LazyColumn` and `RecyclerView` don't create the items outside of the screen, so they are not in
   the tree when the legend is made.
-- An element of a Compose scroll view, such as a `Column` with `verticalScroll`, that is scrolled out of the screen is
-  left out: Compose gives no `AccessibilityNodeInfo` for it.
 - A View that is a live region announces the changes of its children too, so the legend shows it on the focus stops
   inside it. Compose announces a change from the node that changed, so a Compose live region is shown only on a focus
   stop that declares it. The recordings check where TalkBack stops in a live region, not what it says when the region
@@ -763,6 +762,8 @@ Known limitations:
   widgets) are not expanded: their virtual children don't appear in the legend.
 - A View is read in the order of the View tree: `accessibilityTraversalBefore` and `accessibilityTraversalAfter` are not
   taken into account.
+- A `ViewPager` keeps the pages next to the one shown, and the legend shows their elements as `offscreen`, but TalkBack
+  doesn't move to another page when it moves through the screen.
 
 The legend shows the position only in a list or a group with a single row or column. TalkBack also says the size of a
 list ("In list, 30 items"), and its description, when the focus moves into it from outside; the legend leaves that

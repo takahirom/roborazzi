@@ -186,6 +186,17 @@ public final class com/github/takahirom/roborazzi/accessibility/legend/Accessibi
 	public static final fun accessibilityLegendStops (Lcom/github/takahirom/roborazzi/RoboComponent;)Ljava/util/List;
 }
 
+public final class com/github/takahirom/roborazzi/accessibility/legend/AccessibilityLegendOffscreenNodeInfoComparison {
+	public final fun getCompared ()I
+	public final fun getMismatches ()Ljava/util/List;
+}
+
+public final class com/github/takahirom/roborazzi/accessibility/legend/AccessibilityLegendParityChecks {
+	public static final fun accessibilityLegendOffscreenNodeInfoComparison (Lcom/github/takahirom/roborazzi/RoboComponent$Screen;)Lcom/github/takahirom/roborazzi/accessibility/legend/AccessibilityLegendOffscreenNodeInfoComparison;
+	public static final fun accessibilityLegendTraversalOrderMismatches (Lcom/github/takahirom/roborazzi/RoboComponent$Screen;)Ljava/util/List;
+	public static final fun accessibilityLegendUncoveredNodeMismatches (Lcom/github/takahirom/roborazzi/RoboComponent$Screen;)Ljava/util/List;
+}
+
 public final class com/github/takahirom/roborazzi/accessibility/legend/AccessibilityLegendStop {
 	public final fun getActions ()Ljava/util/List;
 	public final fun getClickable ()Z

@@ -231,12 +231,7 @@ class A11yLegendTalkBackOracleTest(private val patternId: String, private val fi
      * The number of focus stops on the screenshot of each list longer than the screen, which
      * TalkBack scrolls through.
      */
-    private val STOPS_ON_SCREEN = mapOf(
-      "B12" to 17, "E9" to 20, "E11" to 17,
-      // Compose gives no node info for the lines of a Column scrolled out of the screen, so the
-      // legend shows only the lines on it until it builds the node info for them.
-      "F6" to 20,
-    )
+    private val STOPS_ON_SCREEN = mapOf("B12" to 17, "E9" to 20, "E11" to 17)
 
     /**
      * What TalkBack says about the screen rather than the stop: entering a list, with the
