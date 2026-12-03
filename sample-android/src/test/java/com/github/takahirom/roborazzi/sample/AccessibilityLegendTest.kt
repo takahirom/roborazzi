@@ -462,6 +462,9 @@ class AccessibilityLegendTest {
           addView(EditText(activity).apply { id = 42; hint = "Paris"; setText("Paris") })
           addView(TextView(activity).apply { text = "Origin"; labelFor = 43 })
           addView(EditText(activity).apply { id = 43; hint = "Paris" })
+          // With no label, the hint names the field, filled or not.
+          addView(EditText(activity).apply { hint = "City"; setText("City") })
+          addView(EditText(activity).apply { hint = "City" })
         },
       )
     }
@@ -478,6 +481,9 @@ class AccessibilityLegendTest {
       3. "Origin"
       4. "Origin" · EditText
          hint: "Paris"
+      5. "City" · EditText
+         value: "City"
+      6. "City" · EditText
       """.trimIndent(),
       accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
     )
