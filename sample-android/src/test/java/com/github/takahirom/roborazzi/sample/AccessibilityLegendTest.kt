@@ -52,6 +52,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.core.view.ViewCompat
+import com.github.takahirom.roborazzi.accessibility.legend.accessibilityLegendOffscreenNodeInfoComparison
 import com.github.takahirom.roborazzi.accessibility.legend.accessibilityLegendStops
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.AccessibilityDelegateCompat
@@ -1671,6 +1672,31 @@ class AccessibilityLegendTest {
     val legend = accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions()))
 
     assertTrue(legend, legend.contains("value: \"Email\""))
+  }
+
+  @Test
+  fun composeLegendTextReadsTheTextsInAHiddenBoxOutOfViewAsInView() {
+    // Hiding a Box that doesn't merge its children hides the Box only, not the texts in it, in view
+    // and out of view alike.
+    composeTestRule.setContent {
+      Column(modifier = Modifier.size(200.dp).verticalScroll(rememberScrollState())) {
+        Box(modifier = Modifier.semantics { hideFromAccessibility() }) {
+          Text(text = "In view", modifier = Modifier.height(100.dp))
+        }
+        Spacer(modifier = Modifier.height(200.dp))
+        Box(modifier = Modifier.semantics { hideFromAccessibility() }) {
+          Text(text = "Out of view", modifier = Modifier.height(100.dp))
+        }
+      }
+    }
+
+    assertEquals(
+      """
+      1. "In view"
+      2. "Out of view" · offscreen
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())),
+    )
   }
 
   @Test

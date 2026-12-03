@@ -460,6 +460,15 @@ internal fun composeRoots(view: View): List<ViewRootForTest> = when (view) {
 /** InvisibleToUser, and HideFromAccessibility, which replaces it since Compose UI 1.8. */
 internal val HIDDEN_KEYS = setOf("InvisibleToUser", "HideFromAccessibility")
 
+/**
+ * Hidden from screen readers but not its children: hideFromAccessibility or invisibleToUser on a
+ * node that doesn't merge them (B9b). Compose hides the children of a node made transparent.
+ */
+internal fun hidesOnlyItself(node: SemanticsNode): Boolean =
+  node.config.any { (key, _) -> key.name in HIDDEN_KEYS } &&
+    !node.config.isMergingSemanticsOfDescendants &&
+    !isTransparent(node)
+
 // SemanticsProperties.LinkTestMarker, which Compose UI doesn't make public.
 internal const val LINK_KEY = "LinkTestMarker"
 

@@ -42,7 +42,21 @@ internal fun buildComposeTree(startNode: SemanticsNode, outerHolder: ComposeHold
   val scrolledIn = scrolledInOrder(unmergedRoot, positions, ::nodeFacts)
   val androidViewHolders = androidViewHolders(root.view)
   fun build(node: SemanticsNode): List<A11yNode> {
-    val info = nodeFacts(node) ?: return emptyList()
+    val info = nodeFacts(node) ?: return if (hidesOnlyItself(node)) {
+      // Compose gives such a node node info in view, which [withoutHidden] leaves out for its
+      // children, but no node info is built for it out of view, so its children take its place
+      // here in the same way.
+      val children = node.children.flatMap(::build)
+      val first = children.firstOrNull() ?: return emptyList()
+      listOf(
+        first.copy(
+          traversalPosition = first.traversalPosition ?: positions[node.id],
+          scrolledIn = first.scrolledIn ?: scrolledIn[node.id],
+        ),
+      ) + children.drop(1)
+    } else {
+      emptyList()
+    }
     androidViewHolders[node.layoutInfo]?.let { holder ->
       // Compose gives screen readers the holder View of an AndroidView in place of its node, and
       // TalkBack stops at the Views in it as in a View layout (F4b), where Compose would order the
