@@ -1,0 +1,32 @@
+# TalkBack 16.0.0.738667889, API 36, recorded by scripts/talkback-oracle/record.py
+# One line per focus stop: spoken text, then | and the hint if TalkBack gives one
+1. Title 0, Detail 0, 1 of 30, In list, 30 items
+2. Title 1, Detail 1, 2 of 30
+3. Title 2, Detail 2, 3 of 30
+4. Title 3, Detail 3, 4 of 30
+5. Title 4, Detail 4, 5 of 30
+6. Title 5, Detail 5, 6 of 30
+7. Title 6, Detail 6, 7 of 30
+8. Title 7, Detail 7, 8 of 30
+9. Title 8, Detail 8, 9 of 30
+10. Title 9, Detail 9, 10 of 30
+11. Title 10, Detail 10, 11 of 30
+12. Title 11, Detail 11, 12 of 30
+13. Title 12, Detail 12, 13 of 30
+14. Title 13, Detail 13, 14 of 30
+15. Title 14, Detail 14, 15 of 30
+16. Title 15, Detail 15, 16 of 30
+17. Title 16, Detail 16, 17 of 30
+18. Title 17, Detail 17, 18 of 30
+19. Title 18, Detail 18, 19 of 30
+20. Title 19, Detail 19, 20 of 30
+21. Title 20, Detail 20, 21 of 30
+22. Title 21, Detail 21, 22 of 30
+23. Title 22, Detail 22, 23 of 30
+24. Title 23, Detail 23, 24 of 30
+25. Title 24, Detail 24, 25 of 30
+26. Title 25, Detail 25, 26 of 30
+27. Title 26, Detail 26, 27 of 30
+28. Title 27, Detail 27, 28 of 30
+29. Title 28, Detail 28, 29 of 30
+30. Title 29, Detail 29, 30 of 30
