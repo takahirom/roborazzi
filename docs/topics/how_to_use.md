@@ -374,12 +374,14 @@ Known limitations:
 - A `ListView` or a `GridView` is not read as a list: its items get no position and no click action. Like
   `RecyclerView`, it prepares its items for screen readers only when it binds them while one is on, but the legend
   doesn't redo that for it.
+- Views that expose virtual children through their own `AccessibilityNodeProvider` (for example charts or custom
+  widgets) are not expanded: their virtual children don't appear in the legend.
+- A View is read in the order of the View tree: `accessibilityTraversalBefore` and `accessibilityTraversalAfter` are not
+  taken into account.
 
 The legend shows the position only in a list or a group with a single row or column. TalkBack also says the size of a
 list ("In list, 30 items"), and its description, when the focus moves into it from outside; the legend leaves that
 out, as it depends on where the focus comes from.
-Views that expose virtual children through their own `AccessibilityNodeProvider` (for example charts or custom widgets)
-are not expanded: their virtual children don't appear in the legend.
 
 ## Roborazzi options
 
