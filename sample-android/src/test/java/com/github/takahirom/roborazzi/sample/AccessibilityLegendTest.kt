@@ -398,14 +398,16 @@ class AccessibilityLegendTest {
         }
       }
     }
-    fun labels() = accessibilityLegendText(
+    fun legendText() = accessibilityLegendText(
       RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())
-    ).lines().map { it.substringAfter("\"").substringBefore("\"") }
-    val inOrder = listOf("A", "B", "C", "D", "E", "F", "G", "H")
+    )
+    fun inOrder(offscreen: String) = "ABCDEFGH".mapIndexed { index, label ->
+      "${index + 1}. \"$label\"" + if (label in offscreen) " · offscreen" else ""
+    }.joinToString("\n")
     // A to D in view, then E to H in view, with A to D above the view.
-    assertEquals(inOrder, labels())
+    assertEquals(inOrder(offscreen = "EFGH"), legendText())
     composeTestRule.runOnIdle { runBlocking { scrollState.scrollTo(scrollState.maxValue) } }
-    assertEquals(inOrder, labels())
+    assertEquals(inOrder(offscreen = "ABCD"), legendText())
   }
 
   /**
