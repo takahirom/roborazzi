@@ -37,7 +37,8 @@ internal data class AccessibilityLegendEntry(
  * [states] are the states TalkBack reads, and [actions] what double tap and the other gestures do
  * when TalkBack hints at them with a label. [hasAction] is true when TalkBack gives a hint for
  * the stop, and [hasActionsMenu] when the hint says that actions are available in TalkBack's
- * actions menu: custom actions, links, expand and collapse. [position] is the position in a list or a group, such as "2 of 3".
+ * actions menu: custom actions, links, expand and collapse. [position] is the position in a list
+ * or a group, such as "2 of 3".
  */
 @InternalRoborazziApi
 class AccessibilityLegendStop internal constructor(
@@ -88,9 +89,10 @@ fun accessibilityLegendText(rootComponent: RoboComponent): String {
  * 1. Build the tree TalkBack walks ([A11yNode]): the [AccessibilityNodeInfo] of every View, and
  *    for Compose the node info its accessibility delegate builds for each node of the unmerged
  *    semantics tree. See AccessibilityLegendViewTree.kt and AccessibilityLegendComposeTree.kt.
- * 2. Apply TalkBack's rules to that tree: where TalkBack stops, in AccessibilityLegendFocusStops.kt,
- *    and what it reads at each stop, in AccessibilityLegendStopReading.kt. The rules read the tree
- *    only, so Views and Compose follow the same rules.
+ * 2. Apply TalkBack's rules to that tree: where TalkBack stops, in
+ *    AccessibilityLegendFocusStops.kt, and what it reads at each stop, in
+ *    AccessibilityLegendStopReading.kt. The rules read the tree only, so Views and Compose follow
+ *    the same rules.
  *
  * What the rules read is in one place, AccessibilityLegendNode.kt: [NodeFacts], read from the node
  * info only, and [NodeSource], the few things TalkBack knows that the node info in Robolectric

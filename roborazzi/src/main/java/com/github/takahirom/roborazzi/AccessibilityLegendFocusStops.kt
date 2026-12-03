@@ -137,8 +137,8 @@ internal fun collectVisibleStops(tree: A11yNode, walk: LegendWalk) {
  * Hidden from TalkBack: hideFromAccessibility, invisibleToUser, alpha 0. Compose hides the children
  * of a node made transparent, and from Compose UI 1.13 those of a merging node hidden too, and a
  * View hides those of a View that is not visible, but hideFromAccessibility on a Compose node that
- * doesn't merge hides only that node (B9b). An element scrolled out of the screen is not visible to the user either, but TalkBack
- * scrolls to it, so it stays in the legend marked as offscreen.
+ * doesn't merge hides only that node (B9b). An element scrolled out of the screen is not visible
+ * to the user either, but TalkBack scrolls to it, so it stays in the legend marked as offscreen.
  */
 internal fun isHidden(node: A11yNode, walk: LegendWalk): Boolean =
   !node.info.isVisibleToUser && !isOffscreen(node, walk)
@@ -159,10 +159,11 @@ internal fun isActionable(node: A11yNode): Boolean = with(node.info) {
 
 /**
  * A list or a scroll view: TalkBack moves into its items instead of reading it as one. A
- * RecyclerView or a ScrollView is one even when it can't scroll, but a LazyColumn that can't
- * scroll is not: TalkBack reads each row of a short RecyclerView as one stop, and each text of a short LazyColumn
- * row as its own (E11b and E11c). A slider is not a list though it has scroll actions, which
- * adjust its value: TalkBack reads it as one stop even when its thumb is a child node (C10a).
+ * RecyclerView, a ListView, a GridView or a ScrollView is one even when it can't scroll, but a
+ * LazyColumn that can't scroll is not: TalkBack reads each row of a short RecyclerView as one
+ * stop, and each text of a short LazyColumn row as its own (E11b and E11c). A slider is not a list
+ * though it has scroll actions, which adjust its value: TalkBack reads it as one stop even when its
+ * thumb is a child node (C10a).
  */
 internal fun isContainer(node: A11yNode): Boolean = node.children.isNotEmpty() && (
   node.info.className in CONTAINER_CLASS_NAMES || node.info.has(ActionKind.Scroll) && node.info.rangeInfo == null
