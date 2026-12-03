@@ -94,6 +94,27 @@ class GeneratePreviewTestTest {
     }
   }
 
+  // https://github.com/takahirom/roborazzi/issues/1007
+  // ComposablePreview.invoke() returns a generic R since 0.10.0 instead of Unit,
+  // which changes its JVM descriptor.
+  @Test
+  fun whenUsingComposablePreviewScanner0_10AndRecordRunImagesShouldBeRecorded() {
+    RoborazziGradleRootProject(testProjectDir).previewModule.apply {
+      buildGradle.composablePreviewScannerVersion = "0.10.1"
+      record()
+      checkHasImages()
+    }
+  }
+
+  @Test
+  fun whenUsingComposablePreviewScanner0_11AndRecordRunImagesShouldBeRecorded() {
+    RoborazziGradleRootProject(testProjectDir).previewModule.apply {
+      buildGradle.composablePreviewScannerVersion = "0.11.0"
+      record()
+      checkHasImages()
+    }
+  }
+
   /**
    * Tests that GitHub Issue #732 should not occur: AGP 8.12+ should not cause task dependency errors
    * when running multiple KSP variant tasks simultaneously.
