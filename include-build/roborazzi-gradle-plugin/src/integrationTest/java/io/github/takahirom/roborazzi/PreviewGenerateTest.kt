@@ -86,10 +86,10 @@ class GeneratePreviewTestTest {
   @Test
   fun whenUsingOldComposablePreviewScannerVersionShouldBeError() {
     RoborazziGradleRootProject(testProjectDir).previewModule.apply {
-      buildGradle.composablePreviewScannerVersion = "0.6.1"
+      buildGradle.composablePreviewScannerVersion = "0.9.1"
 
       record(BuildType.BuildAndFail) {
-        assert(output.contains("Roborazzi: ComposablePreviewScanner version 0.7.0 or higher is required"))
+        assert(output.contains("Roborazzi: ComposablePreviewScanner version 0.10.0 or higher is required"))
       }
     }
   }
@@ -310,7 +310,7 @@ class PreviewModule(
     private val PATH = moduleName + "/build.gradle.kts"
     var isKmp = false
     var includePreviewScannerSupportDependenciy = true
-    var composablePreviewScannerVersion = "0.7.0"
+    var composablePreviewScannerVersion = "0.10.0"
     var useKsp = false
     var generatedTestClassCount: Int? = null
     var maxParallelForks: Int? = null
