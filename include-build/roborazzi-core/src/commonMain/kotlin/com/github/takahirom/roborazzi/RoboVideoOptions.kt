@@ -22,7 +22,8 @@ import kotlin.math.roundToLong
  * uniform dimensions with no undefined (black) margins. Defaults to white.
  */
 @ExperimentalRoborazziApi
-data class RoboVideoOptions(
+@Poko
+class RoboVideoOptions(
   val fps: Int = 10,
   val settleTimeoutMillis: Long = 3_000,
   val backgroundColor: Int = 0xFFFFFFFF.toInt(),
@@ -33,6 +34,19 @@ data class RoboVideoOptions(
       "settleTimeoutMillis must be >= 0 but was $settleTimeoutMillis"
     }
   }
+
+  // Binary-compatibility bridge for callers compiled while this was a data class. New options
+  // are added as constructor parameters, so copy() is not part of the source API.
+  @Deprecated("Binary compatibility only", level = DeprecationLevel.HIDDEN)
+  fun copy(
+    fps: Int = this.fps,
+    settleTimeoutMillis: Long = this.settleTimeoutMillis,
+    backgroundColor: Int = this.backgroundColor,
+  ): RoboVideoOptions = RoboVideoOptions(
+    fps = fps,
+    settleTimeoutMillis = settleTimeoutMillis,
+    backgroundColor = backgroundColor,
+  )
 
   /**
    * Virtual time advanced per recorded frame: 1000 / [fps] rounded to whole milliseconds (at

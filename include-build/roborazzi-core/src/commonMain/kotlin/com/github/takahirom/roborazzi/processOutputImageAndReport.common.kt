@@ -44,7 +44,8 @@ internal val roborazziReservedGoldenFileSuffixes: List<String> = listOf("_compar
  * Throws [IllegalArgumentException] when [goldenFilePath]'s name ends with a
  * suffix reserved by Roborazzi (see [roborazziReservedGoldenFileSuffixes]).
  */
-internal fun validateGoldenFileNameOrThrow(goldenFilePath: String) {
+@InternalRoborazziApi
+fun validateGoldenFileNameOrThrow(goldenFilePath: String) {
   roborazziReservedGoldenFileSuffixes.forEach {
     if (goldenFilePath.nameWithoutExtension.endsWith(it)) {
       throw IllegalArgumentException("The file name should not end with $it because it is reserved for Roborazzi")
@@ -279,7 +280,8 @@ private fun resolveOutputPath(directoryPath: String, fileName: String): String {
  * subdirectory is empty and the result is byte-for-byte identical to the previous
  * leaf-name behavior.
  */
-private fun resolveComparisonImagePath(
+@InternalRoborazziApi
+fun resolveComparisonImagePath(
   compareOutputDirectoryPath: String,
   goldenFilePath: String,
   suffix: String,
