@@ -1748,6 +1748,43 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun composeLegendTextLeavesOutTheViewsDrawnOutsideOfAnAndroidViewWithNoSize() {
+    // Compose gives screen readers no node for an AndroidView with no size and no semantics of its
+    // own, such as a click, so TalkBack never reaches its holder View or the Views drawn outside of
+    // it, unlike in a View layout.
+    composeTestRule.setContent {
+      Column(modifier = Modifier.size(200.dp).verticalScroll(rememberScrollState())) {
+        Text(text = "Top", modifier = Modifier.height(20.dp))
+        AndroidView(
+          factory = { context ->
+            FrameLayout(context).apply {
+              clipChildren = false
+              addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setOnClickListener {}
+                addView(TextView(context).apply { text = "A" })
+                addView(Button(context).apply { text = "C"; isAllCaps = false })
+              }, FrameLayout.LayoutParams(200, 200))
+              addView(Button(context).apply { text = "B"; isAllCaps = false }, FrameLayout.LayoutParams(200, 100).apply { topMargin = 200 })
+            }
+          },
+          modifier = Modifier.size(0.dp),
+          update = { (it.parent as ViewGroup).clipChildren = false },
+        )
+        Text(text = "Below", modifier = Modifier.height(200.dp))
+      }
+    }
+
+    assertEquals(
+      """
+      1. "Top"
+      2. "Below"
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())),
+    )
+  }
+
+  @Test
   fun composeLegendTextReadsAnAndroidViewThatItsScrollingParentScrollsOutOfAScreenLargerThanIt() {
     // Compose clips the AndroidView out of the column, which the View of the AndroidView can't see,
     // as it is still on the screen.
