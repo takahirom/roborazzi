@@ -1,6 +1,9 @@
 @file:JvmName("AccessibilityLegendParityChecks")
 
-package com.github.takahirom.roborazzi
+package com.github.takahirom.roborazzi.accessibility.legend
+
+import com.github.takahirom.roborazzi.InternalRoborazziApi
+import com.github.takahirom.roborazzi.RoboComponent
 
 // The checks of the parts of the legend ported from Compose against what Compose gives screen
 // readers. The tests of the sample module run them on the recorded patterns.

@@ -1,4 +1,4 @@
-package com.github.takahirom.roborazzi
+package com.github.takahirom.roborazzi.accessibility.legend
 
 import android.view.View
 import android.view.ViewGroup
@@ -7,18 +7,20 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.findRootCoordinates
-import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.roundToIntRect
-import androidx.compose.ui.unit.toRect
-import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.ScrollAxisRange
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.roundToIntRect
+import androidx.compose.ui.unit.toRect
+import androidx.compose.ui.unit.toSize
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import com.github.takahirom.roborazzi.RoboComponent
+import com.github.takahirom.roborazzi.roborazziErrorLog
 import java.lang.reflect.Field
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Method

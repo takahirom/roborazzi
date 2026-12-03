@@ -1,8 +1,9 @@
-package com.github.takahirom.roborazzi
+package com.github.takahirom.roborazzi.accessibility.legend
 
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.unit.LayoutDirection
+import com.github.takahirom.roborazzi.RoboComponent
 import kotlin.math.max
 import kotlin.math.min
 

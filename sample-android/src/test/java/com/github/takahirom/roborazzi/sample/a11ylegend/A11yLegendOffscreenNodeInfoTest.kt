@@ -10,9 +10,9 @@ import com.github.takahirom.roborazzi.InternalRoborazziApi
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.RoboComponent
 import com.github.takahirom.roborazzi.RoborazziOptions
-import com.github.takahirom.roborazzi.accessibilityLegendOffscreenNodeInfoComparison
-import com.github.takahirom.roborazzi.accessibilityLegendTraversalOrderMismatches
-import com.github.takahirom.roborazzi.accessibilityLegendUncoveredNodeMismatches
+import com.github.takahirom.roborazzi.accessibility.legend.accessibilityLegendOffscreenNodeInfoComparison
+import com.github.takahirom.roborazzi.accessibility.legend.accessibilityLegendTraversalOrderMismatches
+import com.github.takahirom.roborazzi.accessibility.legend.accessibilityLegendUncoveredNodeMismatches
 import com.github.takahirom.roborazzi.fetchRobolectricWindowRoots
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
