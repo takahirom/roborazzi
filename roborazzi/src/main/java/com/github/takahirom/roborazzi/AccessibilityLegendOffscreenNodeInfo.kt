@@ -321,8 +321,8 @@ private fun semanticsBounds(node: SemanticsNode): SemanticsBounds? {
 
 /**
  * [rect] in the coordinates of [from] moved into the coordinates of [to], without what the parents
- * of [from] and of [clipFrom] up to [to] clip out. The coordinates of a node are inside its modifiers, so the
- * clip of a scrolling parent itself applies only from the parent above it.
+ * of [from] and of [clipFrom] up to [to] clip out. The coordinates of a node are inside its
+ * modifiers, so the clip of a scrolling parent itself applies only from the parent above it.
  */
 private fun rectIn(to: LayoutCoordinates, from: LayoutCoordinates, rect: Rect, clipFrom: LayoutCoordinates): Rect? {
   // Both bounds are inside what the parents clip, and a node can be drawn out of a parent that

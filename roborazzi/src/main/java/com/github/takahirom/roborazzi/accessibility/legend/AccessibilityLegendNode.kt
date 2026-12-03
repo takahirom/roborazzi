@@ -43,8 +43,8 @@ internal data class A11yNode(
 
 /**
  * What TalkBack knows about a node that its node info doesn't carry in Robolectric, read from the
- * semantics or the View while the tree is built. Besides this, the semantics are read only by
- * [OffscreenNodeInfos], for a node Compose builds no node info for.
+ * semantics or the View while the tree is built. Besides this, the semantics are read only in
+ * AccessibilityLegendOffscreenNodeInfo.kt, for a node Compose builds no node info for.
  */
 internal sealed interface NodeSource {
   /**

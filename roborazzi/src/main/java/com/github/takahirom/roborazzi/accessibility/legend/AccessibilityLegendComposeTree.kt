@@ -113,9 +113,9 @@ internal fun composeNodeInfos(unmergedRoot: SemanticsNode, provider: Accessibili
  * the unmerged semantics of [node], never the merged ones, which TalkBack doesn't see: a merged
  * node keeps an actionable child out of its own text, and the child gets its own focus stop.
  *
- * No other code of the legend reads the semantics, except [OffscreenNodeInfos], which builds for a
- * node out of view the node info Compose gives it in view, and [composeTraversalOrder], which
- * orders the nodes as Compose does, from the facts here.
+ * No other code of the legend reads the semantics, except AccessibilityLegendOffscreenNodeInfo.kt,
+ * which builds for a node out of view the node info Compose gives it in view, and
+ * [composeTraversalOrder], which orders the nodes as Compose does, from the facts here.
  */
 internal class SemanticsReads(node: SemanticsNode) {
   private val config = node.config
