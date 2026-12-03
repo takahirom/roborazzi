@@ -20,11 +20,12 @@ internal const val TRAVERSAL_BEFORE =
 /**
  * The unmerged semantics tree under [startNode], with the node info Compose gives screen readers
  * for each node. TalkBack reads that tree, not the merged one: a merged node keeps an actionable
- * child out of its own text, and the child gets its own focus stop.
+ * child out of its own text, and the child gets its own focus stop. A captured AndroidView gives the
+ * Views in its holder View, which may be more than one.
  */
-internal fun buildComposeTree(startNode: SemanticsNode): A11yNode? {
-  val root = startNode.root as? ViewRootForTest ?: return null
-  val provider = root.view.accessibilityNodeProvider ?: return null
+internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
+  val root = startNode.root as? ViewRootForTest ?: return emptyList()
+  val provider = root.view.accessibilityNodeProvider ?: return emptyList()
   val unmergedRoot = root.semanticsOwner.unmergedRootSemanticsNode
   val start = unmergedRoot.findById(startNode.id) ?: startNode
   val infos = mutableMapOf<Int, AccessibilityNodeInfo>()
@@ -81,7 +82,7 @@ internal fun buildComposeTree(startNode: SemanticsNode): A11yNode? {
   }
   // The holder of an AndroidView whose node Compose gives no node info, such as one covered by
   // another, is not given to screen readers either (F4c).
-  return build(start).singleOrNull()?.copy(ordersTraversal = true)
+  return build(start).map { it.copy(ordersTraversal = true) }
 }
 
 /**

@@ -16,7 +16,8 @@ private fun buildViewTree(view: View): A11yNode? {
   // parent may be a transparent View that is not important for accessibility, which the tree skips.
   if (view.visibility != View.VISIBLE || isTransparent(view)) return null
   if (hasCompose && view is ViewRootForTest) {
-    return buildComposeTree(startNode = view.semanticsOwner.unmergedRootSemanticsNode)
+    // The root node is never an AndroidView, so it gives one tree at most.
+    return buildComposeTree(startNode = view.semanticsOwner.unmergedRootSemanticsNode).singleOrNull()
   }
   val clippedOut = isClippedOut(view)
   // TalkBack reaches a View clipped out of view only when it can scroll the View into view.

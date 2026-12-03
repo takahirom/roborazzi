@@ -852,6 +852,36 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun composeLegendTextReadsAllTheViewsOfACapturedAndroidViewWithNoSize() {
+    // The Views drawn outside of a holder View with no size take its place, all of them, when the
+    // AndroidView itself is captured too.
+    composeTestRule.setContent {
+      Column(modifier = Modifier.size(200.dp)) {
+        Text(text = "Top", modifier = Modifier.height(100.dp))
+        AndroidView(
+          factory = { context ->
+            FrameLayout(context).apply {
+              clipChildren = false
+              addView(Button(context).apply { text = "A"; isAllCaps = false }, FrameLayout.LayoutParams(200, 100))
+              addView(Button(context).apply { text = "B"; isAllCaps = false }, FrameLayout.LayoutParams(200, 100).apply { topMargin = 100 })
+            }
+          },
+          modifier = Modifier.size(0.dp).clickable {}.testTag("holder"),
+          update = { (it.parent as ViewGroup).clipChildren = false },
+        )
+      }
+    }
+
+    assertEquals(
+      """
+      1. "A" · Button · offscreen
+      2. "B" · Button · offscreen
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(composeTestRule.onNodeWithTag("holder").fetchSemanticsNode(), RoborazziOptions())),
+    )
+  }
+
+  @Test
   fun composeLegendTextFollowsTheTraversalOrderThroughAnAndroidView() {
     composeTestRule.setContent {
       Column {

@@ -129,7 +129,7 @@ internal fun collectAccessibilityLegendEntries(
         is LegendSource.Compose -> {
           val nodeBounds = source.node.boundsInWindow
           walk.origin = Rect(nodeBounds.left.roundToInt(), nodeBounds.top.roundToInt(), 0, 0)
-          listOfNotNull(buildComposeTree(startNode = source.node))
+          buildComposeTree(startNode = source.node)
         }
       }
       trees.forEach { tree -> collectStops(tree = tree, walk = walk) }
