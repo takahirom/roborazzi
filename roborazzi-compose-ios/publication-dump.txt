@@ -22,7 +22,7 @@ publication iosArm64
     dependency io.github.takahirom.roborazzi:roborazzi-painter requires=${VERSION}
     dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
     dependency org.jetbrains.compose.runtime:runtime requires=1.10.3
-    file roborazzi-compose-ios-iosArm64Main.klib
+    file roborazzi-compose-ios-iosArm64Main.klib url=roborazzi-compose-ios-iosarm64-${VERSION}.klib
   variant iosArm64MetadataElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=non-jvm
@@ -36,7 +36,7 @@ publication iosArm64
     dependency io.github.takahirom.roborazzi:roborazzi-painter requires=${VERSION}
     dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
     dependency org.jetbrains.compose.runtime:runtime requires=1.10.3
-    file roborazzi-compose-ios-iosarm64-metadata.jar
+    file roborazzi-compose-ios-iosarm64-metadata.jar url=roborazzi-compose-ios-iosarm64-${VERSION}-metadata.jar
   variant iosArm64ResourcesElements-published
     attribute org.gradle.category=library
     attribute org.gradle.dependency.bundling=external
@@ -52,7 +52,7 @@ publication iosArm64
     dependency io.github.takahirom.roborazzi:roborazzi-painter requires=${VERSION}
     dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
     dependency org.jetbrains.compose.runtime:runtime requires=1.10.3
-    file roborazzi-compose-ios.kotlin_resources.zip
+    file roborazzi-compose-ios.kotlin_resources.zip url=roborazzi-compose-ios-iosarm64-${VERSION}-kotlin_resources.kotlin_resources.zip
   variant iosArm64SourcesElements-published
     attribute org.gradle.category=documentation
     attribute org.gradle.dependency.bundling=external
@@ -61,7 +61,7 @@ publication iosArm64
     attribute org.gradle.usage=kotlin-runtime
     attribute org.jetbrains.kotlin.native.target=ios_arm64
     attribute org.jetbrains.kotlin.platform.type=native
-    file roborazzi-compose-ios-iosarm64-sources.jar
+    file roborazzi-compose-ios-iosarm64-sources.jar url=roborazzi-compose-ios-iosarm64-${VERSION}-sources.jar
 
 publication iosSimulatorArm64
   artifact io.github.takahirom.roborazzi:roborazzi-compose-ios-iossimulatorarm64:${VERSION}
@@ -87,7 +87,7 @@ publication iosSimulatorArm64
     dependency io.github.takahirom.roborazzi:roborazzi-painter requires=${VERSION}
     dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
     dependency org.jetbrains.compose.runtime:runtime requires=1.10.3
-    file roborazzi-compose-ios-iosSimulatorArm64Main.klib
+    file roborazzi-compose-ios-iosSimulatorArm64Main.klib url=roborazzi-compose-ios-iossimulatorarm64-${VERSION}.klib
   variant iosSimulatorArm64MetadataElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=non-jvm
@@ -101,7 +101,7 @@ publication iosSimulatorArm64
     dependency io.github.takahirom.roborazzi:roborazzi-painter requires=${VERSION}
     dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
     dependency org.jetbrains.compose.runtime:runtime requires=1.10.3
-    file roborazzi-compose-ios-iossimulatorarm64-metadata.jar
+    file roborazzi-compose-ios-iossimulatorarm64-metadata.jar url=roborazzi-compose-ios-iossimulatorarm64-${VERSION}-metadata.jar
   variant iosSimulatorArm64ResourcesElements-published
     attribute org.gradle.category=library
     attribute org.gradle.dependency.bundling=external
@@ -117,7 +117,7 @@ publication iosSimulatorArm64
     dependency io.github.takahirom.roborazzi:roborazzi-painter requires=${VERSION}
     dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
     dependency org.jetbrains.compose.runtime:runtime requires=1.10.3
-    file roborazzi-compose-ios.kotlin_resources.zip
+    file roborazzi-compose-ios.kotlin_resources.zip url=roborazzi-compose-ios-iossimulatorarm64-${VERSION}-kotlin_resources.kotlin_resources.zip
   variant iosSimulatorArm64SourcesElements-published
     attribute org.gradle.category=documentation
     attribute org.gradle.dependency.bundling=external
@@ -126,7 +126,7 @@ publication iosSimulatorArm64
     attribute org.gradle.usage=kotlin-runtime
     attribute org.jetbrains.kotlin.native.target=ios_simulator_arm64
     attribute org.jetbrains.kotlin.platform.type=native
-    file roborazzi-compose-ios-iossimulatorarm64-sources.jar
+    file roborazzi-compose-ios-iossimulatorarm64-sources.jar url=roborazzi-compose-ios-iossimulatorarm64-${VERSION}-sources.jar
 
 publication iosX64
   artifact io.github.takahirom.roborazzi:roborazzi-compose-ios-iosx64:${VERSION}
@@ -152,7 +152,7 @@ publication iosX64
     dependency io.github.takahirom.roborazzi:roborazzi-painter requires=${VERSION}
     dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
     dependency org.jetbrains.compose.runtime:runtime requires=1.10.3
-    file roborazzi-compose-ios-iosX64Main.klib
+    file roborazzi-compose-ios-iosX64Main.klib url=roborazzi-compose-ios-iosx64-${VERSION}.klib
   variant iosX64MetadataElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=non-jvm
@@ -166,7 +166,7 @@ publication iosX64
     dependency io.github.takahirom.roborazzi:roborazzi-painter requires=${VERSION}
     dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
     dependency org.jetbrains.compose.runtime:runtime requires=1.10.3
-    file roborazzi-compose-ios-iosx64-metadata.jar
+    file roborazzi-compose-ios-iosx64-metadata.jar url=roborazzi-compose-ios-iosx64-${VERSION}-metadata.jar
   variant iosX64ResourcesElements-published
     attribute org.gradle.category=library
     attribute org.gradle.dependency.bundling=external
@@ -182,7 +182,7 @@ publication iosX64
     dependency io.github.takahirom.roborazzi:roborazzi-painter requires=${VERSION}
     dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
     dependency org.jetbrains.compose.runtime:runtime requires=1.10.3
-    file roborazzi-compose-ios.kotlin_resources.zip
+    file roborazzi-compose-ios.kotlin_resources.zip url=roborazzi-compose-ios-iosx64-${VERSION}-kotlin_resources.kotlin_resources.zip
   variant iosX64SourcesElements-published
     attribute org.gradle.category=documentation
     attribute org.gradle.dependency.bundling=external
@@ -191,7 +191,7 @@ publication iosX64
     attribute org.gradle.usage=kotlin-runtime
     attribute org.jetbrains.kotlin.native.target=ios_x64
     attribute org.jetbrains.kotlin.platform.type=native
-    file roborazzi-compose-ios-iosx64-sources.jar
+    file roborazzi-compose-ios-iosx64-sources.jar url=roborazzi-compose-ios-iosx64-${VERSION}-sources.jar
 
 publication kotlinMultiplatform
   artifact io.github.takahirom.roborazzi:roborazzi-compose-ios:${VERSION}
@@ -209,14 +209,14 @@ publication kotlinMultiplatform
     attribute org.gradle.usage=kotlin-api
     attribute org.jetbrains.kotlin.native.target=ios_arm64
     attribute org.jetbrains.kotlin.platform.type=native
-    available-at io.github.takahirom.roborazzi:roborazzi-compose-ios-iosarm64:${VERSION}
+    available-at io.github.takahirom.roborazzi:roborazzi-compose-ios-iosarm64:${VERSION} url=../../roborazzi-compose-ios-iosarm64/${VERSION}/roborazzi-compose-ios-iosarm64-${VERSION}.module
   variant iosArm64MetadataElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=non-jvm
     attribute org.gradle.usage=kotlin-metadata
     attribute org.jetbrains.kotlin.native.target=ios_arm64
     attribute org.jetbrains.kotlin.platform.type=native
-    available-at io.github.takahirom.roborazzi:roborazzi-compose-ios-iosarm64:${VERSION}
+    available-at io.github.takahirom.roborazzi:roborazzi-compose-ios-iosarm64:${VERSION} url=../../roborazzi-compose-ios-iosarm64/${VERSION}/roborazzi-compose-ios-iosarm64-${VERSION}.module
   variant iosArm64ResourcesElements-published
     attribute org.gradle.category=library
     attribute org.gradle.dependency.bundling=external
@@ -225,7 +225,7 @@ publication kotlinMultiplatform
     attribute org.gradle.usage=kotlin-multiplatformresources
     attribute org.jetbrains.kotlin.native.target=ios_arm64
     attribute org.jetbrains.kotlin.platform.type=native
-    available-at io.github.takahirom.roborazzi:roborazzi-compose-ios-iosarm64:${VERSION}
+    available-at io.github.takahirom.roborazzi:roborazzi-compose-ios-iosarm64:${VERSION} url=../../roborazzi-compose-ios-iosarm64/${VERSION}/roborazzi-compose-ios-iosarm64-${VERSION}.module
   variant iosArm64SourcesElements-published
     attribute org.gradle.category=documentation
     attribute org.gradle.dependency.bundling=external
@@ -234,21 +234,21 @@ publication kotlinMultiplatform
     attribute org.gradle.usage=kotlin-runtime
     attribute org.jetbrains.kotlin.native.target=ios_arm64
     attribute org.jetbrains.kotlin.platform.type=native
-    available-at io.github.takahirom.roborazzi:roborazzi-compose-ios-iosarm64:${VERSION}
+    available-at io.github.takahirom.roborazzi:roborazzi-compose-ios-iosarm64:${VERSION} url=../../roborazzi-compose-ios-iosarm64/${VERSION}/roborazzi-compose-ios-iosarm64-${VERSION}.module
   variant iosSimulatorArm64ApiElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=non-jvm
     attribute org.gradle.usage=kotlin-api
     attribute org.jetbrains.kotlin.native.target=ios_simulator_arm64
     attribute org.jetbrains.kotlin.platform.type=native
-    available-at io.github.takahirom.roborazzi:roborazzi-compose-ios-iossimulatorarm64:${VERSION}
+    available-at io.github.takahirom.roborazzi:roborazzi-compose-ios-iossimulatorarm64:${VERSION} url=../../roborazzi-compose-ios-iossimulatorarm64/${VERSION}/roborazzi-compose-ios-iossimulatorarm64-${VERSION}.module
   variant iosSimulatorArm64MetadataElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=non-jvm
     attribute org.gradle.usage=kotlin-metadata
     attribute org.jetbrains.kotlin.native.target=ios_simulator_arm64
     attribute org.jetbrains.kotlin.platform.type=native
-    available-at io.github.takahirom.roborazzi:roborazzi-compose-ios-iossimulatorarm64:${VERSION}
+    available-at io.github.takahirom.roborazzi:roborazzi-compose-ios-iossimulatorarm64:${VERSION} url=../../roborazzi-compose-ios-iossimulatorarm64/${VERSION}/roborazzi-compose-ios-iossimulatorarm64-${VERSION}.module
   variant iosSimulatorArm64ResourcesElements-published
     attribute org.gradle.category=library
     attribute org.gradle.dependency.bundling=external
@@ -257,7 +257,7 @@ publication kotlinMultiplatform
     attribute org.gradle.usage=kotlin-multiplatformresources
     attribute org.jetbrains.kotlin.native.target=ios_simulator_arm64
     attribute org.jetbrains.kotlin.platform.type=native
-    available-at io.github.takahirom.roborazzi:roborazzi-compose-ios-iossimulatorarm64:${VERSION}
+    available-at io.github.takahirom.roborazzi:roborazzi-compose-ios-iossimulatorarm64:${VERSION} url=../../roborazzi-compose-ios-iossimulatorarm64/${VERSION}/roborazzi-compose-ios-iossimulatorarm64-${VERSION}.module
   variant iosSimulatorArm64SourcesElements-published
     attribute org.gradle.category=documentation
     attribute org.gradle.dependency.bundling=external
@@ -266,21 +266,21 @@ publication kotlinMultiplatform
     attribute org.gradle.usage=kotlin-runtime
     attribute org.jetbrains.kotlin.native.target=ios_simulator_arm64
     attribute org.jetbrains.kotlin.platform.type=native
-    available-at io.github.takahirom.roborazzi:roborazzi-compose-ios-iossimulatorarm64:${VERSION}
+    available-at io.github.takahirom.roborazzi:roborazzi-compose-ios-iossimulatorarm64:${VERSION} url=../../roborazzi-compose-ios-iossimulatorarm64/${VERSION}/roborazzi-compose-ios-iossimulatorarm64-${VERSION}.module
   variant iosX64ApiElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=non-jvm
     attribute org.gradle.usage=kotlin-api
     attribute org.jetbrains.kotlin.native.target=ios_x64
     attribute org.jetbrains.kotlin.platform.type=native
-    available-at io.github.takahirom.roborazzi:roborazzi-compose-ios-iosx64:${VERSION}
+    available-at io.github.takahirom.roborazzi:roborazzi-compose-ios-iosx64:${VERSION} url=../../roborazzi-compose-ios-iosx64/${VERSION}/roborazzi-compose-ios-iosx64-${VERSION}.module
   variant iosX64MetadataElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=non-jvm
     attribute org.gradle.usage=kotlin-metadata
     attribute org.jetbrains.kotlin.native.target=ios_x64
     attribute org.jetbrains.kotlin.platform.type=native
-    available-at io.github.takahirom.roborazzi:roborazzi-compose-ios-iosx64:${VERSION}
+    available-at io.github.takahirom.roborazzi:roborazzi-compose-ios-iosx64:${VERSION} url=../../roborazzi-compose-ios-iosx64/${VERSION}/roborazzi-compose-ios-iosx64-${VERSION}.module
   variant iosX64ResourcesElements-published
     attribute org.gradle.category=library
     attribute org.gradle.dependency.bundling=external
@@ -289,7 +289,7 @@ publication kotlinMultiplatform
     attribute org.gradle.usage=kotlin-multiplatformresources
     attribute org.jetbrains.kotlin.native.target=ios_x64
     attribute org.jetbrains.kotlin.platform.type=native
-    available-at io.github.takahirom.roborazzi:roborazzi-compose-ios-iosx64:${VERSION}
+    available-at io.github.takahirom.roborazzi:roborazzi-compose-ios-iosx64:${VERSION} url=../../roborazzi-compose-ios-iosx64/${VERSION}/roborazzi-compose-ios-iosx64-${VERSION}.module
   variant iosX64SourcesElements-published
     attribute org.gradle.category=documentation
     attribute org.gradle.dependency.bundling=external
@@ -298,7 +298,7 @@ publication kotlinMultiplatform
     attribute org.gradle.usage=kotlin-runtime
     attribute org.jetbrains.kotlin.native.target=ios_x64
     attribute org.jetbrains.kotlin.platform.type=native
-    available-at io.github.takahirom.roborazzi:roborazzi-compose-ios-iosx64:${VERSION}
+    available-at io.github.takahirom.roborazzi:roborazzi-compose-ios-iosx64:${VERSION} url=../../roborazzi-compose-ios-iosx64/${VERSION}/roborazzi-compose-ios-iosx64-${VERSION}.module
   variant metadataApiElements
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=non-jvm
@@ -311,7 +311,7 @@ publication kotlinMultiplatform
     dependency io.github.takahirom.roborazzi:roborazzi-painter requires=${VERSION}
     dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
     dependency org.jetbrains.compose.runtime:runtime requires=1.10.3
-    file roborazzi-compose-ios-metadata.jar
+    file roborazzi-compose-ios-metadata.jar url=roborazzi-compose-ios-${VERSION}.jar
   variant metadataSourcesElements
     attribute org.gradle.category=documentation
     attribute org.gradle.dependency.bundling=external
@@ -319,4 +319,4 @@ publication kotlinMultiplatform
     attribute org.gradle.jvm.environment=non-jvm
     attribute org.gradle.usage=kotlin-runtime
     attribute org.jetbrains.kotlin.platform.type=common
-    file roborazzi-compose-ios-kotlin-sources.jar
+    file roborazzi-compose-ios-kotlin-sources.jar url=roborazzi-compose-ios-${VERSION}-sources.jar

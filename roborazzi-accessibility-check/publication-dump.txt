@@ -13,13 +13,13 @@ publication maven
     attribute org.gradle.usage=java-api
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     dependency com.google.android.apps.common.testing.accessibility.framework:accessibility-test-framework requires=4.1.1
-    file roborazzi-accessibility-check-${VERSION}.aar
+    file roborazzi-accessibility-check-${VERSION}.aar url=roborazzi-accessibility-check-${VERSION}.aar
   variant releaseVariantReleaseJavaDocPublication
     attribute org.gradle.category=documentation
     attribute org.gradle.dependency.bundling=external
     attribute org.gradle.docstype=javadoc
     attribute org.gradle.usage=java-runtime
-    file roborazzi-accessibility-check-${VERSION}-javadoc.jar
+    file roborazzi-accessibility-check-${VERSION}-javadoc.jar url=roborazzi-accessibility-check-${VERSION}-javadoc.jar
   variant releaseVariantReleaseRuntimePublication
     attribute org.gradle.category=library
     attribute org.gradle.dependency.bundling=external
@@ -29,13 +29,13 @@ publication maven
     dependency io.github.takahirom.roborazzi:roborazzi requires=${VERSION}
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     dependency com.google.android.apps.common.testing.accessibility.framework:accessibility-test-framework requires=4.1.1
-    file roborazzi-accessibility-check-${VERSION}.aar
+    file roborazzi-accessibility-check-${VERSION}.aar url=roborazzi-accessibility-check-${VERSION}.aar
   variant releaseVariantReleaseSourcePublication
     attribute org.gradle.category=documentation
     attribute org.gradle.dependency.bundling=external
     attribute org.gradle.docstype=sources
     attribute org.gradle.usage=java-runtime
-    file roborazzi-accessibility-check-${VERSION}-sources.jar
+    file roborazzi-accessibility-check-${VERSION}-sources.jar url=roborazzi-accessibility-check-${VERSION}-sources.jar
   aar-metadata aarFormatVersion=1.0
   aar-metadata aarMetadataVersion=1.0
   aar-metadata coreLibraryDesugaringEnabled=false

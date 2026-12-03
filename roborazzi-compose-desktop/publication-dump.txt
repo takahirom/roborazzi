@@ -17,7 +17,7 @@ publication desktop
     dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     dependency org.jetbrains.compose.ui:ui-test-junit4-desktop requires=1.10.3
-    file roborazzi-compose-desktop-desktop.jar
+    file roborazzi-compose-desktop-desktop.jar url=roborazzi-compose-desktop-desktop-${VERSION}.jar
   variant desktopRuntimeElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=standard-jvm
@@ -31,7 +31,7 @@ publication desktop
     dependency org.jetbrains.compose.desktop:desktop-jvm-macos-arm64 requires=1.10.3
     dependency io.github.takahirom.roborazzi:roborazzi-painter requires=${VERSION}
     dependency org.jetbrains.compose.ui:ui-graphics-desktop requires=1.10.3
-    file roborazzi-compose-desktop-desktop.jar
+    file roborazzi-compose-desktop-desktop.jar url=roborazzi-compose-desktop-desktop-${VERSION}.jar
   variant desktopSourcesElements-published
     attribute org.gradle.category=documentation
     attribute org.gradle.dependency.bundling=external
@@ -40,7 +40,7 @@ publication desktop
     attribute org.gradle.libraryelements=jar
     attribute org.gradle.usage=java-runtime
     attribute org.jetbrains.kotlin.platform.type=jvm
-    file roborazzi-compose-desktop-desktop-sources.jar
+    file roborazzi-compose-desktop-desktop-sources.jar url=roborazzi-compose-desktop-desktop-${VERSION}-sources.jar
 
 publication kotlinMultiplatform
   artifact io.github.takahirom.roborazzi:roborazzi-compose-desktop:${VERSION}
@@ -54,14 +54,14 @@ publication kotlinMultiplatform
     attribute org.gradle.libraryelements=jar
     attribute org.gradle.usage=java-api
     attribute org.jetbrains.kotlin.platform.type=jvm
-    available-at io.github.takahirom.roborazzi:roborazzi-compose-desktop-desktop:${VERSION}
+    available-at io.github.takahirom.roborazzi:roborazzi-compose-desktop-desktop:${VERSION} url=../../roborazzi-compose-desktop-desktop/${VERSION}/roborazzi-compose-desktop-desktop-${VERSION}.module
   variant desktopRuntimeElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=standard-jvm
     attribute org.gradle.libraryelements=jar
     attribute org.gradle.usage=java-runtime
     attribute org.jetbrains.kotlin.platform.type=jvm
-    available-at io.github.takahirom.roborazzi:roborazzi-compose-desktop-desktop:${VERSION}
+    available-at io.github.takahirom.roborazzi:roborazzi-compose-desktop-desktop:${VERSION} url=../../roborazzi-compose-desktop-desktop/${VERSION}/roborazzi-compose-desktop-desktop-${VERSION}.module
   variant desktopSourcesElements-published
     attribute org.gradle.category=documentation
     attribute org.gradle.dependency.bundling=external
@@ -70,7 +70,7 @@ publication kotlinMultiplatform
     attribute org.gradle.libraryelements=jar
     attribute org.gradle.usage=java-runtime
     attribute org.jetbrains.kotlin.platform.type=jvm
-    available-at io.github.takahirom.roborazzi:roborazzi-compose-desktop-desktop:${VERSION}
+    available-at io.github.takahirom.roborazzi:roborazzi-compose-desktop-desktop:${VERSION} url=../../roborazzi-compose-desktop-desktop/${VERSION}/roborazzi-compose-desktop-desktop-${VERSION}.module
   variant metadataApiElements
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=non-jvm
@@ -79,7 +79,7 @@ publication kotlinMultiplatform
     dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     dependency org.jetbrains.compose.ui:ui-test-junit4-desktop requires=1.10.3
-    file roborazzi-compose-desktop-metadata.jar
+    file roborazzi-compose-desktop-metadata.jar url=roborazzi-compose-desktop-${VERSION}.jar
   variant metadataSourcesElements
     attribute org.gradle.category=documentation
     attribute org.gradle.dependency.bundling=external
@@ -87,4 +87,4 @@ publication kotlinMultiplatform
     attribute org.gradle.jvm.environment=non-jvm
     attribute org.gradle.usage=kotlin-runtime
     attribute org.jetbrains.kotlin.platform.type=common
-    file roborazzi-compose-desktop-kotlin-sources.jar
+    file roborazzi-compose-desktop-kotlin-sources.jar url=roborazzi-compose-desktop-${VERSION}-sources.jar

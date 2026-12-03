@@ -10,13 +10,13 @@ publication maven
     attribute org.gradle.libraryelements=aar
     attribute org.gradle.usage=java-api
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
-    file roborazzi-compose-${VERSION}.aar
+    file roborazzi-compose-${VERSION}.aar url=roborazzi-compose-${VERSION}.aar
   variant releaseVariantReleaseJavaDocPublication
     attribute org.gradle.category=documentation
     attribute org.gradle.dependency.bundling=external
     attribute org.gradle.docstype=javadoc
     attribute org.gradle.usage=java-runtime
-    file roborazzi-compose-${VERSION}-javadoc.jar
+    file roborazzi-compose-${VERSION}-javadoc.jar url=roborazzi-compose-${VERSION}-javadoc.jar
   variant releaseVariantReleaseRuntimePublication
     attribute org.gradle.category=library
     attribute org.gradle.dependency.bundling=external
@@ -24,13 +24,13 @@ publication maven
     attribute org.gradle.usage=java-runtime
     dependency io.github.takahirom.roborazzi:roborazzi requires=${VERSION}
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
-    file roborazzi-compose-${VERSION}.aar
+    file roborazzi-compose-${VERSION}.aar url=roborazzi-compose-${VERSION}.aar
   variant releaseVariantReleaseSourcePublication
     attribute org.gradle.category=documentation
     attribute org.gradle.dependency.bundling=external
     attribute org.gradle.docstype=sources
     attribute org.gradle.usage=java-runtime
-    file roborazzi-compose-${VERSION}-sources.jar
+    file roborazzi-compose-${VERSION}-sources.jar url=roborazzi-compose-${VERSION}-sources.jar
   aar-metadata aarFormatVersion=1.0
   aar-metadata aarMetadataVersion=1.0
   aar-metadata coreLibraryDesugaringEnabled=false

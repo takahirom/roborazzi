@@ -11,13 +11,13 @@ publication maven
     attribute org.gradle.libraryelements=aar
     attribute org.gradle.usage=java-api
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
-    file roborazzi-junit-rule-${VERSION}.aar
+    file roborazzi-junit-rule-${VERSION}.aar url=roborazzi-junit-rule-${VERSION}.aar
   variant releaseVariantReleaseJavaDocPublication
     attribute org.gradle.category=documentation
     attribute org.gradle.dependency.bundling=external
     attribute org.gradle.docstype=javadoc
     attribute org.gradle.usage=java-runtime
-    file roborazzi-junit-rule-${VERSION}-javadoc.jar
+    file roborazzi-junit-rule-${VERSION}-javadoc.jar url=roborazzi-junit-rule-${VERSION}-javadoc.jar
   variant releaseVariantReleaseRuntimePublication
     attribute org.gradle.category=library
     attribute org.gradle.dependency.bundling=external
@@ -26,13 +26,13 @@ publication maven
     dependency io.github.takahirom.roborazzi:roborazzi requires=${VERSION}
     dependency androidx.test.ext:junit-ktx requires=1.2.1
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
-    file roborazzi-junit-rule-${VERSION}.aar
+    file roborazzi-junit-rule-${VERSION}.aar url=roborazzi-junit-rule-${VERSION}.aar
   variant releaseVariantReleaseSourcePublication
     attribute org.gradle.category=documentation
     attribute org.gradle.dependency.bundling=external
     attribute org.gradle.docstype=sources
     attribute org.gradle.usage=java-runtime
-    file roborazzi-junit-rule-${VERSION}-sources.jar
+    file roborazzi-junit-rule-${VERSION}-sources.jar url=roborazzi-junit-rule-${VERSION}-sources.jar
   aar-metadata aarFormatVersion=1.0
   aar-metadata aarMetadataVersion=1.0
   aar-metadata coreLibraryDesugaringEnabled=false

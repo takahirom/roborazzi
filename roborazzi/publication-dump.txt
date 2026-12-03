@@ -16,13 +16,13 @@ publication maven
     dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
     dependency com.dropbox.differ:differ requires=0.3.0
     dependency androidx.test.espresso:espresso-core requires=3.5.1
-    file roborazzi-${VERSION}.aar
+    file roborazzi-${VERSION}.aar url=roborazzi-${VERSION}.aar
   variant releaseVariantReleaseJavaDocPublication
     attribute org.gradle.category=documentation
     attribute org.gradle.dependency.bundling=external
     attribute org.gradle.docstype=javadoc
     attribute org.gradle.usage=java-runtime
-    file roborazzi-${VERSION}-javadoc.jar
+    file roborazzi-${VERSION}-javadoc.jar url=roborazzi-${VERSION}-javadoc.jar
   variant releaseVariantReleaseRuntimePublication
     attribute org.gradle.category=library
     attribute org.gradle.dependency.bundling=external
@@ -33,13 +33,13 @@ publication maven
     dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
     dependency com.dropbox.differ:differ requires=0.3.0
     dependency androidx.test.espresso:espresso-core requires=3.5.1
-    file roborazzi-${VERSION}.aar
+    file roborazzi-${VERSION}.aar url=roborazzi-${VERSION}.aar
   variant releaseVariantReleaseSourcePublication
     attribute org.gradle.category=documentation
     attribute org.gradle.dependency.bundling=external
     attribute org.gradle.docstype=sources
     attribute org.gradle.usage=java-runtime
-    file roborazzi-${VERSION}-sources.jar
+    file roborazzi-${VERSION}-sources.jar url=roborazzi-${VERSION}-sources.jar
   aar-metadata aarFormatVersion=1.0
   aar-metadata aarMetadataVersion=1.0
   aar-metadata coreLibraryDesugaringEnabled=false

@@ -17,7 +17,7 @@ publication pluginMaven
     attribute org.jetbrains.kotlin.platform.type=jvm
     dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
       exclude junit:junit
-    file roborazzi-gradle-plugin-${VERSION}.jar
+    file roborazzi-gradle-plugin-${VERSION}.jar url=roborazzi-gradle-plugin-${VERSION}.jar
   variant runtimeElements
     attribute org.gradle.category=library
     attribute org.gradle.dependency.bundling=external
@@ -32,13 +32,13 @@ publication pluginMaven
     dependency org.webjars:material-design-icons requires=4.0.0
     dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
       exclude junit:junit
-    file roborazzi-gradle-plugin-${VERSION}.jar
+    file roborazzi-gradle-plugin-${VERSION}.jar url=roborazzi-gradle-plugin-${VERSION}.jar
   variant sourcesElements
     attribute org.gradle.category=documentation
     attribute org.gradle.dependency.bundling=external
     attribute org.gradle.docstype=sources
     attribute org.gradle.usage=java-runtime
-    file roborazzi-gradle-plugin-${VERSION}-sources.jar
+    file roborazzi-gradle-plugin-${VERSION}-sources.jar url=roborazzi-gradle-plugin-${VERSION}-sources.jar
 
 publication roborazziPluginMarkerMaven
   artifact io.github.takahirom.roborazzi:io.github.takahirom.roborazzi.gradle.plugin:${VERSION}

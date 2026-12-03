@@ -8,7 +8,9 @@
 //   ./gradlew publicationDump    rewrite the dumps
 //   ./gradlew publicationCheck   fail if a dump is out of date
 //
-// Generate the dumps on macOS: iOS targets are only configured there.
+// Generate the dumps on an Apple Silicon Mac, as the release workflow does:
+// iOS targets are only configured on macOS, and compose.desktop.currentOs
+// resolves to the host's platform.
 
 import groovy.json.JsonSlurper
 import groovy.xml.XmlSlurper
@@ -27,6 +29,8 @@ def dumpPom = { File pom, String version, List<String> out ->
   xml.dependencies.dependency.each { dep ->
     def depVersion = dep.groupId.text() == roborazziGroup ? normalizeVersion(dep.version.text(), version) : dep.version.text()
     def line = "  dependency ${dep.groupId}:${dep.artifactId}:${depVersion} scope=${dep.scope.text() ?: 'compile'}"
+    if (dep.type.text()) line += " type=${dep.type}"
+    if (dep.classifier.text()) line += " classifier=${dep.classifier}"
     if (dep.optional.text()) line += " optional=${dep.optional}"
     out << line
     dep.exclusions.exclusion.each { ex -> out << "    exclusion ${ex.groupId}:${ex.artifactId}" }
@@ -51,7 +55,7 @@ def dumpModule = { File moduleFile, String version, List<String> out ->
     (variant.attributes ?: [:]).keySet().sort().each { key -> out << "    attribute ${key}=${variant.attributes[key]}" }
     if (variant.'available-at') {
       def at = variant.'available-at'
-      out << "    available-at ${at.group}:${at.module}:${normalizeVersion(at.version as String, version)}"
+      out << "    available-at ${at.group}:${at.module}:${normalizeVersion(at.version as String, version)} url=${(at.url as String).replace(version, '${VERSION}')}"
     }
     (variant.dependencies ?: []).each { dep ->
       out << "    dependency ${dep.group}:${dep.module} ${describeVersion(dep.version, dep.group, version)}".replaceAll(/\s+$/, "")
@@ -65,7 +69,9 @@ def dumpModule = { File moduleFile, String version, List<String> out ->
     (variant.capabilities ?: []).each { cap ->
       out << "    capability ${cap.group}:${cap.name}:${normalizeVersion(cap.version as String, version)}"
     }
-    (variant.files ?: []).each { file -> out << "    file ${file.name.replace(version, '${VERSION}')}" }
+    (variant.files ?: []).each { file ->
+      out << "    file ${file.name.replace(version, '${VERSION}')} url=${file.url.replace(version, '${VERSION}')}"
+    }
   }
 }
 

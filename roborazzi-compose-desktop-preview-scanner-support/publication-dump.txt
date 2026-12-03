@@ -16,7 +16,7 @@ publication maven
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     dependency io.github.takahirom.roborazzi:roborazzi-compose-desktop requires=${VERSION}
     dependency io.github.takahirom.roborazzi:roborazzi-annotations requires=${VERSION}
-    file roborazzi-compose-desktop-preview-scanner-support-${VERSION}.jar
+    file roborazzi-compose-desktop-preview-scanner-support-${VERSION}.jar url=roborazzi-compose-desktop-preview-scanner-support-${VERSION}.jar
   variant runtimeElements
     attribute org.gradle.category=library
     attribute org.gradle.dependency.bundling=external
@@ -29,10 +29,10 @@ publication maven
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     dependency io.github.takahirom.roborazzi:roborazzi-compose-desktop requires=${VERSION}
     dependency io.github.takahirom.roborazzi:roborazzi-annotations requires=${VERSION}
-    file roborazzi-compose-desktop-preview-scanner-support-${VERSION}.jar
+    file roborazzi-compose-desktop-preview-scanner-support-${VERSION}.jar url=roborazzi-compose-desktop-preview-scanner-support-${VERSION}.jar
   variant sourcesElements
     attribute org.gradle.category=documentation
     attribute org.gradle.dependency.bundling=external
     attribute org.gradle.docstype=sources
     attribute org.gradle.usage=java-runtime
-    file roborazzi-compose-desktop-preview-scanner-support-${VERSION}-sources.jar
+    file roborazzi-compose-desktop-preview-scanner-support-${VERSION}-sources.jar url=roborazzi-compose-desktop-preview-scanner-support-${VERSION}-sources.jar
