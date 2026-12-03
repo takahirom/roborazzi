@@ -29,17 +29,19 @@ import javax.imageio.ImageIO
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @Composable
-private fun FadingContent() {
+private fun FadingContent(staticColor: Color = Color.Blue) {
   var target by remember { mutableStateOf(0f) }
   LaunchedEffect(Unit) { target = 1f }
   val alpha by animateFloatAsState(target)
   Box(Modifier.width(400.dp).height(400.dp)) {
     Column(Modifier.testTag("preview").width(120.dp)) {
       // Static, so the very first frame already shows something that is not the background.
-      Box(Modifier.width(120.dp).height(50.dp).background(Color.Blue))
+      Box(Modifier.width(120.dp).height(50.dp).background(staticColor))
       Box(Modifier.width(120.dp).height(100.dp).alpha(alpha).background(Color.Red))
     }
   }
@@ -75,5 +77,35 @@ class RecordVideoDesktopTest {
         "first frame should already show the blue box",
       )
     }
+  }
+
+  @Test
+  fun verifyFailsOnlyWhenTheVideoChanged() {
+    val directory = createTempDirectory().toFile()
+    val golden = File(directory, "video.png")
+    fun recordWith(taskType: RoborazziTaskType, staticColor: Color) = runDesktopComposeUiTest {
+      recordRoboVideo(
+        file = golden,
+        videoOptions = RoboVideoOptions(settleTimeoutMillis = 1000),
+        roborazziOptions = RoborazziOptions(
+          taskType = taskType,
+          compareOptions = RoborazziOptions.CompareOptions(outputDirectoryPath = directory.path),
+        ),
+        node = { onNodeWithTag("preview") },
+        setup = { setContent { FadingContent(staticColor) } },
+      )
+    }
+    val compare = File(directory, "video_compare.png")
+    val actual = File(directory, "video_actual.png")
+
+    recordWith(RoborazziTaskType.Record, Color.Blue)
+    val goldenBytes = golden.readBytes()
+    recordWith(RoborazziTaskType.Verify, Color.Blue)
+    assertFalse(compare.exists(), "an unchanged video must not write _compare")
+
+    assertFailsWith<AssertionError> { recordWith(RoborazziTaskType.Verify, Color.Green) }
+    assertTrue(compare.exists(), "a changed video must write _compare")
+    assertTrue(actual.exists(), "a changed video must write _actual")
+    assertTrue(goldenBytes.contentEquals(golden.readBytes()), "verify must not touch the golden")
   }
 }

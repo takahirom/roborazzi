@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.foundation.layout.size
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -36,13 +38,13 @@ import sergio.sastre.composable.preview.scanner.core.preview.ComposablePreview
 import java.io.File
 
 @Composable
-private fun FadingBox() {
+private fun FadingBox(staticColor: Color = Color.Blue) {
   var target by remember { mutableStateOf(0f) }
   LaunchedEffect(Unit) { target = 1f }
   val alpha by animateFloatAsState(target)
   Column {
     // Static, so the very first frame already has something that is not the background.
-    Box(Modifier.fillMaxWidth().height(50.dp).background(Color.Blue))
+    Box(Modifier.fillMaxWidth().height(50.dp).background(staticColor))
     Box(Modifier.fillMaxWidth().height(100.dp).alpha(alpha).background(Color.Red))
   }
 }
@@ -65,7 +67,9 @@ class PreviewRecordVideoTest {
   @get:Rule
   val tmp = TemporaryFolder()
 
-  private val preview = object : ComposablePreview<AndroidPreviewInfo> {
+  private val preview = previewOf(Color.Blue)
+
+  private fun previewOf(staticColor: Color) = object : ComposablePreview<AndroidPreviewInfo> {
     override val previewInfo = AndroidPreviewInfo(
       device = "", fontScale = 1f, uiMode = Configuration.UI_MODE_NIGHT_NO,
       widthDp = -1, heightDp = -1,
@@ -77,7 +81,7 @@ class PreviewRecordVideoTest {
     override val methodName = "FadingBox"
     override val methodParametersType = ""
 
-    @Composable override fun invoke() = FadingBox()
+    @Composable override fun invoke() = FadingBox(staticColor)
   }
 
   @Test
@@ -185,5 +189,34 @@ class PreviewRecordVideoTest {
         android.graphics.Color.blue(it) < 0x10
     }
     assertTrue("first frame should show the dialog", yellow > 0)
+  }
+
+  @Test
+  fun verifyFailsOnlyWhenThePreviewVideoChanged() {
+    val directory = tmp.newFolder("verify")
+    val golden = File(directory, "video.png")
+    fun recordWith(taskType: RoborazziTaskType, staticColor: Color) =
+      previewOf(staticColor).recordRoboVideo(
+        filePath = golden.path,
+        videoOptions = RoboVideoOptions(settleTimeoutMillis = 1000),
+        roborazziOptions = provideRoborazziContext().options.copy(
+          taskType = taskType,
+          compareOptions = RoborazziOptions.CompareOptions(outputDirectoryPath = directory.path),
+        ),
+        roborazziComposeOptions = RoborazziComposeOptions(),
+        composeRule = composeTestRule,
+      )
+    val compare = File(directory, "video_compare.png")
+    val actual = File(directory, "video_actual.png")
+
+    recordWith(RoborazziTaskType.Record, Color.Blue)
+    val goldenBytes = golden.readBytes()
+    recordWith(RoborazziTaskType.Verify, Color.Blue)
+    assertFalse("an unchanged video must not write _compare", compare.exists())
+
+    assertThrows(AssertionError::class.java) { recordWith(RoborazziTaskType.Verify, Color.Green) }
+    assertTrue("a changed video must write _compare", compare.exists())
+    assertTrue("a changed video must write _actual", actual.exists())
+    assertTrue("verify must not touch the golden", goldenBytes.contentEquals(golden.readBytes()))
   }
 }

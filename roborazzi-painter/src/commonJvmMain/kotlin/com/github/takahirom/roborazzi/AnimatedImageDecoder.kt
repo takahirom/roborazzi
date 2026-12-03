@@ -115,29 +115,43 @@ private fun decodeGif(bytes: ByteArray): DecodedAnimatedImage {
     height = height,
     frameDelaysMillis = infos.map { it.delayMillis },
     openFrames = {
-      iterator {
-        val (frameReader, frameInput) = gifReader(bytes)
-        try {
-          val compositor = FrameCompositor(width, height)
-          infos.forEachIndexed { index, info ->
-            val frame = frameReader.read(index)
-            yield(
-              compositor.compose(
-                frame = frame,
-                x = info.x,
-                y = info.y,
-                blendOver = true,
-                disposal = when (info.disposal) {
-                  "restoreToBackgroundColor" -> Disposal.Background
-                  "restoreToPrevious" -> Disposal.Previous
-                  else -> Disposal.None
-                },
-              )
-            )
+      // Not an iterator {} builder: suspend builders compiled by newer Kotlin call stdlib internals
+      // (kotlin.coroutines.jvm.internal.SpillingKt) that older stdlibs on users' test classpaths lack.
+      object : AbstractIterator<BufferedImage>() {
+        private val compositor = FrameCompositor(width, height)
+        private val frameReader: ImageReader
+        private val frameInput: ImageInputStream
+        private var index = 0
+
+        init {
+          val (openedReader, openedInput) = gifReader(bytes)
+          frameReader = openedReader
+          frameInput = openedInput
+        }
+
+        override fun computeNext() {
+          if (index >= infos.size) {
+            // Like the finally of the former builder, the reader is released once every frame is read.
+            frameReader.dispose()
+            frameInput.close()
+            return done()
           }
-        } finally {
-          frameReader.dispose()
-          frameInput.close()
+          val info = infos[index]
+          val frame = frameReader.read(index)
+          index++
+          setNext(
+            compositor.compose(
+              frame = frame,
+              x = info.x,
+              y = info.y,
+              blendOver = true,
+              disposal = when (info.disposal) {
+                "restoreToBackgroundColor" -> Disposal.Background
+                "restoreToPrevious" -> Disposal.Previous
+                else -> Disposal.None
+              },
+            )
+          )
         }
       }
     }
@@ -198,9 +212,15 @@ private fun decodePng(bytes: ByteArray): DecodedAnimatedImage {
       height = height,
       frameDelaysMillis = listOf(0L),
       openFrames = {
-        iterator {
-          val image = requireNotNull(ImageIO.read(ByteArrayInputStream(bytes))) { "Failed to read the PNG" }
-          yield(FrameCompositor(width, height).compose(image, 0, 0, blendOver = false, Disposal.None))
+        object : AbstractIterator<BufferedImage>() {
+          private var read = false
+
+          override fun computeNext() {
+            if (read) return done()
+            read = true
+            val image = requireNotNull(ImageIO.read(ByteArrayInputStream(bytes))) { "Failed to read the PNG" }
+            setNext(FrameCompositor(width, height).compose(image, 0, 0, blendOver = false, Disposal.None))
+          }
         }
       }
     )
@@ -239,14 +259,18 @@ private fun decodePng(bytes: ByteArray): DecodedAnimatedImage {
     height = height,
     frameDelaysMillis = frames.map { it.delayMillis },
     openFrames = {
-      iterator {
-        val compositor = FrameCompositor(width, height)
-        frames.forEach { frame ->
+      object : AbstractIterator<BufferedImage>() {
+        private val compositor = FrameCompositor(width, height)
+        private var index = 0
+
+        override fun computeNext() {
+          if (index >= frames.size) return done()
+          val frame = frames[index++]
           val png = standalonePng(ihdr.data, frame, sharedChunks)
           val image = requireNotNull(ImageIO.read(ByteArrayInputStream(png))) {
             "Failed to read an APNG frame"
           }
-          yield(
+          setNext(
             compositor.compose(
               frame = image,
               x = frame.x,
