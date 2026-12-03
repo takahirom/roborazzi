@@ -17,9 +17,8 @@ import kotlin.math.roundToInt
 /**
  * One element of the accessibility legend.
  *
- * [order] is the position in the screen reader traversal order, null for an element outside of
- * it. [container] is set for a pane, which is outlined instead of numbered. [stop] is set for a
- * focus stop, and [line] is made from it.
+ * [container] is set for a pane, which is outlined instead of numbered. [stop] is set for a focus
+ * stop, and [line] is made from it.
  */
 internal data class AccessibilityLegendEntry(
   val line: String,
@@ -27,7 +26,6 @@ internal data class AccessibilityLegendEntry(
   val stop: AccessibilityLegendStop? = null,
   val bounds: Rect,
   val problem: Boolean = false,
-  val order: Double? = null,
   val offscreen: Boolean = false,
   val container: String? = null,
 )

@@ -112,14 +112,12 @@ internal fun collectVisibleStops(tree: A11yNode, walk: LegendWalk) {
     liveRegion = null,
     outerOrder = TraversalOrder(emptyList()),
   )
-  val base = walk.entries.size
   stops.sortedWith(compareBy(SORT_KEY_ORDER) { it.sortKey })
-    .forEachIndexed { index, stop ->
+    .forEach { stop ->
       val position = stop.collection?.let { positionIn(collection = it, item = stop.node) }
       walk.entries += entryOf(
         stop.node,
         walk,
-        order = base + index,
         position = position,
         liveRegion = stop.liveRegion?.let(::liveRegion),
       )

@@ -145,7 +145,6 @@ internal fun positionIn(collection: A11yNode, item: A11yNode): String? {
 internal fun entryOf(
   node: A11yNode,
   walk: LegendWalk,
-  order: Int,
   position: String?,
   liveRegion: String?,
 ): AccessibilityLegendEntry {
@@ -205,7 +204,6 @@ internal fun entryOf(
     stop = stop,
     bounds = node.bounds.relativeTo(walk.origin),
     problem = problem,
-    order = order.toDouble(),
     offscreen = offscreen,
   )
 }

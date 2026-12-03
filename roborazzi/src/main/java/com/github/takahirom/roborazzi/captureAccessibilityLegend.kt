@@ -121,7 +121,7 @@ private fun renderAccessibilityLegend(
         textSize = 14 * density
         color = when {
           entry.problem -> PROBLEM_COLOR
-          entry.order == null || entry.offscreen -> Color.GRAY
+          entry.offscreen -> Color.GRAY
           else -> Color.BLACK
         }
         isFakeBoldText = entry.problem
@@ -264,7 +264,7 @@ private fun elementColors(elements: List<AccessibilityLegendEntry>): List<Int> {
   return elements.map { entry ->
     when {
       entry.problem -> PROBLEM_COLOR
-      entry.order == null || entry.offscreen -> Color.LTGRAY
+      entry.offscreen -> Color.LTGRAY
       else -> {
         var slot = Math.floorMod(entry.line.substringBefore(" · ").hashCode(), PALETTE.size)
         repeat(PALETTE.size) { if (slot in usedSlots) slot = (slot + 1) % PALETTE.size }
