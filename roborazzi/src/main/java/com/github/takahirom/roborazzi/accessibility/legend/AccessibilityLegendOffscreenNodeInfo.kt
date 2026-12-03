@@ -450,11 +450,12 @@ internal object PopulateMethod {
   }
 }
 
-/** The Compose roots in [view] and the Views in it. */
-internal fun composeRoots(view: View): List<ViewRootForTest> = when (view) {
-  is ViewRootForTest -> listOf(view)
-  is ViewGroup -> (0 until view.childCount).flatMap { composeRoots(view.getChildAt(it)) }
-  else -> emptyList()
+/**
+ * The Compose roots in [view] and the Views in it, with those in the AndroidViews of a Compose root.
+ */
+internal fun composeRoots(view: View): List<ViewRootForTest> {
+  val children = (view as? ViewGroup)?.let { group -> (0 until group.childCount).flatMap { composeRoots(group.getChildAt(it)) } }.orEmpty()
+  return listOfNotNull(view as? ViewRootForTest) + children
 }
 
 /** InvisibleToUser, and HideFromAccessibility, which replaces it since Compose UI 1.8. */

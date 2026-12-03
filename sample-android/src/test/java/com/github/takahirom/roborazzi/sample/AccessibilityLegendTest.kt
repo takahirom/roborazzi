@@ -2596,6 +2596,25 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun offscreenNodeInfoComparisonComparesTheNodesOfAComposeViewInAnAndroidView() {
+    composeTestRule.setContent {
+      Column {
+        Text(text = "Outer")
+        AndroidView(factory = { context -> ComposeView(context).apply { setContent { Text(text = "Inner") } } })
+      }
+    }
+    composeTestRule.waitForIdle()
+
+    val comparison = accessibilityLegendOffscreenNodeInfoComparison(
+      RoboComponent.Screen(rootsOrderByDepth = fetchRobolectricWindowRoots(), roborazziOptions = RoborazziOptions()),
+    )
+
+    // "Outer", the AndroidView, and "Inner" in the ComposeView in it.
+    assertEquals(3, comparison.compared)
+    assertEquals("", comparison.mismatches.joinToString("\n"))
+  }
+
+  @Test
   fun dialog() {
     composeTestRule.setContent { DialogScreen() }
 
