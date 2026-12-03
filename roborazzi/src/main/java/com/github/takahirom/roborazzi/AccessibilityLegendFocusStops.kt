@@ -175,10 +175,13 @@ internal const val RECYCLER_VIEW = "androidx.recyclerview.widget.RecyclerView"
 /**
  * The Views TalkBack moves into even when they can't scroll: TalkBack stops at each text in a
  * ScrollView or a HorizontalScrollView too short to scroll (E12 and E13). NestedScrollView, and
- * a Compose node with verticalScroll, give the class name of ScrollView too (E12b).
+ * a Compose node with verticalScroll, give the class name of ScrollView too (E12b). TalkBack reads
+ * each item of a list or a grid as one stop too, and from recyclerview 1.3.0, GridLayoutManager
+ * gives the class name of GridView.
  */
 private val CONTAINER_CLASS_NAMES = setOf(
-  RECYCLER_VIEW, "android.widget.ScrollView", "android.widget.HorizontalScrollView",
+  RECYCLER_VIEW, "android.widget.ListView", "android.widget.GridView", "android.widget.ScrollView",
+  "android.widget.HorizontalScrollView",
 )
 
 /**

@@ -562,6 +562,91 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun viewLegendTextReadsAnItemOfAGridThatFitsOnTheScreenAsOneStop() {
+    // From recyclerview 1.3.0, GridLayoutManager gives the class name of GridView. A grid that fits
+    // on the screen has no scroll action, but TalkBack still reads each item as one stop.
+    lateinit var grid: androidx.recyclerview.widget.RecyclerView
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      grid = androidx.recyclerview.widget.RecyclerView(activity).apply {
+        layoutManager = androidx.recyclerview.widget.GridLayoutManager(activity, 2)
+        adapter = object : androidx.recyclerview.widget.RecyclerView.Adapter<androidx.recyclerview.widget.RecyclerView.ViewHolder>() {
+          override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+            object : androidx.recyclerview.widget.RecyclerView.ViewHolder(
+              LinearLayout(parent.context).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(TextView(parent.context))
+                addView(TextView(parent.context))
+              },
+            ) {}
+
+          override fun onBindViewHolder(holder: androidx.recyclerview.widget.RecyclerView.ViewHolder, position: Int) {
+            val item = holder.itemView as LinearLayout
+            (item.getChildAt(0) as TextView).text = "Title $position"
+            (item.getChildAt(1) as TextView).text = "Subtitle $position"
+          }
+
+          override fun getItemCount() = 2
+        }
+        setAccessibilityDelegateCompat(
+          object : androidx.recyclerview.widget.RecyclerViewAccessibilityDelegate(this) {
+            override fun onInitializeAccessibilityNodeInfo(
+              host: View,
+              info: androidx.core.view.accessibility.AccessibilityNodeInfoCompat,
+            ) {
+              super.onInitializeAccessibilityNodeInfo(host, info)
+              info.className = "android.widget.GridView"
+            }
+          },
+        )
+      }
+      activity.setContentView(grid)
+    }
+    composeTestRule.waitForIdle()
+    assertEquals(
+      """
+      1. "Title 0, Subtitle 0" · 1 of 2
+      2. "Title 1, Subtitle 1" · 2 of 2
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.View(grid, RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun viewLegendTextReadsAnItemOfAListViewOrAGridViewAsOneStop() {
+    // Unlike RecyclerView, they give their items no position (see the known limitations).
+    val expected = """
+      1. "Title 0, Subtitle 0"
+      2. "Title 1, Subtitle 1"
+    """.trimIndent()
+    assertEquals(expected, adapterViewLegendText { android.widget.ListView(it) })
+    assertEquals(expected, adapterViewLegendText { android.widget.GridView(it).apply { numColumns = 2 } })
+  }
+
+  private fun adapterViewLegendText(create: (android.content.Context) -> android.widget.AbsListView): String {
+    lateinit var list: android.widget.AbsListView
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      list = create(activity).apply {
+        adapter = object : android.widget.BaseAdapter() {
+          override fun getCount() = 2
+          override fun getItem(position: Int) = position
+          override fun getItemId(position: Int) = position.toLong()
+          override fun getView(position: Int, convertView: View?, parent: ViewGroup) =
+            LinearLayout(parent.context).apply {
+              orientation = LinearLayout.VERTICAL
+              addView(TextView(parent.context).apply { text = "Title $position" })
+              addView(TextView(parent.context).apply { text = "Subtitle $position" })
+            }
+        }
+      }
+      activity.setContentView(list)
+    }
+    composeTestRule.waitForIdle()
+    return accessibilityLegendText(RoboComponent.View(list, RoborazziOptions()))
+  }
+
+  @Test
   fun viewLegendTextLeavesOutViewsClippedOutByAParentThatDoesNotScroll() {
     // Scrolling the ScrollView moves the frame and the button together, so TalkBack can't bring the
     // button into view.

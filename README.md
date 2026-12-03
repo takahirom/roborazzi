@@ -756,9 +756,9 @@ Known limitations:
   inside it. Compose announces a change from the node that changed, so a Compose live region is shown only on a focus
   stop that declares it. The recordings check where TalkBack stops in a live region, not what it says when the region
   changes.
-- A `ListView` or a `GridView` is not read as a list: its items get no position and no click action, and the texts of
-  an item can get focus stops of their own. Like `RecyclerView`, it prepares its items for screen readers only when it
-  binds them while one is on, but the legend doesn't redo that for it.
+- A `ListView` or a `GridView` is not read as a list: its items get no position and no click action. Like
+  `RecyclerView`, it prepares its items for screen readers only when it binds them while one is on, but the legend
+  doesn't redo that for it.
 
 The legend shows the position only in a list or a group with a single row or column. TalkBack also says the size of a
 list ("In list, 30 items"), and its description, when the focus moves into it from outside; the legend leaves that
