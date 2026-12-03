@@ -7,6 +7,7 @@ import android.view.View
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.testTag
 import android.widget.FrameLayout
 import android.widget.ScrollView
@@ -938,6 +939,33 @@ class AccessibilityLegendTest {
       """
       1. "First"
       2. "Second" · Button
+      3. "Third"
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun composeLegendTextFollowsTheTraversalOrderThroughAComposeViewInAnAndroidView() {
+    // The ComposeView in an AndroidView is ordered as a whole where the AndroidView is.
+    composeTestRule.setContent {
+      Column(modifier = Modifier.testTag("outer")) {
+        Text(text = "Third", modifier = Modifier.semantics { traversalIndex = 2f })
+        AndroidView(
+          factory = { context -> ComposeView(context).apply { setContent { Text(text = "Second") } } },
+          modifier = Modifier.size(100.dp).semantics { traversalIndex = 1f },
+        )
+        Text(text = "First", modifier = Modifier.semantics { traversalIndex = 0f })
+      }
+    }
+
+    // The ComposeView is a root too, so the outer Compose is found by its tag.
+    val node = composeTestRule.onNodeWithTag("outer").fetchSemanticsNode()
+
+    assertEquals(
+      """
+      1. "First"
+      2. "Second"
       3. "Third"
       """.trimIndent(),
       accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions())),
