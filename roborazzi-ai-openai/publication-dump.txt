@@ -35,7 +35,7 @@ publication androidRelease
     exclusion org.jetbrains.kotlin:kotlin-stdlib-common
     exclusion org.jetbrains.kotlin:kotlin-test-common
     exclusion org.jetbrains.kotlin:kotlin-test-annotations-common
-  component io.github.takahirom.roborazzi:roborazzi-ai-openai:${VERSION}
+  component io.github.takahirom.roborazzi:roborazzi-ai-openai:${VERSION} url=../../roborazzi-ai-openai/${VERSION}/roborazzi-ai-openai-${VERSION}.module
   variant releaseApiElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=android
@@ -119,7 +119,7 @@ publication iosArm64
   dependency io.ktor:ktor-client-content-negotiation-iosarm64:2.3.11 scope=compile
   dependency org.jetbrains.kotlinx:kotlinx-io-core-iosarm64:0.3.3 scope=compile
   dependency org.jetbrains.kotlinx:kotlinx-serialization-json-iosarm64:1.6.3 scope=compile
-  component io.github.takahirom.roborazzi:roborazzi-ai-openai:${VERSION}
+  component io.github.takahirom.roborazzi:roborazzi-ai-openai:${VERSION} url=../../roborazzi-ai-openai/${VERSION}/roborazzi-ai-openai-${VERSION}.module
   variant iosArm64ApiElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=non-jvm
@@ -177,7 +177,7 @@ publication iosSimulatorArm64
   dependency io.ktor:ktor-client-content-negotiation-iossimulatorarm64:2.3.11 scope=compile
   dependency org.jetbrains.kotlinx:kotlinx-io-core-iossimulatorarm64:0.3.3 scope=compile
   dependency org.jetbrains.kotlinx:kotlinx-serialization-json-iossimulatorarm64:1.6.3 scope=compile
-  component io.github.takahirom.roborazzi:roborazzi-ai-openai:${VERSION}
+  component io.github.takahirom.roborazzi:roborazzi-ai-openai:${VERSION} url=../../roborazzi-ai-openai/${VERSION}/roborazzi-ai-openai-${VERSION}.module
   variant iosSimulatorArm64ApiElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=non-jvm
@@ -235,7 +235,7 @@ publication iosX64
   dependency io.ktor:ktor-client-content-negotiation-iosx64:2.3.11 scope=compile
   dependency org.jetbrains.kotlinx:kotlinx-io-core-iosx64:0.3.3 scope=compile
   dependency org.jetbrains.kotlinx:kotlinx-serialization-json-iosx64:1.6.3 scope=compile
-  component io.github.takahirom.roborazzi:roborazzi-ai-openai:${VERSION}
+  component io.github.takahirom.roborazzi:roborazzi-ai-openai:${VERSION} url=../../roborazzi-ai-openai/${VERSION}/roborazzi-ai-openai-${VERSION}.module
   variant iosX64ApiElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=non-jvm
@@ -292,7 +292,7 @@ publication jvm
   dependency io.ktor:ktor-client-content-negotiation-jvm:2.3.11 scope=runtime
   dependency org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.3.3 scope=runtime
   dependency org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.6.3 scope=runtime
-  component io.github.takahirom.roborazzi:roborazzi-ai-openai:${VERSION}
+  component io.github.takahirom.roborazzi:roborazzi-ai-openai:${VERSION} url=../../roborazzi-ai-openai/${VERSION}/roborazzi-ai-openai-${VERSION}.module
   variant jvmApiElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=standard-jvm

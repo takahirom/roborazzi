@@ -5,7 +5,7 @@ publication iosArm64
   dependency io.github.takahirom.roborazzi:roborazzi-core-iosarm64:${VERSION} scope=compile
   dependency com.dropbox.differ:differ-iosarm64:0.3.0 scope=compile
   dependency org.jetbrains.kotlinx:kotlinx-serialization-json-iosarm64:1.6.3 scope=compile
-  component io.github.takahirom.roborazzi:roborazzi-painter:${VERSION}
+  component io.github.takahirom.roborazzi:roborazzi-painter:${VERSION} url=../../roborazzi-painter/${VERSION}/roborazzi-painter-${VERSION}.module
   variant iosArm64ApiElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=non-jvm
@@ -45,7 +45,7 @@ publication iosSimulatorArm64
   dependency io.github.takahirom.roborazzi:roborazzi-core-iossimulatorarm64:${VERSION} scope=compile
   dependency com.dropbox.differ:differ-iossimulatorarm64:0.3.0 scope=compile
   dependency org.jetbrains.kotlinx:kotlinx-serialization-json-iossimulatorarm64:1.6.3 scope=compile
-  component io.github.takahirom.roborazzi:roborazzi-painter:${VERSION}
+  component io.github.takahirom.roborazzi:roborazzi-painter:${VERSION} url=../../roborazzi-painter/${VERSION}/roborazzi-painter-${VERSION}.module
   variant iosSimulatorArm64ApiElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=non-jvm
@@ -85,7 +85,7 @@ publication iosX64
   dependency io.github.takahirom.roborazzi:roborazzi-core-iosx64:${VERSION} scope=compile
   dependency com.dropbox.differ:differ-iosx64:0.3.0 scope=compile
   dependency org.jetbrains.kotlinx:kotlinx-serialization-json-iosx64:1.6.3 scope=compile
-  component io.github.takahirom.roborazzi:roborazzi-painter:${VERSION}
+  component io.github.takahirom.roborazzi:roborazzi-painter:${VERSION} url=../../roborazzi-painter/${VERSION}/roborazzi-painter-${VERSION}.module
   variant iosX64ApiElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=non-jvm
@@ -124,7 +124,7 @@ publication jvm
   dependency io.github.takahirom.roborazzi:roborazzi-core-jvm:${VERSION} scope=compile
   dependency com.dropbox.differ:differ-jvm:0.3.0 scope=compile
   dependency org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.3.3 scope=runtime
-  component io.github.takahirom.roborazzi:roborazzi-painter:${VERSION}
+  component io.github.takahirom.roborazzi:roborazzi-painter:${VERSION} url=../../roborazzi-painter/${VERSION}/roborazzi-painter-${VERSION}.module
   variant jvmApiElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=standard-jvm

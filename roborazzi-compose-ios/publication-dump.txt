@@ -8,7 +8,7 @@ publication iosArm64
   dependency io.github.takahirom.roborazzi:roborazzi-painter-iosarm64:${VERSION} scope=compile
   dependency org.jetbrains.kotlinx:kotlinx-serialization-json-iosarm64:1.6.3 scope=compile
   dependency org.jetbrains.compose.runtime:runtime-uikitarm64:1.10.3 scope=compile
-  component io.github.takahirom.roborazzi:roborazzi-compose-ios:${VERSION}
+  component io.github.takahirom.roborazzi:roborazzi-compose-ios:${VERSION} url=../../roborazzi-compose-ios/${VERSION}/roborazzi-compose-ios-${VERSION}.module
   variant iosArm64ApiElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=non-jvm
@@ -73,7 +73,7 @@ publication iosSimulatorArm64
   dependency io.github.takahirom.roborazzi:roborazzi-painter-iossimulatorarm64:${VERSION} scope=compile
   dependency org.jetbrains.kotlinx:kotlinx-serialization-json-iossimulatorarm64:1.6.3 scope=compile
   dependency org.jetbrains.compose.runtime:runtime-uikitsimarm64:1.10.3 scope=compile
-  component io.github.takahirom.roborazzi:roborazzi-compose-ios:${VERSION}
+  component io.github.takahirom.roborazzi:roborazzi-compose-ios:${VERSION} url=../../roborazzi-compose-ios/${VERSION}/roborazzi-compose-ios-${VERSION}.module
   variant iosSimulatorArm64ApiElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=non-jvm
@@ -138,7 +138,7 @@ publication iosX64
   dependency io.github.takahirom.roborazzi:roborazzi-painter-iosx64:${VERSION} scope=compile
   dependency org.jetbrains.kotlinx:kotlinx-serialization-json-iosx64:1.6.3 scope=compile
   dependency org.jetbrains.compose.runtime:runtime-uikitx64:1.10.3 scope=compile
-  component io.github.takahirom.roborazzi:roborazzi-compose-ios:${VERSION}
+  component io.github.takahirom.roborazzi:roborazzi-compose-ios:${VERSION} url=../../roborazzi-compose-ios/${VERSION}/roborazzi-compose-ios-${VERSION}.module
   variant iosX64ApiElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=non-jvm

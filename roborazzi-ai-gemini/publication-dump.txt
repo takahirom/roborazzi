@@ -15,7 +15,7 @@ publication androidRelease
     exclusion org.jetbrains.kotlin:kotlin-stdlib-common
     exclusion org.jetbrains.kotlin:kotlin-test-common
     exclusion org.jetbrains.kotlin:kotlin-test-annotations-common
-  component io.github.takahirom.roborazzi:roborazzi-ai-gemini:${VERSION}
+  component io.github.takahirom.roborazzi:roborazzi-ai-gemini:${VERSION} url=../../roborazzi-ai-gemini/${VERSION}/roborazzi-ai-gemini-${VERSION}.module
   variant releaseApiElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=android
@@ -74,7 +74,7 @@ publication iosArm64
   dependency io.github.takahirom.roborazzi:roborazzi-core-iosarm64:${VERSION} scope=compile
   dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-iosarm64:1.7.3 scope=compile
   dependency org.jetbrains.kotlinx:kotlinx-serialization-json-iosarm64:1.6.3 scope=compile
-  component io.github.takahirom.roborazzi:roborazzi-ai-gemini:${VERSION}
+  component io.github.takahirom.roborazzi:roborazzi-ai-gemini:${VERSION} url=../../roborazzi-ai-gemini/${VERSION}/roborazzi-ai-gemini-${VERSION}.module
   variant iosArm64ApiElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=non-jvm
@@ -117,7 +117,7 @@ publication iosSimulatorArm64
   dependency io.github.takahirom.roborazzi:roborazzi-core-iossimulatorarm64:${VERSION} scope=compile
   dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-iossimulatorarm64:1.7.3 scope=compile
   dependency org.jetbrains.kotlinx:kotlinx-serialization-json-iossimulatorarm64:1.6.3 scope=compile
-  component io.github.takahirom.roborazzi:roborazzi-ai-gemini:${VERSION}
+  component io.github.takahirom.roborazzi:roborazzi-ai-gemini:${VERSION} url=../../roborazzi-ai-gemini/${VERSION}/roborazzi-ai-gemini-${VERSION}.module
   variant iosSimulatorArm64ApiElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=non-jvm
@@ -160,7 +160,7 @@ publication iosX64
   dependency io.github.takahirom.roborazzi:roborazzi-core-iosx64:${VERSION} scope=compile
   dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-iosx64:1.7.3 scope=compile
   dependency org.jetbrains.kotlinx:kotlinx-serialization-json-iosx64:1.6.3 scope=compile
-  component io.github.takahirom.roborazzi:roborazzi-ai-gemini:${VERSION}
+  component io.github.takahirom.roborazzi:roborazzi-ai-gemini:${VERSION} url=../../roborazzi-ai-gemini/${VERSION}/roborazzi-ai-gemini-${VERSION}.module
   variant iosX64ApiElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=non-jvm
@@ -202,7 +202,7 @@ publication jvm
   dependency io.github.takahirom.roborazzi:roborazzi-core-jvm:${VERSION} scope=runtime
   dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.6.0 scope=runtime
   dependency org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.6.3 scope=runtime
-  component io.github.takahirom.roborazzi:roborazzi-ai-gemini:${VERSION}
+  component io.github.takahirom.roborazzi:roborazzi-ai-gemini:${VERSION} url=../../roborazzi-ai-gemini/${VERSION}/roborazzi-ai-gemini-${VERSION}.module
   variant jvmApiElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=standard-jvm

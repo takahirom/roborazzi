@@ -7,7 +7,7 @@ publication desktop
   dependency org.jetbrains.compose.desktop:desktop-jvm-macos-arm64:1.10.3 scope=runtime
   dependency io.github.takahirom.roborazzi:roborazzi-painter-jvm:${VERSION} scope=runtime
   dependency org.jetbrains.compose.ui:ui-graphics-desktop:1.10.3 scope=runtime
-  component io.github.takahirom.roborazzi:roborazzi-compose-desktop:${VERSION}
+  component io.github.takahirom.roborazzi:roborazzi-compose-desktop:${VERSION} url=../../roborazzi-compose-desktop/${VERSION}/roborazzi-compose-desktop-${VERSION}.module
   variant desktopApiElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=standard-jvm

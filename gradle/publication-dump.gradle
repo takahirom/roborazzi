@@ -49,7 +49,10 @@ def describeVersion = { Map versionSpec, String group, String version ->
 def dumpModule = { File moduleFile, String version, List<String> out ->
   def json = new JsonSlurper().parse(moduleFile)
   def component = json.component
-  out << "  component ${component.group}:${component.module}:${normalizeVersion(component.version as String, version)}"
+  def componentLine = "  component ${component.group}:${component.module}:${normalizeVersion(component.version as String, version)}"
+  // Set when another component owns this one, e.g. a KMP target's module.
+  if (component.url) componentLine += " url=${(component.url as String).replace(version, '${VERSION}')}"
+  out << componentLine
   json.variants.sort { it.name }.each { variant ->
     out << "  variant ${variant.name}"
     (variant.attributes ?: [:]).keySet().sort().each { key -> out << "    attribute ${key}=${variant.attributes[key]}" }

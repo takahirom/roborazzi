@@ -2,7 +2,7 @@ publication android
   artifact io.github.takahirom.roborazzi:roborazzi-annotations-android:${VERSION}
   packaging aar
   dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
-  component io.github.takahirom.roborazzi:roborazzi-annotations:${VERSION}
+  component io.github.takahirom.roborazzi:roborazzi-annotations:${VERSION} url=../../roborazzi-annotations/${VERSION}/roborazzi-annotations-${VERSION}.module
   variant androidApiElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=android
@@ -39,7 +39,7 @@ publication iosArm64
   artifact io.github.takahirom.roborazzi:roborazzi-annotations-iosarm64:${VERSION}
   packaging klib
   dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
-  component io.github.takahirom.roborazzi:roborazzi-annotations:${VERSION}
+  component io.github.takahirom.roborazzi:roborazzi-annotations:${VERSION} url=../../roborazzi-annotations/${VERSION}/roborazzi-annotations-${VERSION}.module
   variant iosArm64ApiElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=non-jvm
@@ -70,7 +70,7 @@ publication iosSimulatorArm64
   artifact io.github.takahirom.roborazzi:roborazzi-annotations-iossimulatorarm64:${VERSION}
   packaging klib
   dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
-  component io.github.takahirom.roborazzi:roborazzi-annotations:${VERSION}
+  component io.github.takahirom.roborazzi:roborazzi-annotations:${VERSION} url=../../roborazzi-annotations/${VERSION}/roborazzi-annotations-${VERSION}.module
   variant iosSimulatorArm64ApiElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=non-jvm
@@ -101,7 +101,7 @@ publication iosX64
   artifact io.github.takahirom.roborazzi:roborazzi-annotations-iosx64:${VERSION}
   packaging klib
   dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
-  component io.github.takahirom.roborazzi:roborazzi-annotations:${VERSION}
+  component io.github.takahirom.roborazzi:roborazzi-annotations:${VERSION} url=../../roborazzi-annotations/${VERSION}/roborazzi-annotations-${VERSION}.module
   variant iosX64ApiElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=non-jvm
@@ -131,7 +131,7 @@ publication iosX64
 publication jvm
   artifact io.github.takahirom.roborazzi:roborazzi-annotations-jvm:${VERSION}
   dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
-  component io.github.takahirom.roborazzi:roborazzi-annotations:${VERSION}
+  component io.github.takahirom.roborazzi:roborazzi-annotations:${VERSION} url=../../roborazzi-annotations/${VERSION}/roborazzi-annotations-${VERSION}.module
   variant jvmApiElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=standard-jvm
