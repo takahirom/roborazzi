@@ -517,6 +517,45 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun viewLegendTextLeavesOutTheItemsOfARecyclerViewThatHidesItsDescendants() {
+    // RecyclerView makes its items important, but not ones that a View above them hides.
+    assertEquals(
+      """
+      1. "Item 0" · clickable · 1 of 2
+      2. "Item 1" · clickable · 2 of 2
+      """.trimIndent(),
+      recyclerViewLegendText(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO),
+    )
+    assertEquals("", recyclerViewLegendText(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS))
+  }
+
+  private fun recyclerViewLegendText(importance: Int): String {
+    lateinit var list: androidx.recyclerview.widget.RecyclerView
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      list = androidx.recyclerview.widget.RecyclerView(activity).apply {
+        importantForAccessibility = importance
+        layoutManager = androidx.recyclerview.widget.LinearLayoutManager(activity)
+        adapter = object : androidx.recyclerview.widget.RecyclerView.Adapter<androidx.recyclerview.widget.RecyclerView.ViewHolder>() {
+          override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+            object : androidx.recyclerview.widget.RecyclerView.ViewHolder(
+              TextView(parent.context).apply { setOnClickListener {} },
+            ) {}
+
+          override fun onBindViewHolder(holder: androidx.recyclerview.widget.RecyclerView.ViewHolder, position: Int) {
+            (holder.itemView as TextView).text = "Item $position"
+          }
+
+          override fun getItemCount() = 2
+        }
+      }
+      activity.setContentView(list)
+    }
+    composeTestRule.waitForIdle()
+    return accessibilityLegendText(RoboComponent.View(list, RoborazziOptions()))
+  }
+
+  @Test
   fun viewLegendTextLeavesOutViewsClippedOutByAParentThatDoesNotScroll() {
     // Scrolling the ScrollView moves the frame and the button together, so TalkBack can't bring the
     // button into view.
