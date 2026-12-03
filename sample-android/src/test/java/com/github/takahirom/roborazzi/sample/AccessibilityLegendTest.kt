@@ -484,6 +484,39 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun viewLegendTextReadsARowOfAContainerThatOnlyScrollsDownAsOneStop() {
+    // TalkBack takes a View with any scroll action, such as scrolling down, as a scrolling
+    // container, and stops at each of its rows. Without the action, it stops at each text.
+    assertEquals("1. \"Alpha, Beta\"", rowLegendText(scrollsDown = true))
+    assertEquals("1. \"Alpha\"\n2. \"Beta\"", rowLegendText(scrollsDown = false))
+  }
+
+  private fun rowLegendText(scrollsDown: Boolean): String {
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      activity.setContentView(
+        LinearLayout(activity).apply {
+          orientation = LinearLayout.VERTICAL
+          if (scrollsDown) accessibilityDelegate = object : View.AccessibilityDelegate() {
+            override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
+              super.onInitializeAccessibilityNodeInfo(host, info)
+              info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN)
+            }
+          }
+          addView(LinearLayout(activity).apply {
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            addView(TextView(activity).apply { text = "Alpha" })
+            addView(TextView(activity).apply { text = "Beta" })
+          })
+        },
+      )
+    }
+    composeTestRule.waitForIdle()
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+    return accessibilityLegendText(RoboComponent.View(content, RoborazziOptions()))
+  }
+
+  @Test
   fun viewLegendTextLeavesOutViewsClippedOutByAParentThatDoesNotScroll() {
     // Scrolling the ScrollView moves the frame and the button together, so TalkBack can't bring the
     // button into view.

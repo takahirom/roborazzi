@@ -165,7 +165,10 @@ internal fun factsOf(info: AccessibilityNodeInfo): NodeFacts = NodeFacts(
       AccessibilityNodeInfo.ACTION_FOCUS -> NodeFacts.ActionKind.Focus
       AccessibilityAction.ACTION_EXPAND.id -> NodeFacts.ActionKind.Expand
       AccessibilityAction.ACTION_COLLAPSE.id -> NodeFacts.ActionKind.Collapse
-      AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD ->
+      // TalkBack takes any of these as scrolling, as in AccessibilityNodeInfoUtils.isScrollable().
+      AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD,
+      AccessibilityAction.ACTION_SCROLL_UP.id, AccessibilityAction.ACTION_SCROLL_DOWN.id,
+      AccessibilityAction.ACTION_SCROLL_LEFT.id, AccessibilityAction.ACTION_SCROLL_RIGHT.id ->
         NodeFacts.ActionKind.Scroll
       else -> if (action.label != null) NodeFacts.ActionKind.Custom else null
     }
