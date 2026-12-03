@@ -950,13 +950,16 @@ class AccessibilityLegendTest {
 
   @Test
   fun composeLegendTextReadsNodesInAColumnThatCantBeScrolledInsideOneThatCan() {
-    // The outer Column scrolls the inner one, with the text in it, into view.
+    // The outer Column scrolls the inner one, with the text in it, into view. The inner one can't
+    // scroll "Below" out from under its bottom edge.
     composeTestRule.setContent {
       Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
         Text(text = "Top")
         Spacer(modifier = Modifier.height(2000.dp))
         Column(modifier = Modifier.height(100.dp).verticalScroll(rememberScrollState(), enabled = false)) {
           Text(text = "Inner")
+          Spacer(modifier = Modifier.height(200.dp))
+          Text(text = "Below")
         }
       }
     }
