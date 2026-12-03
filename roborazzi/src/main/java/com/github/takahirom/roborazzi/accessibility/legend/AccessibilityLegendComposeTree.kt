@@ -1,4 +1,4 @@
-package com.github.takahirom.roborazzi
+package com.github.takahirom.roborazzi.accessibility.legend
 
 import android.graphics.Rect
 import android.view.View

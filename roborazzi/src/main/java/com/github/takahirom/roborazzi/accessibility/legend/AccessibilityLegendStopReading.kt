@@ -1,8 +1,8 @@
-package com.github.takahirom.roborazzi
+package com.github.takahirom.roborazzi.accessibility.legend
 
 import android.graphics.Rect
 import android.view.View
-import com.github.takahirom.roborazzi.NodeFacts.ActionKind
+import com.github.takahirom.roborazzi.accessibility.legend.NodeFacts.ActionKind
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt

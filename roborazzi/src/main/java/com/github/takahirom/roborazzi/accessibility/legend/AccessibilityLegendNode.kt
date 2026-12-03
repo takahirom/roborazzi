@@ -1,4 +1,4 @@
-package com.github.takahirom.roborazzi
+package com.github.takahirom.roborazzi.accessibility.legend
 
 import android.graphics.Rect
 import android.os.Build
@@ -7,7 +7,7 @@ import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import android.text.Spanned
 import android.text.style.ClickableSpan
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
-import com.github.takahirom.roborazzi.NodeFacts.ActionKind
+import com.github.takahirom.roborazzi.accessibility.legend.NodeFacts.ActionKind
 
 /**
  * A node of the tree TalkBack walks.

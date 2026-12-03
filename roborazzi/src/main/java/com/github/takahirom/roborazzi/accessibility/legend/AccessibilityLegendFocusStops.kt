@@ -1,7 +1,7 @@
-package com.github.takahirom.roborazzi
+package com.github.takahirom.roborazzi.accessibility.legend
 
 import android.graphics.Rect
-import com.github.takahirom.roborazzi.NodeFacts.ActionKind
+import com.github.takahirom.roborazzi.accessibility.legend.NodeFacts.ActionKind
 
 /**
  * [collection] is the nearest ancestor of [node] that TalkBack reads a position in. [liveRegion] is

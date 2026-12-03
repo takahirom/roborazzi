@@ -1,4 +1,4 @@
-package com.github.takahirom.roborazzi
+package com.github.takahirom.roborazzi.accessibility.legend
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -9,6 +9,9 @@ import android.graphics.Rect
 import android.text.StaticLayout
 import android.text.TextPaint
 import androidx.compose.ui.platform.ViewRootForTest
+import com.github.takahirom.roborazzi.AwtRoboCanvas
+import com.github.takahirom.roborazzi.RoboComponent
+import com.github.takahirom.roborazzi.RoborazziOptions
 import kotlin.math.max
 import kotlin.math.roundToInt
 

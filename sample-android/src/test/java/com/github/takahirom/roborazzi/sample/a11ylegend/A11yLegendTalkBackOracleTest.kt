@@ -11,8 +11,8 @@ import com.github.takahirom.roborazzi.InternalRoborazziApi
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.RoboComponent
 import com.github.takahirom.roborazzi.RoborazziOptions
-import com.github.takahirom.roborazzi.AccessibilityLegendStop
-import com.github.takahirom.roborazzi.accessibilityLegendStops
+import com.github.takahirom.roborazzi.accessibility.legend.AccessibilityLegendStop
+import com.github.takahirom.roborazzi.accessibility.legend.accessibilityLegendStops
 import com.github.takahirom.roborazzi.accessibilityLegendText
 import com.github.takahirom.roborazzi.fetchRobolectricWindowRoots
 import org.junit.Assert.assertEquals

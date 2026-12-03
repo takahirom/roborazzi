@@ -30,6 +30,7 @@ import androidx.test.espresso.ViewInteraction
 import androidx.test.espresso.base.RootsOracle_Factory
 import androidx.test.platform.app.InstrumentationRegistry
 import com.dropbox.differ.ImageComparator
+import com.github.takahirom.roborazzi.accessibility.legend.captureAccessibilityLegend
 import org.hamcrest.Matcher
 import org.hamcrest.Matchers
 import org.hamcrest.core.IsEqual

@@ -47,7 +47,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.core.view.ViewCompat
-import com.github.takahirom.roborazzi.accessibilityLegendStops
+import com.github.takahirom.roborazzi.accessibility.legend.accessibilityLegendStops
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.compose.ui.semantics.onLongClick

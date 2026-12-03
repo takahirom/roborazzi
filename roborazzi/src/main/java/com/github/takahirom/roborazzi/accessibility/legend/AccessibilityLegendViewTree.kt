@@ -1,4 +1,4 @@
-package com.github.takahirom.roborazzi
+package com.github.takahirom.roborazzi.accessibility.legend
 
 import android.graphics.Rect
 import android.graphics.RectF
@@ -9,6 +9,7 @@ import android.widget.TextView
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.recyclerview.widget.RecyclerView
+import com.github.takahirom.roborazzi.hasCompose
 
 private fun buildViewTree(view: View): A11yNode? {
   // TalkBack doesn't reach a View with alpha 0 or its descendants, even by scrolling to it. The
