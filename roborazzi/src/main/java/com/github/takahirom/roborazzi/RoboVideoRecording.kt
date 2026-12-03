@@ -1,7 +1,10 @@
 package com.github.takahirom.roborazzi
 
+import android.content.Context
+import android.util.TypedValue
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import java.util.concurrent.TimeUnit
 
@@ -64,9 +67,10 @@ private fun idleMainLooperFor(stepMillis: Long) {
  * [RoboVideoOptions.settleTimeoutMillis]), so a block that only performs a click still
  * records the whole animation the click starts.
  *
- * Note: this API currently only supports recording. When the Roborazzi task is running in
- * compare/verify mode, this function is a complete no-op: [block] is not executed and no image is
- * recorded or verified.
+ * In compare/verify mode the recording is compared with the golden video frame by frame. When a
+ * frame differs, a `_compare` video (golden and actual side by side, with a header and a timeline
+ * strip marking the changed frames) and the actual video are written, and verify fails. When the
+ * Roborazzi task is disabled, this function is a no-op: [block] is not executed.
  */
 @ExperimentalRoborazziApi
 fun SemanticsNodeInteraction.recordRoboVideo(
@@ -76,8 +80,7 @@ fun SemanticsNodeInteraction.recordRoboVideo(
   roborazziOptions: RoborazziOptions = provideRoborazziContext().options,
   block: RoboVideoRecorderScope.() -> Unit
 ) {
-  // currently, video compare is not supported
-  if (!roborazziOptions.taskType.isRecording()) return
+  if (!roborazziOptions.taskType.isEnabled()) return
   recordRoboVideo(
     composeRule = composeRule,
     file = fileWithRecordFilePathStrategy(filePath),
@@ -95,8 +98,7 @@ fun SemanticsNodeInteraction.recordRoboVideo(
   roborazziOptions: RoborazziOptions = provideRoborazziContext().options,
   block: RoboVideoRecorderScope.() -> Unit
 ) {
-  // currently, video compare is not supported
-  if (!roborazziOptions.taskType.isRecording()) return
+  if (!roborazziOptions.taskType.isEnabled()) return
   recordVideo(
     composeRule = composeRule,
     file = file,
@@ -149,9 +151,10 @@ fun SemanticsNodeInteraction.recordRoboVideo(
  * [RoboVideoOptions.settleTimeoutMillis]), so a block that only performs a click still
  * records the whole animation the click starts.
  *
- * Note: this API currently only supports recording. When the Roborazzi task is running in
- * compare/verify mode, this function is a complete no-op: [block] is not executed and no image is
- * recorded or verified.
+ * In compare/verify mode the recording is compared with the golden video frame by frame. When a
+ * frame differs, a `_compare` video (golden and actual side by side, with a header and a timeline
+ * strip marking the changed frames) and the actual video are written, and verify fails. When the
+ * Roborazzi task is disabled, this function is a no-op: [block] is not executed.
  */
 @ExperimentalRoborazziApi
 fun recordScreenRoboVideo(
@@ -161,8 +164,7 @@ fun recordScreenRoboVideo(
   roborazziOptions: RoborazziOptions = provideRoborazziContext().options,
   block: RoboVideoRecorderScope.() -> Unit
 ) {
-  // currently, video compare is not supported
-  if (!roborazziOptions.taskType.isRecording()) return
+  if (!roborazziOptions.taskType.isEnabled()) return
   recordScreenRoboVideo(
     composeRule = composeRule,
     file = fileWithRecordFilePathStrategy(filePath),
@@ -206,8 +208,7 @@ fun recordScreenRoboVideoAfterSetup(
   setup: () -> Unit,
   block: RoboVideoRecorderScope.() -> Unit,
 ) {
-  // currently, video compare is not supported
-  if (!roborazziOptions.taskType.isRecording()) return
+  if (!roborazziOptions.taskType.isEnabled()) return
   recordVideo(
     composeRule = composeRule,
     file = file,
@@ -251,8 +252,7 @@ fun recordViewRoboVideoAfterSetup(
   viewProvider: () -> android.view.View,
   block: RoboVideoRecorderScope.() -> Unit,
 ) {
-  // currently, video compare is not supported
-  if (!roborazziOptions.taskType.isRecording()) return
+  if (!roborazziOptions.taskType.isEnabled()) return
   recordVideo(
     composeRule = composeRule,
     file = file,
@@ -317,6 +317,11 @@ private fun recordVideo(
     videoOptions = videoOptions,
     roborazziOptions = roborazziOptions,
     clock = ComposeRuleRoboVideoClock(composeRule),
+    oneDpPx = TypedValue.applyDimension(
+      TypedValue.COMPLEX_UNIT_DIP,
+      1f,
+      ApplicationProvider.getApplicationContext<Context>().resources.displayMetrics
+    ) * roborazziOptions.recordOptions.resizeScale.toFloat(),
     setup = setup,
     captureFrame = { onCanvas ->
       capture(

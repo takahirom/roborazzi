@@ -377,7 +377,7 @@ fun DelayedPreview() { /* ... */ }
 - `durationMillis` is rounded up to a whole number of frame steps (1000 / `fps` ms), so the last frame is a full step like the others. For example, 1000ms at fps 30 (33ms steps) records 1023ms. 1000ms at fps 10, 20, 25 or 50 is kept as is.
 - GIF stores frame delays in 10ms units, so with GIF a 33ms step plays for 30ms. For exact GIF timing, use an `fps` whose step is a multiple of 10ms, such as 10, 20, 25 or 50. APNG keeps each step exactly.
 - The video shows the preview itself, framed the same way as the screenshot. On Android, as with the screenshot, frames taken while a dialog (or another window) is open show the whole screen, so the dialog appears in the video.
-- Videos are written only while recording (`recordRoborazzi*`). `verifyRoborazzi*` and `compareRoborazzi*` don't compare videos, so they check only the screenshots of the preview, if any.
+- `compareRoborazzi*` and `verifyRoborazzi*` compare each video with its golden frame by frame, like a screenshot. See "Compare and verify videos" on the GIF and video page.
 - You can combine `videoOptions` with `manualClockOptions` to take screenshots too: `manualClockOptions` applies only to the screenshots (`<name>_TIME_<n>ms`), and each video starts at 0ms. `durationMillis` must be positive, and `fps` must be 1 to 100.
 - Recorded videos are kept by `roborazzi.cleanupOldScreenshots` while recording. A `verifyRoborazzi*` or `compareRoborazzi*` run with `roborazzi.cleanupOldScreenshots=true` deletes them, because those runs don't report videos.
 

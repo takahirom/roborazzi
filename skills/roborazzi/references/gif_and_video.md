@@ -177,9 +177,7 @@ fun recordVideo() {
 - GIF stores frame delays in centiseconds (10ms resolution), so prefer an `fps` whose frame step
   (`1000 / fps`) is a multiple of 10ms (e.g. 10, 20, 25, 50) for exact GIF timing. APNG encodes
   the step exactly.
-- The API is experimental (`@ExperimentalRoborazziApi`) and currently only supports recording:
-  when the Roborazzi task runs in compare/verify mode it is a complete no-op -- the block is not
-  executed and no image is recorded or verified.
+- The API is experimental (`@ExperimentalRoborazziApi`).
 
 `recordScreenRoboVideo()` records all window roots instead of a single node, mirroring how
 `captureScreenRoboImage()` relates to `captureRoboImage()`. Prefer it when you want a stable,
@@ -217,6 +215,29 @@ recordScreenRoboVideo(
   delay(1000)
 }
 ```
+
+### Compare and verify videos
+
+`compareRoborazzi*` and `verifyRoborazzi*` record the video again and compare it with the golden
+frame by frame, like a still screenshot:
+
+- Frames are matched by index. A frame whose pixels differ (judged by your
+  `RoborazziOptions.compareOptions`), a different frame count, a different frame size, or a
+  different frame delay makes the video changed.
+- When the video changed, a `_compare` video and an `_actual` video are written next to the
+  golden (or to the compare output directory). Each `_compare` frame shows golden | diff | actual,
+  a header with the frame number, its time and its verdict, and a strip at the bottom that marks
+  every changed frame (red), every frame present on one side only (orange), and the current frame
+  (blue border). The log also lists the changed frames with their time.
+- `verifyRoborazzi*` fails when the video changed or the golden is missing. `*AndRecord` tasks
+  overwrite the golden with the new video when it changed.
+- If the block throws while comparing or verifying, nothing is written and the exception is
+  rethrown.
+- Prefer `.png` for videos you verify. A GIF is re-encoded with a 256-color palette, so its
+  colors can shift slightly between runs and cause false diffs; APNG is lossless.
+- Whether the UI has settled after the block is always judged with Roborazzi's default image
+  comparator, independent of your `compareOptions`, so a lenient comparator does not cut the
+  recording short.
 
 ### Record a video from a Compose Preview
 

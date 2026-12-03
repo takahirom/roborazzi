@@ -1,7 +1,9 @@
 package com.github.takahirom.roborazzi
 
 import com.dropbox.differ.ImageComparator
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.OutputStream
 
 /**
  * Platform adapter that lets the shared recording loop drive a Compose test clock without
@@ -26,6 +28,12 @@ interface RoboVideoClock {
 /**
  * Shared recording loop for `recordRoboVideo` / `recordScreenRoboVideo` on every platform.
  * [captureFrame] captures one frame and hands the resulting canvas to its callback.
+ *
+ * When the task only records, the video is written to [file]. When it compares or verifies, the
+ * video is compared with the golden [file] frame by frame and the result is reported like a still
+ * image: a `_compare` video and the `_actual` video are written when it changed, and a verify task
+ * fails. [oneDpPx] (the size of 1dp in pixels of the encoded video) is used to draw the `_compare`
+ * video like a still image's comparison; without it the simple layout is used.
  */
 @OptIn(ExperimentalRoborazziApi::class)
 @InternalRoborazziApi
@@ -36,8 +44,15 @@ fun recordRoboVideoToFile(
   clock: RoboVideoClock,
   captureFrame: (onCanvas: (AwtRoboCanvas) -> Unit) -> Unit,
   setup: () -> Unit = {},
+  oneDpPx: Float? = null,
   block: RoboVideoRecorderScope.() -> Unit,
 ) {
+  val taskType = roborazziOptions.taskType
+  val comparing = taskType.isComparing() || taskType.isVerifying()
+  if (comparing) {
+    // Fail before running the block, like a still image does.
+    validateGoldenFileNameOrThrow(file.absolutePath)
+  }
   val canvases = mutableListOf<AwtRoboCanvas>()
   val captureFrameIntoList = { captureFrame { canvas -> canvases.add(canvas) } }
   val result = runCatching {
@@ -52,11 +67,16 @@ fun recordRoboVideoToFile(
         captureFrame = captureFrameIntoList
       )
       scope.block()
-      recordUntilSettled(clock, videoOptions, roborazziOptions, canvases, captureFrameIntoList)
+      recordUntilSettled(clock, videoOptions, canvases, captureFrameIntoList)
     }
   }
   try {
     val failure = result.exceptionOrNull()
+    if (failure != null && comparing) {
+      // A failed recording is not a video to compare, and saving it would overwrite the golden in
+      // `*AndRecord` tasks, so write nothing and surface the original failure.
+      throw failure
+    }
     if (failure != null) {
       // The block failed. Attempt a best-effort save so any frames captured before the failure
       // are still written, but never let a save failure mask the original one: attach it as a
@@ -69,8 +89,27 @@ fun recordRoboVideoToFile(
       }
       throw failure
     }
-    // The block succeeded, so a save failure is a real failure and should surface normally.
-    saveAnimatedImage(file, canvases, videoOptions, roborazziOptions)
+    if (!comparing) {
+      // The block succeeded, so a save failure is a real failure and should surface normally.
+      saveAnimatedImage(file, canvases, videoOptions, roborazziOptions)
+      return
+    }
+    // Encode the actual video in the golden's format once: comparing the decoded result (instead
+    // of the in-memory frames) makes a lossy GIF compare equal to a GIF golden of the same frames.
+    val actualBytes = ByteArrayOutputStream().use { output ->
+      encodeAnimatedImage(file, output, canvases, videoOptions, roborazziOptions)
+      output.toByteArray()
+    }
+    // The encoded bytes are all that is compared and written from here on.
+    canvases.forEach { it.release() }
+    canvases.clear()
+    compareRecordedVideo(
+      goldenFile = file,
+      actualBytes = actualBytes,
+      videoOptions = videoOptions,
+      roborazziOptions = roborazziOptions,
+      oneDpPx = oneDpPx,
+    )
   } finally {
     // Release canvases even if saving throws so failures don't leak AwtRoboCanvas instances.
     canvases.forEach { it.release() }
@@ -81,7 +120,6 @@ fun recordRoboVideoToFile(
 private fun recordUntilSettled(
   clock: RoboVideoClock,
   videoOptions: RoboVideoOptions,
-  roborazziOptions: RoborazziOptions,
   canvases: MutableList<AwtRoboCanvas>,
   captureFrame: () -> Unit,
 ) {
@@ -96,9 +134,15 @@ private fun recordUntilSettled(
     settleElapsedMillis += stepMillis
     val lastCanvas = canvases.getOrNull(canvases.size - 1) ?: return
     val previousCanvas = canvases.getOrNull(canvases.size - 2) ?: return
-    val comparisonResult: ImageComparator.ComparisonResult =
-      previousCanvas.differ(lastCanvas, 1.0, roborazziOptions.compareOptions.imageComparator)
-    if (roborazziOptions.compareOptions.resultValidator(comparisonResult)) {
+    // Whether the UI has stopped moving is a different question from whether the video matches its
+    // golden, so it ignores the user's compareOptions: loosening the comparison threshold must not
+    // make recordings stop earlier and change their frame count.
+    val comparisonResult: ImageComparator.ComparisonResult = previousCanvas.differ(
+      lastCanvas,
+      1.0,
+      RoborazziOptions.CompareOptions.DefaultImageComparator
+    )
+    if (RoborazziOptions.CompareOptions.DefaultResultValidator(comparisonResult)) {
       // The UI has settled; drop the trailing frame identical to the previous one.
       canvases.removeAt(canvases.size - 1).release()
       return
@@ -114,30 +158,143 @@ private fun saveAnimatedImage(
   roborazziOptions: RoborazziOptions,
 ) {
   file.parentFile?.mkdirs()
+  // The encoders flush but do not close a stream passed to start(), so close it here (after
+  // finish()) to avoid leaking the file handle.
+  file.outputStream().use { outputStream ->
+    encodeAnimatedImage(file, outputStream, canvases, videoOptions, roborazziOptions)
+  }
+}
+
+/** Encodes [canvases] to [output] in the format [file]'s extension selects. */
+@OptIn(ExperimentalRoborazziApi::class, InternalRoborazziApi::class)
+private fun encodeAnimatedImage(
+  file: File,
+  output: OutputStream,
+  canvases: List<AwtRoboCanvas>,
+  videoOptions: RoboVideoOptions,
+  roborazziOptions: RoborazziOptions,
+) {
   // Pick the encoder from the file extension: .gif -> GIF (256 colors), .png -> lossless APNG.
   val encoder = animatedImageEncoderFor(file)
   encoder.setRepeat(0)
-  // The encoders flush but do not close a stream passed to start(), so close it here (after
-  // finish()) to avoid leaking the file handle. Encoders throw on an internal failure (e.g. the
-  // GIF encoder's boolean error returns are surfaced as IllegalStateException in its adapter).
-  file.outputStream().use { outputStream ->
-    encoder.start(outputStream)
-    // The encoded frame delay is exactly the virtual-clock step used while recording, so recording
-    // and playback share a single timeline (see RoboVideoOptions.frameStepMillis).
-    encoder.setFrameDelayMillis(videoOptions.frameStepMillis)
-    if (canvases.isNotEmpty()) {
-      val resizeScale = roborazziOptions.recordOptions.resizeScale
-      encoder.setSize(
-        canvases.maxOf { scaledDimension(it.croppedWidth, resizeScale) },
-        canvases.maxOf { scaledDimension(it.croppedHeight, resizeScale) }
-      )
-      encoder.setBackground(videoOptions.backgroundColor)
-      canvases.forEach { canvas ->
-        encoder.addFrame(canvas, resizeScale)
+  // Encoders throw on an internal failure (e.g. the GIF encoder's boolean error returns are
+  // surfaced as IllegalStateException in its adapter).
+  encoder.start(output)
+  // The encoded frame delay is exactly the virtual-clock step used while recording, so recording
+  // and playback share a single timeline (see RoboVideoOptions.frameStepMillis).
+  encoder.setFrameDelayMillis(videoOptions.frameStepMillis)
+  if (canvases.isNotEmpty()) {
+    val resizeScale = roborazziOptions.recordOptions.resizeScale
+    encoder.setSize(
+      canvases.maxOf { scaledDimension(it.croppedWidth, resizeScale) },
+      canvases.maxOf { scaledDimension(it.croppedHeight, resizeScale) }
+    )
+    encoder.setBackground(videoOptions.backgroundColor)
+    canvases.forEach { canvas ->
+      encoder.addFrame(canvas, resizeScale)
+    }
+  }
+  encoder.finish()
+}
+
+/**
+ * Compares the encoded [actualBytes] with the golden [goldenFile] and reports the result, writing
+ * the `_compare` and `_actual` videos when it changed (the actual video goes to the golden for
+ * `*AndRecord` tasks), the way a still image is processed.
+ */
+@OptIn(ExperimentalRoborazziApi::class, InternalRoborazziApi::class)
+private fun compareRecordedVideo(
+  goldenFile: File,
+  actualBytes: ByteArray,
+  videoOptions: RoboVideoOptions,
+  roborazziOptions: RoborazziOptions,
+  oneDpPx: Float?,
+) {
+  val taskType = roborazziOptions.taskType
+  val compareOptions = roborazziOptions.compareOptions
+  val goldenFilePath = goldenFile.absolutePath
+  val goldenBytes = if (goldenFile.exists()) goldenFile.readBytes() else null
+  val comparison = if (goldenBytes != null && goldenBytes.contentEquals(actualBytes)) {
+    // The common case of a passing test: the same frames encode to the same bytes.
+    null
+  } else {
+    val golden = goldenBytes?.let {
+      try {
+        decodeAnimatedImage(it)
+      } catch (e: Exception) {
+        throw IllegalStateException("Failed to read the golden video $goldenFilePath: ${e.message}", e)
       }
     }
-    encoder.finish()
+    compareRoboVideoFrames(
+      golden = golden,
+      actual = decodeAnimatedImage(actualBytes),
+      imageComparator = compareOptions.imageComparator,
+      resultValidator = compareOptions.resultValidator,
+    )
   }
+  val result = if (comparison == null || !comparison.isChanged) {
+    roborazziReportLog("${goldenFile.name} The video is unchanged")
+    CaptureResult.Unchanged(
+      goldenFile = goldenFilePath,
+      timestampNs = System.nanoTime(),
+      contextData = roborazziOptions.contextData,
+    )
+  } else {
+    roborazziReportLog("${goldenFile.name} The video is changed\n${comparison.describe()}")
+    val compareFilePath = resolveComparisonImagePath(
+      compareOutputDirectoryPath = compareOptions.outputDirectoryPath,
+      goldenFilePath = goldenFilePath,
+      suffix = "_compare",
+    )
+    val compareFile = File(compareFilePath)
+    compareFile.parentFile?.mkdirs()
+    // Written before the golden may be overwritten below; it is drawn from the golden bytes read
+    // above, not from the file.
+    compareFile.outputStream().use { output ->
+      writeRoboVideoComparison(
+        comparison = comparison,
+        encoder = animatedImageEncoderFor(compareFile),
+        output = output,
+        oneDpPx = oneDpPx,
+        comparisonStyle = compareOptions.comparisonStyle,
+        backgroundColor = videoOptions.backgroundColor,
+      )
+    }
+    val actualFilePath = if (taskType.isRecording()) {
+      goldenFilePath
+    } else {
+      resolveComparisonImagePath(
+        compareOutputDirectoryPath = compareOptions.outputDirectoryPath,
+        goldenFilePath = goldenFilePath,
+        suffix = "_actual",
+      )
+    }
+    File(actualFilePath).apply { parentFile?.mkdirs() }.writeBytes(actualBytes)
+    if (goldenBytes != null) {
+      CaptureResult.Changed(
+        compareFile = compareFilePath,
+        actualFile = actualFilePath,
+        goldenFile = goldenFilePath,
+        timestampNs = System.nanoTime(),
+        diffPercentage = comparison.maxDiffRatio,
+        aiAssertionResults = null,
+        contextData = roborazziOptions.contextData,
+      )
+    } else {
+      CaptureResult.Added(
+        compareFile = compareFilePath,
+        actualFile = actualFilePath,
+        goldenFile = goldenFilePath,
+        timestampNs = System.nanoTime(),
+        aiAssertionResults = null,
+        contextData = roborazziOptions.contextData,
+      )
+    }
+  }
+  roborazziOptions.reportOptions.captureResultReporter.report(
+    captureResult = result,
+    roborazziTaskType = taskType,
+  )
 }
 
 /**
