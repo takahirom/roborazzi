@@ -16,7 +16,10 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import java.net.URLEncoder
 import java.util.Locale
 
-internal const val MIN_COMPOSABLE_PREVIEW_SCANNER_VERSION = "0.7.0"
+// roborazzi-compose-preview-scanner-support and roborazzi-compose-desktop-preview-scanner-support
+// are compiled against ComposablePreviewScanner 0.10.0+, where ComposablePreview.invoke() returns
+// a generic R instead of Unit. Older versions fail at runtime with NoSuchMethodError/NoClassDefFoundError.
+internal const val MIN_COMPOSABLE_PREVIEW_SCANNER_VERSION = "0.10.0"
 
 /**
  * Android-specific functions for generating Compose preview Robolectric tests.
@@ -324,7 +327,7 @@ private fun verifyLibraryDependenciesInternal(
   requiredLibraries.forEach { allDependencies.checkExists(it) }
 }
 
-private fun verifyComposablePreviewScannerVersion(
+internal fun verifyComposablePreviewScannerVersion(
   project: Project
 ) {
   val dependencies = project.configurations.flatMap { it.dependencies }
@@ -350,6 +353,7 @@ private fun verifyComposablePreviewScannerVersion(
       error(
         "Roborazzi: ComposablePreviewScanner version $MIN_COMPOSABLE_PREVIEW_SCANNER_VERSION or higher is required. " +
           "Current version: $declaredVersion. " +
+          "Roborazzi's preview scanner support is built against ComposablePreviewScanner $MIN_COMPOSABLE_PREVIEW_SCANNER_VERSION+ and fails at runtime with older versions. " +
           "Please update your ComposablePreviewScanner dependency to version $MIN_COMPOSABLE_PREVIEW_SCANNER_VERSION or higher."
       )
     }

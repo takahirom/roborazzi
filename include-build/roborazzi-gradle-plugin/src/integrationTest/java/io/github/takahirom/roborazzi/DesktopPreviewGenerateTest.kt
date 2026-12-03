@@ -411,7 +411,7 @@ class DesktopPreviewModule(
                     dependencies {
                         $previewScannerSupportDependency
                         implementation(libs.junit)
-                        implementation("io.github.sergio-sastre.ComposablePreviewScanner:android:0.9.1")
+                        implementation("io.github.sergio-sastre.ComposablePreviewScanner:android:0.11.0")
                     }
                 }
             }
