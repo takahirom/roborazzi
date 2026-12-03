@@ -125,30 +125,33 @@ class PreviewRecordVideoTest {
 
   @Test
   fun verifyFailsOnlyWhenThePreviewVideoChanged() {
-    val directory = tmp.newFolder("verify")
-    val golden = File(directory, "video.png")
-    fun recordWith(taskType: RoborazziTaskType, staticColor: Color) =
-      previewOf(staticColor).recordRoboVideo(
-        filePath = golden.path,
-        videoOptions = RoboVideoOptions(settleTimeoutMillis = 1000),
-        roborazziOptions = provideRoborazziContext().options.copy(
-          taskType = taskType,
-          compareOptions = RoborazziOptions.CompareOptions(outputDirectoryPath = directory.path),
-        ),
-        roborazziComposeOptions = RoborazziComposeOptions(),
-        composeRule = composeTestRule,
-      )
-    val compare = File(directory, "video_compare.png")
-    val actual = File(directory, "video_actual.png")
+    // Both encoders and decoders run on this module's older kotlin-stdlib test runtime.
+    for (extension in listOf("png", "gif")) {
+      val directory = tmp.newFolder("verify-$extension")
+      val golden = File(directory, "video.$extension")
+      fun recordWith(taskType: RoborazziTaskType, staticColor: Color) =
+        previewOf(staticColor).recordRoboVideo(
+          filePath = golden.path,
+          videoOptions = RoboVideoOptions(settleTimeoutMillis = 1000),
+          roborazziOptions = provideRoborazziContext().options.copy(
+            taskType = taskType,
+            compareOptions = RoborazziOptions.CompareOptions(outputDirectoryPath = directory.path),
+          ),
+          roborazziComposeOptions = RoborazziComposeOptions(),
+          composeRule = composeTestRule,
+        )
+      val compare = File(directory, "video_compare.$extension")
+      val actual = File(directory, "video_actual.$extension")
 
-    recordWith(RoborazziTaskType.Record, Color.Blue)
-    val goldenBytes = golden.readBytes()
-    recordWith(RoborazziTaskType.Verify, Color.Blue)
-    assertFalse("an unchanged video must not write _compare", compare.exists())
+      recordWith(RoborazziTaskType.Record, Color.Blue)
+      val goldenBytes = golden.readBytes()
+      recordWith(RoborazziTaskType.Verify, Color.Blue)
+      assertFalse("an unchanged video must not write _compare", compare.exists())
 
-    assertThrows(AssertionError::class.java) { recordWith(RoborazziTaskType.Verify, Color.Green) }
-    assertTrue("a changed video must write _compare", compare.exists())
-    assertTrue("a changed video must write _actual", actual.exists())
-    assertTrue("verify must not touch the golden", goldenBytes.contentEquals(golden.readBytes()))
+      assertThrows(AssertionError::class.java) { recordWith(RoborazziTaskType.Verify, Color.Green) }
+      assertTrue("a changed video must write _compare", compare.exists())
+      assertTrue("a changed video must write _actual", actual.exists())
+      assertTrue("verify must not touch the golden", goldenBytes.contentEquals(golden.readBytes()))
+    }
   }
 }

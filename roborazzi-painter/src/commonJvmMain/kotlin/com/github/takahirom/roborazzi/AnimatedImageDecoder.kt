@@ -119,29 +119,26 @@ private fun decodeGif(bytes: ByteArray): DecodedAnimatedImage {
       // (kotlin.coroutines.jvm.internal.SpillingKt) that older stdlibs on users' test classpaths lack.
       object : AbstractIterator<BufferedImage>() {
         private val compositor = FrameCompositor(width, height)
-        private val frameReader: ImageReader
-        private val frameInput: ImageInputStream
+        // Opened on the first computeNext(), so frames() alone holds no stream.
+        private val opened = lazy { gifReader(bytes) }
         private var index = 0
 
-        init {
-          val (openedReader, openedInput) = gifReader(bytes)
-          frameReader = openedReader
-          frameInput = openedInput
+        private fun release() {
+          if (!opened.isInitialized()) return
+          val (frameReader, frameInput) = opened.value
+          frameReader.dispose()
+          frameInput.close()
         }
 
         override fun computeNext() {
           if (index >= infos.size) {
-            // Like the finally of the former builder, the reader is released once every frame is read.
-            frameReader.dispose()
-            frameInput.close()
+            release()
             return done()
           }
           val info = infos[index]
-          val frame = frameReader.read(index)
-          index++
-          setNext(
+          val image = try {
             compositor.compose(
-              frame = frame,
+              frame = opened.value.first.read(index),
               x = info.x,
               y = info.y,
               blendOver = true,
@@ -151,7 +148,12 @@ private fun decodeGif(bytes: ByteArray): DecodedAnimatedImage {
                 else -> Disposal.None
               },
             )
-          )
+          } catch (e: Throwable) {
+            release()
+            throw e
+          }
+          index++
+          setNext(image)
         }
       }
     }
