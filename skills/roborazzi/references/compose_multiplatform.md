@@ -135,6 +135,8 @@ kotlin {
     val desktopTest by getting {
       dependencies {
         implementation("io.github.takahirom.roborazzi:roborazzi-compose-desktop:[version]") // Use 1.6.0-alpha-2 or higher
+        // Skiko native libraries for the OS that runs the tests
+        implementation(compose.desktop.currentOs)
         implementation(kotlin("test"))
       }
     }
