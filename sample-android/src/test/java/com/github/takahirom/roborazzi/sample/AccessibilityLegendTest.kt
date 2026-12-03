@@ -909,6 +909,17 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun composeLegendTextShowsTheValueOfAFieldThatIsTheSameAsItsLabel() {
+    composeTestRule.setContent {
+      OutlinedTextField(value = "Email", onValueChange = {}, label = { Text(text = "Email") })
+    }
+
+    val legend = accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions()))
+
+    assertTrue(legend, legend.contains("value: \"Email\""))
+  }
+
+  @Test
   fun composeLegendTextFollowsTheTraversalOrderThroughAnAndroidView() {
     composeTestRule.setContent {
       Column {
