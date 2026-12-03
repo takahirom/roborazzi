@@ -24,6 +24,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -610,6 +612,46 @@ class AccessibilityLegendTest {
     assertEquals(
       """1. "Inside" · Button · offscreen""",
       accessibilityLegendText(RoboComponent.View(frame, RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun composeLegendTextKeepsTheViewOrderOfTheViewsDrawnOutsideOfAClickableAndroidViewWithNoSize() {
+    // Compose gives a node to a clickable AndroidView with no size, and the Views drawn outside of
+    // its holder View take its place. They are read in their own order: "C" in "A" before "B".
+    // Compose reads the AndroidView before "Top" here.
+    composeTestRule.setContent {
+      Column(modifier = Modifier.size(200.dp).verticalScroll(rememberScrollState())) {
+        Text(text = "Top", modifier = Modifier.height(100.dp))
+        AndroidView(
+          factory = { context ->
+            FrameLayout(context).apply {
+              clipChildren = false
+              addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setOnClickListener {}
+                addView(TextView(context).apply { text = "A" })
+                addView(Button(context).apply { text = "C"; isAllCaps = false })
+              }, FrameLayout.LayoutParams(200, 200))
+              addView(Button(context).apply { text = "B"; isAllCaps = false }, FrameLayout.LayoutParams(200, 100).apply { topMargin = 200 })
+            }
+          },
+          modifier = Modifier.size(0.dp).clickable {},
+          update = { (it.parent as ViewGroup).clipChildren = false },
+        )
+        Text(text = "Below", modifier = Modifier.height(200.dp))
+      }
+    }
+
+    assertEquals(
+      """
+      1. "A" · clickable
+      2. "C" · Button
+      3. "B" · Button
+      4. "Top"
+      5. "Below"
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())),
     )
   }
 
