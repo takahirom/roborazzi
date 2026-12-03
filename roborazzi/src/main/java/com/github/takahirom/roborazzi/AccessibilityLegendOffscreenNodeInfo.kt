@@ -351,24 +351,17 @@ private fun scrollsVertically(node: SemanticsNode): Boolean =
   node.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.let { it.maxValue() > 0f } == true
 
 /**
- * The Compose nodes in view that [offscreenNodeInfoComparison] compared, and for each one where the
- * facts the TalkBack rules read differ between the node info Compose gives a screen reader and the
- * one [composeNodeInfo] builds, the facts that differ. [uncoveredNodeMismatches] compares which
- * nodes get node info.
- */
-@InternalRoborazziApi
-class OffscreenNodeInfoComparison(val compared: Int, val mismatches: List<String>)
-
-/**
  * Compares, for each Compose node in view under [rootComponent] that has node info, the node info
  * Compose gives a screen reader with the one [composeNodeInfo] builds, which [OffscreenNodeInfos]
  * uses for the node once it is out of view. They differ if Compose moves a part of its node info
  * out of the method [composeNodeInfo] calls, or if that method can't be called.
  */
-@InternalRoborazziApi
-fun offscreenNodeInfoComparison(rootComponent: RoboComponent.Screen): OffscreenNodeInfoComparison {
+internal fun offscreenNodeInfoComparison(
+  rootComponent: RoboComponent.Screen,
+): AccessibilityLegendOffscreenNodeInfoComparison {
   val decorViews = rootComponent.windows.map { it.first }
-  val context = decorViews.firstOrNull()?.context ?: return OffscreenNodeInfoComparison(0, emptyList())
+  val context = decorViews.firstOrNull()?.context
+    ?: return AccessibilityLegendOffscreenNodeInfoComparison(0, emptyList())
   var compared = 0
   val mismatches = withScreenReader(context = context) {
     decorViews.flatMap(::composeRoots).flatMap { root ->
@@ -390,7 +383,7 @@ fun offscreenNodeInfoComparison(rootComponent: RoboComponent.Screen): OffscreenN
       }
     }
   }
-  return OffscreenNodeInfoComparison(compared, mismatches)
+  return AccessibilityLegendOffscreenNodeInfoComparison(compared, mismatches)
 }
 
 /**
@@ -490,8 +483,7 @@ internal object TransparentMethod {
  * nodes out of view. They differ if Compose changes how it picks them. It gives [uncoveredNodeIds]
  * the touch bounds Compose checks, so that only how it picks the nodes is compared.
  */
-@InternalRoborazziApi
-fun uncoveredNodeMismatches(rootComponent: RoboComponent.Screen): List<String> {
+internal fun uncoveredNodeMismatches(rootComponent: RoboComponent.Screen): List<String> {
   val decorViews = rootComponent.windows.map { it.first }
   val context = decorViews.firstOrNull()?.context ?: return emptyList()
   return withScreenReader(context = context) {

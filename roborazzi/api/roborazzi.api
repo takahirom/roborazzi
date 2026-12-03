@@ -1,7 +1,3 @@
-public final class com/github/takahirom/roborazzi/AccessibilityLegendComposeOrderKt {
-	public static final fun traversalOrderMismatches (Lcom/github/takahirom/roborazzi/RoboComponent$Screen;)Ljava/util/List;
-}
-
 public final class com/github/takahirom/roborazzi/AccessibilityLegendEntriesKt {
 	public static final fun accessibilityLegendText (Lcom/github/takahirom/roborazzi/RoboComponent;)Ljava/lang/String;
 }
@@ -10,9 +6,15 @@ public final class com/github/takahirom/roborazzi/AccessibilityLegendKt {
 	public static final fun AccessibilityLegend (Lcom/github/takahirom/roborazzi/RoborazziOptions$CaptureType$Companion;)Lcom/github/takahirom/roborazzi/RoborazziOptions$CaptureType;
 }
 
-public final class com/github/takahirom/roborazzi/AccessibilityLegendOffscreenNodeInfoKt {
-	public static final fun offscreenNodeInfoComparison (Lcom/github/takahirom/roborazzi/RoboComponent$Screen;)Lcom/github/takahirom/roborazzi/OffscreenNodeInfoComparison;
-	public static final fun uncoveredNodeMismatches (Lcom/github/takahirom/roborazzi/RoboComponent$Screen;)Ljava/util/List;
+public final class com/github/takahirom/roborazzi/AccessibilityLegendOffscreenNodeInfoComparison {
+	public final fun getCompared ()I
+	public final fun getMismatches ()Ljava/util/List;
+}
+
+public final class com/github/takahirom/roborazzi/AccessibilityLegendParityChecks {
+	public static final fun accessibilityLegendOffscreenNodeInfoComparison (Lcom/github/takahirom/roborazzi/RoboComponent$Screen;)Lcom/github/takahirom/roborazzi/AccessibilityLegendOffscreenNodeInfoComparison;
+	public static final fun accessibilityLegendTraversalOrderMismatches (Lcom/github/takahirom/roborazzi/RoboComponent$Screen;)Ljava/util/List;
+	public static final fun accessibilityLegendUncoveredNodeMismatches (Lcom/github/takahirom/roborazzi/RoboComponent$Screen;)Ljava/util/List;
 }
 
 public final class com/github/takahirom/roborazzi/CaptureDumpKt {
@@ -28,12 +30,6 @@ public final class com/github/takahirom/roborazzi/CaptureInternalResult {
 	public final fun getSaveAllImage ()Lkotlin/jvm/functions/Function1;
 	public final fun getSaveGif ()Lkotlin/jvm/functions/Function1;
 	public final fun getSaveLastImage ()Lkotlin/jvm/functions/Function1;
-}
-
-public final class com/github/takahirom/roborazzi/OffscreenNodeInfoComparison {
-	public fun <init> (ILjava/util/List;)V
-	public final fun getCompared ()I
-	public final fun getMismatches ()Ljava/util/List;
 }
 
 public final class com/github/takahirom/roborazzi/RoboVideoOptions {

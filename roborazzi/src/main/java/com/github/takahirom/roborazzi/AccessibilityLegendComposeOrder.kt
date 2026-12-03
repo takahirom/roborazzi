@@ -86,8 +86,7 @@ private fun sortedByRows(group: SemanticsNode, nodes: List<SemanticsNode>, bound
  * over the nodes in view, by their bounds in view, where it differs from the order Compose gives
  * screen readers. They differ if Compose changes how it orders the nodes.
  */
-@InternalRoborazziApi
-fun traversalOrderMismatches(rootComponent: RoboComponent.Screen): List<String> {
+internal fun traversalOrderMismatches(rootComponent: RoboComponent.Screen): List<String> {
   val decorViews = rootComponent.windows.map { it.first }
   val context = decorViews.firstOrNull()?.context ?: return emptyList()
   return withScreenReader(context = context) {
