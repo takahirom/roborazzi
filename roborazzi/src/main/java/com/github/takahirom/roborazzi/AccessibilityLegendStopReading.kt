@@ -161,7 +161,8 @@ internal fun entryOf(
     info.rangeInfo?.let { add(rangeValue(current = it.current, min = it.min, max = it.max)) }
     if (info.isEditable) {
       hintOf(info)?.takeIf { it != label }?.let { add("hint: \"$it\"") }
-      if (!info.isPassword) fieldValue(node)?.takeIf { it != label && it != hintOf(info) }
+      // A typed value that is the same as the hint is still a value, unlike the hint of an empty field.
+      if (!info.isPassword && !info.isShowingHintText) fieldValue(node)?.takeIf { it != label }
         ?.let { add("value: \"$it\"") }
       if (info.isPassword) fieldValue(node)?.let { add("value: \"$it\"") }
       info.error?.oneLine()?.let { add("⚠ error: \"$it\"") }

@@ -451,6 +451,39 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun viewLegendTextShowsTheValueOfAFieldThatIsTheSameAsItsHint() {
+    // TalkBack reads the typed text of a field and only reads the hint of an empty one.
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      activity.setContentView(
+        LinearLayout(activity).apply {
+          orientation = LinearLayout.VERTICAL
+          addView(TextView(activity).apply { text = "Destination"; labelFor = 42 })
+          addView(EditText(activity).apply { id = 42; hint = "Paris"; setText("Paris") })
+          addView(TextView(activity).apply { text = "Origin"; labelFor = 43 })
+          addView(EditText(activity).apply { id = 43; hint = "Paris" })
+        },
+      )
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    assertEquals(
+      """
+      1. "Destination"
+      2. "Destination" · EditText
+         hint: "Paris"
+         value: "Paris"
+      3. "Origin"
+      4. "Origin" · EditText
+         hint: "Paris"
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
+    )
+  }
+
+  @Test
   fun viewLegendTextLeavesOutViewsClippedOutByAParentThatDoesNotScroll() {
     // Scrolling the ScrollView moves the frame and the button together, so TalkBack can't bring the
     // button into view.

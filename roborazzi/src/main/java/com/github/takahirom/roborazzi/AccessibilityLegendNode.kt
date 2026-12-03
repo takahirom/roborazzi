@@ -64,6 +64,8 @@ internal data class NodeFacts(
   val contentDescription: String?,
   val stateDescription: String?,
   val hintText: String?,
+  /** Whether [text] is the hint, as the field is empty. */
+  val isShowingHintText: Boolean,
   val paneTitle: String?,
   val error: String?,
   val className: String?,
@@ -119,6 +121,7 @@ internal fun factsOf(info: AccessibilityNodeInfo): NodeFacts = NodeFacts(
     else -> null
   }?.toString(),
   hintText = info.hintText?.toString(),
+  isShowingHintText = info.isShowingHintText,
   // Below API 28, AndroidX keeps the pane title in the extras, as it does the flags below.
   paneTitle = when {
     hasAccessibilityCompat -> AccessibilityNodeInfoCompat.wrap(info).paneTitle
