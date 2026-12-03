@@ -106,6 +106,14 @@ allprojects {
     }
   }
 
+  // AGP 9 sets minCompileSdk in the AAR metadata to the library's compileSdk, so
+  // consumers on a lower compileSdk would fail checkAarMetadata. Keep accepting
+  // any compileSdk, as with AGP 8. KMP Android libraries set this in their own
+  // androidLibrary {} block.
+  plugins.withId("com.android.library") {
+    android.defaultConfig.aarMetadata.minCompileSdk = 1
+  }
+
   tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
     sourceCompatibility = javaTargetVersion
     targetCompatibility = javaTargetVersion
