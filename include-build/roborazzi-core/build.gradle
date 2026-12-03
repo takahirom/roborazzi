@@ -28,9 +28,12 @@ kotlin {
     }
   }
 
-  iosX64()
-  iosArm64()
-  iosSimulatorArm64()
+  // Kotlin/Native has no Linux arm64 host (KT-36871); skip iOS targets there.
+  if (org.jetbrains.kotlin.konan.target.HostManager.hostIsMac || org.jetbrains.kotlin.konan.target.HostManager.hostIsLinux || org.jetbrains.kotlin.konan.target.HostManager.hostIsMingw) {
+    iosX64()
+    iosArm64()
+    iosSimulatorArm64()
+  }
 
   jvm()
   androidLibrary {
