@@ -9,6 +9,7 @@ import javax.imageio.ImageIO
 import javax.imageio.ImageReader
 import javax.imageio.metadata.IIOMetadataNode
 import javax.imageio.stream.ImageInputStream
+import javax.imageio.stream.MemoryCacheImageInputStream
 
 /**
  * A decoded animated image (GIF or APNG) whose frames are composited onto a [width] x [height]
@@ -74,7 +75,9 @@ private class GifFrameInfo(
 )
 
 private fun gifReader(bytes: ByteArray): Pair<ImageReader, ImageInputStream> {
-  val input = ImageIO.createImageInputStream(ByteArrayInputStream(bytes))
+  // A memory cache instead of ImageIO.createImageInputStream, which may back the stream with a
+  // temporary file: a frame iterator that its consumer abandons then holds only heap memory.
+  val input = MemoryCacheImageInputStream(ByteArrayInputStream(bytes))
   val reader = ImageIO.getImageReadersByFormatName("gif").next()
   reader.setInput(input, false)
   return reader to input
@@ -121,20 +124,19 @@ private fun decodeGif(bytes: ByteArray): DecodedAnimatedImage {
         private val compositor = FrameCompositor(width, height)
         // Opened on the first computeNext(), so frames() alone holds no stream.
         private val opened = lazy { gifReader(bytes) }
+        private var released = false
         private var index = 0
 
         private fun release() {
-          if (!opened.isInitialized()) return
+          if (released || !opened.isInitialized()) return
+          released = true
           val (frameReader, frameInput) = opened.value
           frameReader.dispose()
           frameInput.close()
         }
 
         override fun computeNext() {
-          if (index >= infos.size) {
-            release()
-            return done()
-          }
+          if (index >= infos.size) return done()
           val info = infos[index]
           val image = try {
             compositor.compose(
@@ -153,6 +155,9 @@ private fun decodeGif(bytes: ByteArray): DecodedAnimatedImage {
             throw e
           }
           index++
+          // Consumers call next() exactly frameCount times without a final hasNext(), so release
+          // the reader right after the last frame instead of in the done() branch.
+          if (index == infos.size) release()
           setNext(image)
         }
       }
