@@ -2038,16 +2038,6 @@ This option enables you to define the naming strategy for the recorded image. Th
 roborazzi.record.namingStrategy=testClassAndMethod
 ```
 
-### roborazzi.record.skipSavingUnchangedImage
-
-Experimental. When `true`, recording first reads the existing image at the output path and, if the new capture has exactly the same pixels, skips saving it and leaves the file untouched. The screenshot is still captured; only the image encode and the file write are skipped. This mainly speeds up formats with slow encoders such as lossless WebP. It only helps when the images are already on disk when recording (for example, committed to the repository); without an existing image, the image is saved as usual. It applies only to recording on its own. Recording combined with comparing or verifying doesn't use this option, because it already leaves the image untouched when the comparison finds no change. The default value is `false`. It will change to `true` soon; set `false` to keep saving every image.
-
-For PNG, the context data embedded in the file is compared too, so an image whose context data changed is saved again. Other changes that do not affect pixels are not applied, such as a different encoder setting for the same file path. Delete the image to force it to be saved again.
-
-```properties
-roborazzi.record.skipSavingUnchangedImage=true
-```
-
 ### roborazzi.record.image.png.writer
 
 **Experimental.** Selects the writer for PNG images. The default value is `imageio`. It will change to `roborazzi` soon; set `imageio` to keep the current writer.
