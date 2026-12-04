@@ -60,7 +60,7 @@ enum class PreviewVideoFormat(val extension: String) {
 annotation class PreviewVideoOptions(
   /**
    * Length of the recording in virtual time. It is rounded up to a whole number of frame steps
-   * (1000 / [fps] ms), so every frame plays back for the time it covers. For example, 1000ms at
+   * (1000 / [fps] ms), so the last frame is a full step like the others. For example, 1000ms at
    * fps 30 (33ms steps) records 1023ms. 1000ms at fps 10, 20, 25 or 50 is kept as is.
    */
   val durationMillis: Long = 1000L,
