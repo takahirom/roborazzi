@@ -1,0 +1,339 @@
+publication android
+  artifact io.github.takahirom.roborazzi:roborazzi-core-android:${VERSION}
+  packaging aar
+  dependency androidx.test.espresso:espresso-core:3.5.1 scope=compile
+  dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
+  dependency com.dropbox.differ:differ-jvm:0.3.0 scope=compile
+  dependency androidx.core:core-ktx:1.8.0 scope=runtime
+  dependency org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.6.3 scope=runtime
+  dependency junit:junit:4.13.2 scope=runtime
+  dependency org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.3.3 scope=runtime
+  component io.github.takahirom.roborazzi:roborazzi-core:${VERSION} url=../../roborazzi-core/${VERSION}/roborazzi-core-${VERSION}.module
+  variant androidApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=android
+    attribute org.gradle.libraryelements=aar
+    attribute org.gradle.usage=java-api
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    dependency androidx.test.espresso:espresso-core requires=3.5.1
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency com.dropbox.differ:differ requires=0.3.0
+    file roborazzi-core.aar url=roborazzi-core-android-${VERSION}.aar
+  variant androidRuntimeElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=android
+    attribute org.gradle.libraryelements=aar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    dependency androidx.test.espresso:espresso-core requires=3.5.1
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency com.dropbox.differ:differ requires=0.3.0
+    dependency androidx.core:core-ktx requires=1.8.0
+    dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
+    dependency junit:junit requires=4.13.2
+    dependency org.jetbrains.kotlinx:kotlinx-io-core requires=0.3.3
+    file roborazzi-core.aar url=roborazzi-core-android-${VERSION}.aar
+  variant androidSourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=android
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    file roborazzi-core-android-sources.jar url=roborazzi-core-android-${VERSION}-sources.jar
+  aar-metadata aarFormatVersion=1.0
+  aar-metadata aarMetadataVersion=1.0
+  aar-metadata coreLibraryDesugaringEnabled=false
+  aar-metadata minAndroidGradlePluginVersion=1.0.0
+  aar-metadata minCompileSdk=1
+  aar-metadata minCompileSdkExtension=0
+
+publication iosArm64
+  artifact io.github.takahirom.roborazzi:roborazzi-core-iosarm64:${VERSION}
+  packaging klib
+  dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
+  dependency com.dropbox.differ:differ-iosarm64:0.3.0 scope=compile
+  dependency org.jetbrains.kotlinx:kotlinx-io-core-iosarm64:0.3.3 scope=compile
+  component io.github.takahirom.roborazzi:roborazzi-core:${VERSION} url=../../roborazzi-core/${VERSION}/roborazzi-core-${VERSION}.module
+  variant iosArm64ApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-api
+    attribute org.jetbrains.kotlin.native.target=ios_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency com.dropbox.differ:differ requires=0.3.0
+    dependency org.jetbrains.kotlinx:kotlinx-io-core requires=0.3.3
+    file roborazzi-core-iosArm64Main.klib url=roborazzi-core-iosarm64-${VERSION}.klib
+  variant iosArm64MetadataElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-metadata
+    attribute org.jetbrains.kotlin.native.target=ios_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency com.dropbox.differ:differ requires=0.3.0
+    dependency org.jetbrains.kotlinx:kotlinx-io-core requires=0.3.3
+    file roborazzi-core-iosarm64-metadata.jar url=roborazzi-core-iosarm64-${VERSION}-metadata.jar
+  variant iosArm64SourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-runtime
+    attribute org.jetbrains.kotlin.native.target=ios_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    file roborazzi-core-iosarm64-sources.jar url=roborazzi-core-iosarm64-${VERSION}-sources.jar
+
+publication iosSimulatorArm64
+  artifact io.github.takahirom.roborazzi:roborazzi-core-iossimulatorarm64:${VERSION}
+  packaging klib
+  dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
+  dependency com.dropbox.differ:differ-iossimulatorarm64:0.3.0 scope=compile
+  dependency org.jetbrains.kotlinx:kotlinx-io-core-iossimulatorarm64:0.3.3 scope=compile
+  component io.github.takahirom.roborazzi:roborazzi-core:${VERSION} url=../../roborazzi-core/${VERSION}/roborazzi-core-${VERSION}.module
+  variant iosSimulatorArm64ApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-api
+    attribute org.jetbrains.kotlin.native.target=ios_simulator_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency com.dropbox.differ:differ requires=0.3.0
+    dependency org.jetbrains.kotlinx:kotlinx-io-core requires=0.3.3
+    file roborazzi-core-iosSimulatorArm64Main.klib url=roborazzi-core-iossimulatorarm64-${VERSION}.klib
+  variant iosSimulatorArm64MetadataElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-metadata
+    attribute org.jetbrains.kotlin.native.target=ios_simulator_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency com.dropbox.differ:differ requires=0.3.0
+    dependency org.jetbrains.kotlinx:kotlinx-io-core requires=0.3.3
+    file roborazzi-core-iossimulatorarm64-metadata.jar url=roborazzi-core-iossimulatorarm64-${VERSION}-metadata.jar
+  variant iosSimulatorArm64SourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-runtime
+    attribute org.jetbrains.kotlin.native.target=ios_simulator_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    file roborazzi-core-iossimulatorarm64-sources.jar url=roborazzi-core-iossimulatorarm64-${VERSION}-sources.jar
+
+publication iosX64
+  artifact io.github.takahirom.roborazzi:roborazzi-core-iosx64:${VERSION}
+  packaging klib
+  dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
+  dependency com.dropbox.differ:differ-iosx64:0.3.0 scope=compile
+  dependency org.jetbrains.kotlinx:kotlinx-io-core-iosx64:0.3.3 scope=compile
+  component io.github.takahirom.roborazzi:roborazzi-core:${VERSION} url=../../roborazzi-core/${VERSION}/roborazzi-core-${VERSION}.module
+  variant iosX64ApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-api
+    attribute org.jetbrains.kotlin.native.target=ios_x64
+    attribute org.jetbrains.kotlin.platform.type=native
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency com.dropbox.differ:differ requires=0.3.0
+    dependency org.jetbrains.kotlinx:kotlinx-io-core requires=0.3.3
+    file roborazzi-core-iosX64Main.klib url=roborazzi-core-iosx64-${VERSION}.klib
+  variant iosX64MetadataElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-metadata
+    attribute org.jetbrains.kotlin.native.target=ios_x64
+    attribute org.jetbrains.kotlin.platform.type=native
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency com.dropbox.differ:differ requires=0.3.0
+    dependency org.jetbrains.kotlinx:kotlinx-io-core requires=0.3.3
+    file roborazzi-core-iosx64-metadata.jar url=roborazzi-core-iosx64-${VERSION}-metadata.jar
+  variant iosX64SourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-runtime
+    attribute org.jetbrains.kotlin.native.target=ios_x64
+    attribute org.jetbrains.kotlin.platform.type=native
+    file roborazzi-core-iosx64-sources.jar url=roborazzi-core-iosx64-${VERSION}-sources.jar
+
+publication jvm
+  artifact io.github.takahirom.roborazzi:roborazzi-core-jvm:${VERSION}
+  dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
+  dependency com.dropbox.differ:differ-jvm:0.3.0 scope=compile
+  dependency org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.6.3 scope=runtime
+  dependency junit:junit:4.13.2 scope=runtime
+  dependency org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.3.3 scope=runtime
+  component io.github.takahirom.roborazzi:roborazzi-core:${VERSION} url=../../roborazzi-core/${VERSION}/roborazzi-core-${VERSION}.module
+  variant jvmApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-api
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency com.dropbox.differ:differ requires=0.3.0
+    file roborazzi-core-jvm.jar url=roborazzi-core-jvm-${VERSION}.jar
+  variant jvmRuntimeElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency com.dropbox.differ:differ requires=0.3.0
+    dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
+    dependency junit:junit requires=4.13.2
+    dependency org.jetbrains.kotlinx:kotlinx-io-core requires=0.3.3
+    file roborazzi-core-jvm.jar url=roborazzi-core-jvm-${VERSION}.jar
+  variant jvmSourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    file roborazzi-core-jvm-sources.jar url=roborazzi-core-jvm-${VERSION}-sources.jar
+
+publication kotlinMultiplatform
+  artifact io.github.takahirom.roborazzi:roborazzi-core:${VERSION}
+  dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=runtime
+  dependency com.dropbox.differ:differ:0.3.0 scope=runtime
+  dependency org.jetbrains.kotlinx:kotlinx-io-core:0.3.3 scope=runtime
+  component io.github.takahirom.roborazzi:roborazzi-core:${VERSION}
+  variant androidApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=android
+    attribute org.gradle.libraryelements=aar
+    attribute org.gradle.usage=java-api
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    available-at io.github.takahirom.roborazzi:roborazzi-core-android:${VERSION} url=../../roborazzi-core-android/${VERSION}/roborazzi-core-android-${VERSION}.module
+  variant androidRuntimeElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=android
+    attribute org.gradle.libraryelements=aar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    available-at io.github.takahirom.roborazzi:roborazzi-core-android:${VERSION} url=../../roborazzi-core-android/${VERSION}/roborazzi-core-android-${VERSION}.module
+  variant androidSourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=android
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    available-at io.github.takahirom.roborazzi:roborazzi-core-android:${VERSION} url=../../roborazzi-core-android/${VERSION}/roborazzi-core-android-${VERSION}.module
+  variant iosArm64ApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-api
+    attribute org.jetbrains.kotlin.native.target=ios_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-core-iosarm64:${VERSION} url=../../roborazzi-core-iosarm64/${VERSION}/roborazzi-core-iosarm64-${VERSION}.module
+  variant iosArm64MetadataElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-metadata
+    attribute org.jetbrains.kotlin.native.target=ios_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-core-iosarm64:${VERSION} url=../../roborazzi-core-iosarm64/${VERSION}/roborazzi-core-iosarm64-${VERSION}.module
+  variant iosArm64SourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-runtime
+    attribute org.jetbrains.kotlin.native.target=ios_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-core-iosarm64:${VERSION} url=../../roborazzi-core-iosarm64/${VERSION}/roborazzi-core-iosarm64-${VERSION}.module
+  variant iosSimulatorArm64ApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-api
+    attribute org.jetbrains.kotlin.native.target=ios_simulator_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-core-iossimulatorarm64:${VERSION} url=../../roborazzi-core-iossimulatorarm64/${VERSION}/roborazzi-core-iossimulatorarm64-${VERSION}.module
+  variant iosSimulatorArm64MetadataElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-metadata
+    attribute org.jetbrains.kotlin.native.target=ios_simulator_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-core-iossimulatorarm64:${VERSION} url=../../roborazzi-core-iossimulatorarm64/${VERSION}/roborazzi-core-iossimulatorarm64-${VERSION}.module
+  variant iosSimulatorArm64SourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-runtime
+    attribute org.jetbrains.kotlin.native.target=ios_simulator_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-core-iossimulatorarm64:${VERSION} url=../../roborazzi-core-iossimulatorarm64/${VERSION}/roborazzi-core-iossimulatorarm64-${VERSION}.module
+  variant iosX64ApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-api
+    attribute org.jetbrains.kotlin.native.target=ios_x64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-core-iosx64:${VERSION} url=../../roborazzi-core-iosx64/${VERSION}/roborazzi-core-iosx64-${VERSION}.module
+  variant iosX64MetadataElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-metadata
+    attribute org.jetbrains.kotlin.native.target=ios_x64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-core-iosx64:${VERSION} url=../../roborazzi-core-iosx64/${VERSION}/roborazzi-core-iosx64-${VERSION}.module
+  variant iosX64SourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-runtime
+    attribute org.jetbrains.kotlin.native.target=ios_x64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-core-iosx64:${VERSION} url=../../roborazzi-core-iosx64/${VERSION}/roborazzi-core-iosx64-${VERSION}.module
+  variant jvmApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-api
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    available-at io.github.takahirom.roborazzi:roborazzi-core-jvm:${VERSION} url=../../roborazzi-core-jvm/${VERSION}/roborazzi-core-jvm-${VERSION}.module
+  variant jvmRuntimeElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    available-at io.github.takahirom.roborazzi:roborazzi-core-jvm:${VERSION} url=../../roborazzi-core-jvm/${VERSION}/roborazzi-core-jvm-${VERSION}.module
+  variant jvmSourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    available-at io.github.takahirom.roborazzi:roborazzi-core-jvm:${VERSION} url=../../roborazzi-core-jvm/${VERSION}/roborazzi-core-jvm-${VERSION}.module
+  variant metadataApiElements
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-metadata
+    attribute org.jetbrains.kotlin.platform.type=common
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency com.dropbox.differ:differ requires=0.3.0
+    dependency org.jetbrains.kotlinx:kotlinx-io-core requires=0.3.3
+    file roborazzi-core-metadata.jar url=roborazzi-core-${VERSION}.jar
+  variant metadataSourcesElements
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-runtime
+    attribute org.jetbrains.kotlin.platform.type=common
+    file roborazzi-core-kotlin-sources.jar url=roborazzi-core-${VERSION}-sources.jar

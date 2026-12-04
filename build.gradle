@@ -294,3 +294,5 @@ tasks.register("generateSkill") {
         }
     }
 }
+
+apply from: "gradle/publication-dump.gradle"

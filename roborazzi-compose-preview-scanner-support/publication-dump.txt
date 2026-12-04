@@ -1,0 +1,46 @@
+publication maven
+  artifact io.github.takahirom.roborazzi:roborazzi-compose-preview-scanner-support:${VERSION}
+  packaging aar
+  dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
+  dependency io.github.takahirom.roborazzi:roborazzi:${VERSION} scope=compile
+  dependency io.github.takahirom.roborazzi:roborazzi-compose:${VERSION} scope=compile
+  dependency io.github.takahirom.roborazzi:roborazzi-annotations:${VERSION} scope=compile
+  component io.github.takahirom.roborazzi:roborazzi-compose-preview-scanner-support:${VERSION}
+  variant releaseVariantReleaseApiPublication
+    attribute org.gradle.category=library
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.libraryelements=aar
+    attribute org.gradle.usage=java-api
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency io.github.takahirom.roborazzi:roborazzi requires=${VERSION}
+    dependency io.github.takahirom.roborazzi:roborazzi-compose requires=${VERSION}
+    dependency io.github.takahirom.roborazzi:roborazzi-annotations requires=${VERSION}
+    file roborazzi-compose-preview-scanner-support-${VERSION}.aar url=roborazzi-compose-preview-scanner-support-${VERSION}.aar
+  variant releaseVariantReleaseJavaDocPublication
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=javadoc
+    attribute org.gradle.usage=java-runtime
+    file roborazzi-compose-preview-scanner-support-${VERSION}-javadoc.jar url=roborazzi-compose-preview-scanner-support-${VERSION}-javadoc.jar
+  variant releaseVariantReleaseRuntimePublication
+    attribute org.gradle.category=library
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.libraryelements=aar
+    attribute org.gradle.usage=java-runtime
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency io.github.takahirom.roborazzi:roborazzi requires=${VERSION}
+    dependency io.github.takahirom.roborazzi:roborazzi-compose requires=${VERSION}
+    dependency io.github.takahirom.roborazzi:roborazzi-annotations requires=${VERSION}
+    file roborazzi-compose-preview-scanner-support-${VERSION}.aar url=roborazzi-compose-preview-scanner-support-${VERSION}.aar
+  variant releaseVariantReleaseSourcePublication
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.usage=java-runtime
+    file roborazzi-compose-preview-scanner-support-${VERSION}-sources.jar url=roborazzi-compose-preview-scanner-support-${VERSION}-sources.jar
+  aar-metadata aarFormatVersion=1.0
+  aar-metadata aarMetadataVersion=1.0
+  aar-metadata coreLibraryDesugaringEnabled=false
+  aar-metadata minAndroidGradlePluginVersion=1.0.0
+  aar-metadata minCompileSdk=1
+  aar-metadata minCompileSdkExtension=0
