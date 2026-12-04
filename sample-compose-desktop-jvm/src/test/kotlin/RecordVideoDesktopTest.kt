@@ -134,7 +134,7 @@ class RecordVideoDesktopTest {
       reader.setInput(input)
       val frames = reader.getNumImages(true)
       // The fade must be recorded, not cut off at the first unchanged frame.
-      assertTrue(frames > 1, "recorded $frames frames")
+      assertTrue(frames >= 8, "recorded $frames frames")
     }
   }
 
