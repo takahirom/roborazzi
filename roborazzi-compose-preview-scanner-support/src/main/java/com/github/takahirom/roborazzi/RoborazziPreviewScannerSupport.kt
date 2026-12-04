@@ -978,10 +978,6 @@ class RoboComposePreviewOptionVariation(
 internal fun RoboComposePreviewOptions.variations(
   previewName: String = "preview"
 ): List<RoboComposePreviewOptionVariation> {
-  require(videoOptions.isEmpty() || manualClockOptions.isEmpty()) {
-    "$previewName: videoOptions cannot be combined with manualClockOptions yet, " +
-      "because the video drives the Compose clock itself."
-  }
   videoOptions.forEach {
     require(it.durationMillis > 0 && it.fps > 0) {
       "$previewName: PreviewVideoOptions needs durationMillis > 0 and fps > 0 " +

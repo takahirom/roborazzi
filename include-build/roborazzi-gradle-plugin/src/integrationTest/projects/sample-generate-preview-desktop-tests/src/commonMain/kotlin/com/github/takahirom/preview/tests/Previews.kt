@@ -219,3 +219,20 @@ fun PreviewWithVideo() {
     Text(text = if (visible) "Video content" else "Video waiting...")
   }
 }
+
+@RoboComposePreviewOptions(
+  manualClockOptions = [ManualClockOptions(advanceTimeMillis = 500L)],
+  videoOptions = [PreviewVideoOptions(durationMillis = 1000L, fps = 10)]
+)
+@Preview
+@Composable
+fun PreviewManualClockAndVideo() {
+  var visible by remember { mutableStateOf(false) }
+  LaunchedEffect(Unit) {
+    delay(300)
+    visible = true
+  }
+  MaterialTheme {
+    Text(text = if (visible) "Video content" else "Video waiting...")
+  }
+}
