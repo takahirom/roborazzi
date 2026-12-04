@@ -664,6 +664,7 @@ public final class com/github/takahirom/roborazzi/RoboVideoOptions {
 	public final fun component3 ()I
 	public final fun copy (IJI)Lcom/github/takahirom/roborazzi/RoboVideoOptions;
 	public static synthetic fun copy$default (Lcom/github/takahirom/roborazzi/RoboVideoOptions;IJIILjava/lang/Object;)Lcom/github/takahirom/roborazzi/RoboVideoOptions;
+	public final fun durationInWholeFramesMillis (J)J
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBackgroundColor ()I
 	public final fun getFps ()I

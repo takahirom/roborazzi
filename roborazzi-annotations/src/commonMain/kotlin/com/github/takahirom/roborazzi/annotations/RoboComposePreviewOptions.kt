@@ -58,7 +58,11 @@ enum class PreviewVideoFormat(val extension: String) {
  * first frame. Only the preview itself is recorded, like its still screenshot.
  */
 annotation class PreviewVideoOptions(
-  /** Length of the recording in virtual time. The video ends exactly after this duration. */
+  /**
+   * Length of the recording in virtual time. It is rounded up to a whole number of frame steps
+   * (1000 / [fps] ms), so every frame plays back for the time it covers. For example, 1000ms at
+   * fps 30 (33ms steps) records 1023ms. 1000ms at fps 10, 20, 25 or 50 is kept as is.
+   */
   val durationMillis: Long = 1000L,
   /** Frames per second, 1 to 100. GIF stores delays in 10ms steps, so prefer 10, 20, 25 or 50. */
   val fps: Int = 10,

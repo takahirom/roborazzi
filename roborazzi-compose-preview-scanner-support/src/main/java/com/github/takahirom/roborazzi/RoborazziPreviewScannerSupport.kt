@@ -893,18 +893,17 @@ class AndroidComposePreviewTester(
     if (videoOptions != null) {
       // A video is its own test parameter (so it gets a fresh rule and activity) and is recorded
       // directly: a custom Capturer only knows how to capture stills.
+      // The clip length is fixed by the annotation; do not keep recording until the UI settles.
+      val recordVideoOptions = RoboVideoOptions(fps = videoOptions.fps, settleTimeoutMillis = 0)
       @Suppress("USELESS_CAST")
       (preview as ComposablePreview<AndroidPreviewInfo>).recordRoboVideo(
         filePath = filePath,
-        videoOptions = RoboVideoOptions(
-          fps = videoOptions.fps,
-          // The clip is exactly durationMillis long; do not keep recording until the UI settles.
-          settleTimeoutMillis = 0,
-        ),
+        videoOptions = recordVideoOptions,
         roborazziComposeOptions = roborazziComposeOptions,
         composeRule = junit4TestParameter.composeTestRule,
       ) {
-        delay(videoOptions.durationMillis)
+        // Whole frames only, so the last frame plays for as long as it covered.
+        delay(recordVideoOptions.durationInWholeFramesMillis(videoOptions.durationMillis))
       }
       reportRecordedVideo(
         fileWithRecordFilePathStrategy(filePath).absolutePath,

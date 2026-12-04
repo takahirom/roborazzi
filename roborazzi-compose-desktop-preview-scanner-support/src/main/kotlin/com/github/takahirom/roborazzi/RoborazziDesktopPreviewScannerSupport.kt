@@ -333,14 +333,17 @@ class DefaultDesktopComposePreviewTester(
       try {
         runDesktopComposeUiTest(width = surfaceWidth, height = surfaceHeight) {
           if (videoOptions != null) {
-            // Recorded directly (a custom Capturer only knows how to capture stills). The
-            // clip is exactly durationMillis long; do not keep recording until the UI settles.
+            // Recorded directly (a custom Capturer only knows how to capture stills). The clip
+            // length is fixed by the annotation; do not keep recording until the UI settles.
+            val recordVideoOptions =
+              RoboVideoOptions(fps = videoOptions.fps, settleTimeoutMillis = 0)
             recordRoboVideo(
               filePath = filePath,
-              videoOptions = RoboVideoOptions(fps = videoOptions.fps, settleTimeoutMillis = 0),
+              videoOptions = recordVideoOptions,
               setup = { setContent(parameter.content) },
             ) {
-              delay(videoOptions.durationMillis)
+              // Whole frames only, so the last frame plays for as long as it covered.
+              delay(recordVideoOptions.durationInWholeFramesMillis(videoOptions.durationMillis))
             }
             reportRecordedVideo(
               fileWithRecordFilePathStrategy(filePath).absolutePath,
