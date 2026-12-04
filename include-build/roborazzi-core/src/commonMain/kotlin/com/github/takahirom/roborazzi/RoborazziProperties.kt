@@ -26,14 +26,6 @@ fun roborazziSystemPropertyResultDirectory(): String {
     ?: "build/test-results/roborazzi/results/"
 }
 
-/**
- * When true, a record run decodes the existing image first and leaves it untouched if the
- * new capture has exactly the same pixels, skipping the (possibly slow) image encode.
- */
-internal fun roborazziRecordSkipSavingUnchangedImage(): Boolean {
-  return getSystemProperty("roborazzi.record.skipSavingUnchangedImage", "false").toBoolean()
-}
-
 internal enum class PngWriterType(val propertyValue: String) {
   /** Roborazzi's own writer, which compresses PNGs on several threads. */
   Roborazzi("roborazzi"),
