@@ -256,9 +256,9 @@ class DefaultDesktopComposePreviewTester(
       val annotationOptions = annotationOptionsFor(preview)
       val videos = annotationOptions.videoOptions
       videos.forEach {
-        require(it.durationMillis > 0 && it.fps > 0) {
+        require(it.durationMillis > 0 && it.fps in 1..100) {
           "${preview.declaringClass}.${preview.methodName}: PreviewVideoOptions needs " +
-            "durationMillis > 0 and fps > 0 (durationMillis=${it.durationMillis}, fps=${it.fps})."
+            "durationMillis > 0 and fps in 1..100 (durationMillis=${it.durationMillis}, fps=${it.fps})."
         }
       }
       val manualClockVariations: List<ManualClockOptions?> =

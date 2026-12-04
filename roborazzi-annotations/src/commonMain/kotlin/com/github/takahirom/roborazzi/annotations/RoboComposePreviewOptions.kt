@@ -60,7 +60,7 @@ enum class PreviewVideoFormat(val extension: String) {
 annotation class PreviewVideoOptions(
   /** Length of the recording in virtual time. The video ends exactly after this duration. */
   val durationMillis: Long = 1000L,
-  /** Frames per second. GIF stores delays in 10ms steps, so prefer 10, 20, 25 or 50. */
+  /** Frames per second, 1 to 100. GIF stores delays in 10ms steps, so prefer 10, 20, 25 or 50. */
   val fps: Int = 10,
   val format: PreviewVideoFormat = PreviewVideoFormat.GIF,
 )
