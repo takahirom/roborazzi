@@ -202,8 +202,9 @@ private fun encodeAnimatedImage(
   // Encoders throw on an internal failure (e.g. the GIF encoder's boolean error returns are
   // surfaced as IllegalStateException in its adapter).
   encoder.start(output)
-  // The encoded frame delay is exactly the virtual-clock step used while recording, so recording
-  // and playback share a single timeline (see RoboVideoOptions.frameStepMillis).
+  // Every frame is encoded with the full virtual-clock step, so recording and playback share a
+  // single timeline (see RoboVideoOptions.frameStepMillis). A delay() that is not a multiple of
+  // the step ends with a shorter step whose frame still plays for a full step.
   encoder.setFrameDelayMillis(videoOptions.frameStepMillis)
   if (canvases.isNotEmpty()) {
     val resizeScale = roborazziOptions.recordOptions.resizeScale
