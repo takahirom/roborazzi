@@ -901,10 +901,6 @@ class AndroidComposePreviewTester(
         // Whole frames only, so the last frame plays for as long as it covered.
         delay(recordVideoOptions.durationInWholeFramesMillis(videoOptions.durationMillis))
       }
-      reportRecordedVideo(
-        fileWithRecordFilePathStrategy(filePath).absolutePath,
-        provideRoborazziContext().options
-      )
       return
     }
 

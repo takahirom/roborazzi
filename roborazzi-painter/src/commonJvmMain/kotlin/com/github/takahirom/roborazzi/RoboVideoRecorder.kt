@@ -92,6 +92,9 @@ fun recordRoboVideoToFile(
     if (!comparing) {
       // The block succeeded, so a save failure is a real failure and should surface normally.
       saveAnimatedImage(file, canvases, videoOptions, roborazziOptions)
+      // Report it from here rather than from each entry point, so every API (Android, Desktop and
+      // previews) keeps the video through the Gradle plugin's cleanupOldScreenshots.
+      reportRecordedVideo(file.absolutePath, roborazziOptions)
       return
     }
     // Encode the actual video in the golden's format once: comparing the decoded result (instead
