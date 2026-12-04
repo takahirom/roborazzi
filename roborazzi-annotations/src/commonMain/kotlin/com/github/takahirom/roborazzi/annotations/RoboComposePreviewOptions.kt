@@ -24,9 +24,9 @@ annotation class RoboComposePreviewOptions(
   /**
    * Records this preview as an animated image, in addition to its still screenshot.
    *
-   * The video is recorded only when the Roborazzi task is recording; verify and compare keep
-   * checking the still screenshot only. [manualClockOptions] applies only to the still
-   * screenshots: each video is a separate output that always starts at 0ms.
+   * Like the still screenshot, the video is recorded in record mode and compared with its golden
+   * video frame by frame in compare and verify mode. [manualClockOptions] applies only to the
+   * still screenshots: each video is a separate output that always starts at 0ms.
    * Every element produces one video named `<screenshot name>_VIDEO` (`_VIDEO_1`, `_VIDEO_2`, ...
    * when there are several).
    */
