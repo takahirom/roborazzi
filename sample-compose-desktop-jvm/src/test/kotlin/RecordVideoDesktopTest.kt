@@ -1,4 +1,9 @@
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +52,16 @@ private fun FadingContent(staticColor: Color = Color.Blue) {
   }
 }
 
+@Composable
+private fun PulsingBox() {
+  val alpha by rememberInfiniteTransition().animateFloat(
+    initialValue = 0f,
+    targetValue = 1f,
+    animationSpec = infiniteRepeatable(tween(500), RepeatMode.Reverse),
+  )
+  Box(Modifier.testTag("preview").width(100.dp).height(100.dp).alpha(alpha).background(Color.Red))
+}
+
 @OptIn(ExperimentalTestApi::class, ExperimentalRoborazziApi::class)
 class RecordVideoDesktopTest {
   private val record = RoborazziOptions(taskType = RoborazziTaskType.Record)
@@ -76,6 +91,28 @@ class RecordVideoDesktopTest {
         Color.Blue.toArgb(), first.getRGB(5, 5),
         "first frame should already show the blue box",
       )
+    }
+  }
+
+  @Test
+  fun anInfiniteAnimationIsRecordedUntilTheSettleTimeout() {
+    val file = File(createTempDirectory().toFile(), "infinite.gif")
+    // Must not wait for the never-idle animation: recording stops at the settle timeout.
+    runDesktopComposeUiTest {
+      recordRoboVideo(
+        file = file,
+        videoOptions = RoboVideoOptions(fps = 10, settleTimeoutMillis = 500),
+        roborazziOptions = record,
+        node = { onNodeWithTag("preview") },
+        setup = { setContent { PulsingBox() } },
+      )
+    }
+    val reader = ImageIO.getImageReadersByFormatName("gif").next()
+    ImageIO.createImageInputStream(file).use { input ->
+      reader.setInput(input)
+      // The frame at 0ms plus one per 100ms step until the 500ms timeout, as the frames keep
+      // changing.
+      assertEquals(6, reader.getNumImages(true))
     }
   }
 

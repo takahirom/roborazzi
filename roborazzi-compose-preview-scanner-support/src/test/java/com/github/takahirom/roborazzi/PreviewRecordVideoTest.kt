@@ -2,7 +2,12 @@ package com.github.takahirom.roborazzi
 
 import android.content.res.Configuration
 import android.graphics.BitmapFactory
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,6 +62,16 @@ private fun BoxWithDialog() {
   }
 }
 
+@Composable
+private fun PulsingBox() {
+  val alpha by rememberInfiniteTransition().animateFloat(
+    initialValue = 0f,
+    targetValue = 1f,
+    animationSpec = infiniteRepeatable(tween(500), RepeatMode.Reverse),
+  )
+  Box(Modifier.fillMaxWidth().height(100.dp).alpha(alpha).background(Color.Red))
+}
+
 @OptIn(ExperimentalRoborazziApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -69,7 +84,9 @@ class PreviewRecordVideoTest {
 
   private val preview = previewOf(Color.Blue)
 
-  private fun previewOf(staticColor: Color) = object : ComposablePreview<AndroidPreviewInfo> {
+  private fun previewOf(staticColor: Color) = previewOf { FadingBox(staticColor) }
+
+  private fun previewOf(content: @Composable () -> Unit) = object : ComposablePreview<AndroidPreviewInfo> {
     override val previewInfo = AndroidPreviewInfo(
       device = "", fontScale = 1f, uiMode = Configuration.UI_MODE_NIGHT_NO,
       widthDp = -1, heightDp = -1,
@@ -81,7 +98,15 @@ class PreviewRecordVideoTest {
     override val methodName = "FadingBox"
     override val methodParametersType = ""
 
-    @Composable override fun invoke() = FadingBox(staticColor)
+    @Composable override fun invoke() = content()
+  }
+
+  private fun gifFrameCount(file: File): Int {
+    // Each GIF frame starts with a Graphic Control Extension block (0x21 0xF9 0x04).
+    val bytes = file.readBytes()
+    return (0 until bytes.size - 2).count {
+      bytes[it] == 0x21.toByte() && bytes[it + 1] == 0xF9.toByte() && bytes[it + 2] == 0x04.toByte()
+    }
   }
 
   @Test
@@ -98,13 +123,26 @@ class PreviewRecordVideoTest {
       composeRule = composeTestRule,
     )
     assertTrue("video should be written", file.exists())
-    // Each GIF frame starts with a Graphic Control Extension block (0x21 0xF9 0x04).
-    val bytes = file.readBytes()
-    val frames = (0 until bytes.size - 2).count {
-      bytes[it] == 0x21.toByte() && bytes[it + 1] == 0xF9.toByte() && bytes[it + 2] == 0x04.toByte()
-    }
+    val frames = gifFrameCount(file)
     assertTrue("expected an animation, got $frames frame(s)", frames > 1)
     assertEquals(before, RuntimeEnvironment.getQualifiers())
+  }
+
+  @Test
+  fun anInfiniteAnimationIsRecordedUntilTheSettleTimeout() {
+    val file = File(tmp.root, "infinite.gif")
+    // Must not wait for the never-idle animation: recording stops at the settle timeout.
+    previewOf { PulsingBox() }.recordRoboVideo(
+      filePath = file.path,
+      videoOptions = RoboVideoOptions(fps = 10, settleTimeoutMillis = 500),
+      roborazziOptions = provideRoborazziContext().options.copy(
+        taskType = RoborazziTaskType.Record
+      ),
+      roborazziComposeOptions = RoborazziComposeOptions(),
+      composeRule = composeTestRule,
+    )
+    // The frame at 0ms plus one per 100ms step until the 500ms timeout, as the frames keep changing.
+    assertEquals(6, gifFrameCount(file))
   }
 
   @Test
