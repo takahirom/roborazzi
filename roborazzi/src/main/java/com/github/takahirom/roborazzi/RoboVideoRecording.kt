@@ -291,6 +291,9 @@ private class ComposeRuleRoboVideoClock(private val composeRule: ComposeTestRule
   }
 
   override fun advanceBy(stepMillis: Long) {
+    // Apply state changes made since the last step (e.g. a state written in the block) first, so
+    // the frames they schedule fall within this step rather than after it.
+    composeRule.waitForIdle()
     // Advance by exactly one frame step, as on Desktop. Without ignoreFrameDuration the clock
     // rounds each step up to a multiple of the 16ms frame duration (100ms becomes 112ms at 10fps).
     composeRule.mainClock.advanceTimeBy(stepMillis, ignoreFrameDuration = true)

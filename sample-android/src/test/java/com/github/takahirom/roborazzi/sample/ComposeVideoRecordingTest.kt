@@ -30,12 +30,14 @@ import com.github.takahirom.roborazzi.recordRoboVideo
 import com.github.takahirom.roborazzi.recordScreenRoboVideo
 import com.github.takahirom.roborazzi.roborazziSystemPropertyOutputDirectory
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 @OptIn(ExperimentalRoborazziApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -127,6 +129,33 @@ class ComposeVideoRecordingTest {
   }
 
   @Test
+  fun settlingAtShortFrameStepsRecordsTheWholeAnimation() {
+    var expanded by mutableStateOf(false)
+    composeTestRule.setContent {
+      // No ripple, which keeps frames changing on its own and would hide an early stop.
+      val boxSize by animateDpAsState(if (expanded) 200.dp else 50.dp, tween(300), label = "size")
+      Box(Modifier.testTag("root").size(250.dp)) {
+        Box(Modifier.size(boxSize).background(Color.Red))
+      }
+    }
+    val file = temporaryFolder.newFile("settle.png")
+    composeTestRule.onNodeWithTag("root")
+      .recordRoboVideo(
+        composeRule = composeTestRule,
+        filePath = file.absolutePath,
+        // 20ms steps are shorter than the three frames an animation takes to show its first change.
+        videoOptions = RoboVideoOptions(fps = 50),
+        roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record),
+      ) {
+        expanded = true
+      }
+    // The 300ms animation must be recorded to its end (about 15 frames), not cut off at the first
+    // unchanged frame.
+    val frames = apngFrameCount(file)
+    assertTrue("recorded $frames frames", frames >= 15)
+  }
+
+  @Test
   fun recordVideoSettlesWithoutDelay() {
     composeTestRule.setContent {
       AnimatedBoxContent()
@@ -157,4 +186,18 @@ private fun AnimatedBoxContent() {
         .background(Color.Red)
     )
   }
+}
+
+/** Counts the frames of an APNG by walking its chunks and counting the frame control chunks. */
+private fun apngFrameCount(file: File): Int {
+  val bytes = file.readBytes()
+  var offset = 8 // PNG signature
+  var frames = 0
+  while (offset + 8 <= bytes.size) {
+    val length = java.nio.ByteBuffer.wrap(bytes, offset, 4).int
+    val type = String(bytes, offset + 4, 4, Charsets.US_ASCII)
+    if (type == "fcTL") frames++
+    offset += 12 + length // length, type, data, CRC
+  }
+  return frames
 }
