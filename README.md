@@ -1595,10 +1595,11 @@ fun DelayedPreview() { /* ... */ }
 ```
 
 - The regular screenshot is still captured; the video is an additional output named `<name>_VIDEO.gif` (`_VIDEO_1`, `_VIDEO_2`, ... when there are several entries). Use `format = PreviewVideoFormat.APNG` for a lossless `.png` animation.
-- `durationMillis` is the exact length of the clip in virtual time, and `fps` is the frame rate. The clock is paused and driven frame by frame, so the recording does not depend on wall-clock timing.
+- `durationMillis` is the length of the clip in virtual time, and `fps` is the frame rate. The clock is paused and driven frame by frame, so the recording does not depend on wall-clock timing.
+- `durationMillis` is rounded up to a whole number of frame steps (1000 / `fps` ms), so every frame plays back for the time it covers. For example, 1000ms at fps 30 (33ms steps) records 1023ms. 1000ms at fps 10, 20, 25 or 50 is kept as is.
 - The video shows the preview itself, framed the same way as the screenshot.
 - Videos are written only while recording (`recordRoborazzi*`). `verifyRoborazzi*` and `compareRoborazzi*` check the screenshot only, and a video is not compared.
-- You can combine `videoOptions` with `manualClockOptions`: `manualClockOptions` applies only to the still screenshots (`<name>_TIME_<n>ms`), and each video still starts at 0ms. `durationMillis` and `fps` must be positive.
+- You can combine `videoOptions` with `manualClockOptions`: `manualClockOptions` applies only to the still screenshots (`<name>_TIME_<n>ms`), and each video still starts at 0ms. `durationMillis` must be positive, and `fps` must be 1 to 100.
 - Recorded videos are kept by `roborazzi.cleanupOldScreenshots`.
 
 ## PreviewWrapper support
