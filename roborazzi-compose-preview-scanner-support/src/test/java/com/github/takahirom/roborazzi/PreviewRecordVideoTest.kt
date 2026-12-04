@@ -2,7 +2,12 @@ package com.github.takahirom.roborazzi
 
 import android.content.res.Configuration
 import android.graphics.BitmapFactory
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +25,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -34,15 +41,25 @@ import sergio.sastre.composable.preview.scanner.core.preview.ComposablePreview
 import java.io.File
 
 @Composable
-private fun FadingBox() {
+private fun FadingBox(staticColor: Color = Color.Blue) {
   var target by remember { mutableStateOf(0f) }
   LaunchedEffect(Unit) { target = 1f }
   val alpha by animateFloatAsState(target)
   Column {
     // Static, so the very first frame already has something that is not the background.
-    Box(Modifier.fillMaxWidth().height(50.dp).background(Color.Blue))
+    Box(Modifier.fillMaxWidth().height(50.dp).background(staticColor))
     Box(Modifier.fillMaxWidth().height(100.dp).alpha(alpha).background(Color.Red))
   }
+}
+
+@Composable
+private fun PulsingBox() {
+  val alpha by rememberInfiniteTransition().animateFloat(
+    initialValue = 0f,
+    targetValue = 1f,
+    animationSpec = infiniteRepeatable(tween(500), RepeatMode.Reverse),
+  )
+  Box(Modifier.fillMaxWidth().height(100.dp).alpha(alpha).background(Color.Red))
 }
 
 @OptIn(ExperimentalRoborazziApi::class)
@@ -55,7 +72,11 @@ class PreviewRecordVideoTest {
   @get:Rule
   val tmp = TemporaryFolder()
 
-  private val preview = object : ComposablePreview<AndroidPreviewInfo> {
+  private val preview = previewOf(Color.Blue)
+
+  private fun previewOf(staticColor: Color) = previewOf { FadingBox(staticColor) }
+
+  private fun previewOf(content: @Composable () -> Unit) = object : ComposablePreview<AndroidPreviewInfo> {
     override val previewInfo = AndroidPreviewInfo(
       device = "", fontScale = 1f, uiMode = Configuration.UI_MODE_NIGHT_NO,
       widthDp = -1, heightDp = -1,
@@ -67,7 +88,15 @@ class PreviewRecordVideoTest {
     override val methodName = "FadingBox"
     override val methodParametersType = ""
 
-    @Composable override fun invoke() = FadingBox()
+    @Composable override fun invoke() = content()
+  }
+
+  private fun gifFrameCount(file: File): Int {
+    // Each GIF frame starts with a Graphic Control Extension block (0x21 0xF9 0x04).
+    val bytes = file.readBytes()
+    return (0 until bytes.size - 2).count {
+      bytes[it] == 0x21.toByte() && bytes[it + 1] == 0xF9.toByte() && bytes[it + 2] == 0x04.toByte()
+    }
   }
 
   @Test
@@ -84,13 +113,26 @@ class PreviewRecordVideoTest {
       composeRule = composeTestRule,
     )
     assertTrue("video should be written", file.exists())
-    // Each GIF frame starts with a Graphic Control Extension block (0x21 0xF9 0x04).
-    val bytes = file.readBytes()
-    val frames = (0 until bytes.size - 2).count {
-      bytes[it] == 0x21.toByte() && bytes[it + 1] == 0xF9.toByte() && bytes[it + 2] == 0x04.toByte()
-    }
+    val frames = gifFrameCount(file)
     assertTrue("expected an animation, got $frames frame(s)", frames > 1)
     assertEquals(before, RuntimeEnvironment.getQualifiers())
+  }
+
+  @Test
+  fun anInfiniteAnimationIsRecordedUntilTheSettleTimeout() {
+    val file = File(tmp.root, "infinite.gif")
+    // Must not wait for the never-idle animation: recording stops at the settle timeout.
+    previewOf { PulsingBox() }.recordRoboVideo(
+      filePath = file.path,
+      videoOptions = RoboVideoOptions(fps = 10, settleTimeoutMillis = 500),
+      roborazziOptions = provideRoborazziContext().options.copy(
+        taskType = RoborazziTaskType.Record
+      ),
+      roborazziComposeOptions = RoborazziComposeOptions(),
+      composeRule = composeTestRule,
+    )
+    // The frame at 0ms plus one per 100ms step until the 500ms timeout, as the frames keep changing.
+    assertEquals(6, gifFrameCount(file))
   }
 
   @Test
@@ -117,5 +159,37 @@ class PreviewRecordVideoTest {
       RoboVideoOptions().backgroundColor,
       first.getPixel(5, 5),
     )
+  }
+
+  @Test
+  fun verifyFailsOnlyWhenThePreviewVideoChanged() {
+    // Both encoders and decoders run on this module's older kotlin-stdlib test runtime.
+    for (extension in listOf("png", "gif")) {
+      val directory = tmp.newFolder("verify-$extension")
+      val golden = File(directory, "video.$extension")
+      fun recordWith(taskType: RoborazziTaskType, staticColor: Color) =
+        previewOf(staticColor).recordRoboVideo(
+          filePath = golden.path,
+          videoOptions = RoboVideoOptions(settleTimeoutMillis = 1000),
+          roborazziOptions = provideRoborazziContext().options.copy(
+            taskType = taskType,
+            compareOptions = RoborazziOptions.CompareOptions(outputDirectoryPath = directory.path),
+          ),
+          roborazziComposeOptions = RoborazziComposeOptions(),
+          composeRule = composeTestRule,
+        )
+      val compare = File(directory, "video_compare.$extension")
+      val actual = File(directory, "video_actual.$extension")
+
+      recordWith(RoborazziTaskType.Record, Color.Blue)
+      val goldenBytes = golden.readBytes()
+      recordWith(RoborazziTaskType.Verify, Color.Blue)
+      assertFalse("an unchanged video must not write _compare", compare.exists())
+
+      assertThrows(AssertionError::class.java) { recordWith(RoborazziTaskType.Verify, Color.Green) }
+      assertTrue("a changed video must write _compare", compare.exists())
+      assertTrue("a changed video must write _actual", actual.exists())
+      assertTrue("verify must not touch the golden", goldenBytes.contentEquals(golden.readBytes()))
+    }
   }
 }

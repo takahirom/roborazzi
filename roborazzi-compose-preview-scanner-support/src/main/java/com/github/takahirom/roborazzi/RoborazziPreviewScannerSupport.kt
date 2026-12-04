@@ -123,7 +123,8 @@ fun RoborazziComposeOptions.composeTestRuleOrNull(): ComposeTestRule? =
  * advance virtual time. The preview is composed inside the recording, so its entrance animations
  * are captured. Recording continues after [block] until the UI settles.
  *
- * Like [recordScreenRoboVideo], this is a no-op unless the Roborazzi task is recording.
+ * Like [recordScreenRoboVideo], the recording is compared with the golden video in compare/verify
+ * mode, and this is a no-op when the Roborazzi task is disabled.
  */
 @ExperimentalRoborazziApi
 fun ComposablePreview<AndroidPreviewInfo>.recordRoboVideo(
@@ -134,7 +135,7 @@ fun ComposablePreview<AndroidPreviewInfo>.recordRoboVideo(
   composeRule: ComposeTestRule? = roborazziComposeOptions.composeTestRuleOrNull(),
   block: RoboVideoRecorderScope.() -> Unit = {},
 ) {
-  if (!roborazziOptions.taskType.isRecording()) return
+  if (!roborazziOptions.taskType.isEnabled()) return
   val rule = requireNotNull(composeRule) {
     "recordRoboVideo needs a ComposeTestRule. Pass composeRule or add one to " +
       "roborazziComposeOptions with composeTestRule(...)."
@@ -900,10 +901,6 @@ class AndroidComposePreviewTester(
         // Whole frames only, so the last frame plays for as long as it covered.
         delay(recordVideoOptions.durationInWholeFramesMillis(videoOptions.durationMillis))
       }
-      reportRecordedVideo(
-        fileWithRecordFilePathStrategy(filePath).absolutePath,
-        provideRoborazziContext().options
-      )
       return
     }
 

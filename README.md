@@ -1137,7 +1137,10 @@ delay, it pauses the Compose main clock and drives it frame by frame, so interme
 frames are captured with faithful timing. Interactions in the block run with the clock paused;
 call `delay()` in the scope to advance virtual time while frames are recorded. After the block
 returns, recording continues until the UI settles, so a block that only performs a click still
-records the whole animation the click starts.
+records the whole animation the click starts. The UI counts as settled once it has stayed
+unchanged for more than 48ms (three Compose frames), because an animation usually shows its first
+change only that long after the state change that starts it. The unchanged frames at the end are
+dropped.
 
 ```kotlin
 @OptIn(ExperimentalRoborazziApi::class)
@@ -1161,7 +1164,8 @@ fun recordVideo() {
 ```
 
 - `RoboVideoOptions`: `fps` (default `10`), `settleTimeoutMillis` (additional virtual time to
-  keep recording while the UI is still changing after the block ends; default `3000`), and
+  keep recording while the UI is still changing after the block ends; default `3000`; an
+  infinite animation never settles, so it is recorded until this timeout), and
   `backgroundColor` (ARGB fill for the fixed recording viewport when frames have different
   sizes; default white).
 - **Output format is chosen by the file extension:** `.gif` produces a GIF (256 colors; the
@@ -1172,9 +1176,13 @@ fun recordVideo() {
 - GIF stores frame delays in centiseconds (10ms resolution), so prefer an `fps` whose frame step
   (`1000 / fps`) is a multiple of 10ms (e.g. 10, 20, 25, 50) for exact GIF timing. APNG encodes
   the step exactly.
-- The API is experimental (`@ExperimentalRoborazziApi`) and currently only supports recording:
-  when the Roborazzi task runs in compare/verify mode it is a complete no-op -- the block is not
-  executed and no image is recorded or verified.
+- Every frame plays back for one frame step. When you `delay()` by a time that is not a multiple
+  of the step, the last step is shorter but still plays for a full step, so that part plays
+  slower. Delay by multiples of `1000 / fps` (for example `delay(300)` at fps 10) to keep
+  playback even.
+- The Compose test clock draws a new frame only every 16ms, so an `fps` above 64 (a step below
+  16ms) adds duplicate frames, not new ones.
+- The API is experimental (`@ExperimentalRoborazziApi`).
 
 `recordScreenRoboVideo()` records all window roots instead of a single node, mirroring how
 `captureScreenRoboImage()` relates to `captureRoboImage()`. Prefer it when you want a stable,
@@ -1212,6 +1220,36 @@ recordScreenRoboVideo(
   delay(1000)
 }
 ```
+
+### Compare and verify videos
+
+`compareRoborazzi*` and `verifyRoborazzi*` record the video again and compare it with the golden
+frame by frame, like a still screenshot:
+
+- Frames are matched by index. A frame whose pixels differ (judged by your
+  `RoborazziOptions.compareOptions`), a different frame count, a different frame size, or a
+  different frame delay makes the video changed.
+  Frames are not re-aligned: if a frame is inserted, every later frame is compared with the
+  golden frame one position earlier, so the later frames are changed unless they happen to look
+  the same (for example, the settled frames at the end).
+- When the video changed, a `_compare` video and an `_actual` video are written next to the
+  golden (or to the compare output directory). Each `_compare` frame shows golden | diff | actual,
+  a header with the frame number, its time and its verdict, and a strip at the bottom that marks
+  every changed frame (red), every frame present on one side only (orange), and the current frame
+  (blue border). The log also lists the changed frames with their time.
+- `verifyRoborazzi*` fails when the video changed or the golden is missing. `*AndRecord` tasks
+  overwrite the golden with the new video when it changed.
+- If the block throws while comparing or verifying, nothing is written and the exception is
+  rethrown.
+- Prefer `.png` for videos you verify. APNG is lossless. A GIF picks a 256-color palette for each
+  frame from that frame's pixels. The encoding is deterministic, so the same frame always gives the
+  same output. However, when part of a frame really changes, its palette changes too, and the
+  colors of unchanged areas (mostly anti-aliased edges) can shift. They then appear in the diff
+  image and count toward the frame's diff ratio. With a `changeThreshold` above zero, this can make
+  a small real change fail verification.
+- Whether the UI has settled after the block is always judged with Roborazzi's default image
+  comparator, independent of your `compareOptions`, so a lenient comparator does not cut the
+  recording short.
 
 ### Record a video from a Compose Preview
 
@@ -1594,12 +1632,12 @@ Add `videoOptions` to `@RoboComposePreviewOptions` to also record an animated im
 fun DelayedPreview() { /* ... */ }
 ```
 
-- The regular screenshot is still captured; the video is an additional output named `<name>_VIDEO.gif` (`_VIDEO_1`, `_VIDEO_2`, ... when there are several entries). Use `format = PreviewVideoFormat.APNG` for a lossless `.png` animation.
+- The regular screenshot is still captured; the video is an additional output named `<name>_VIDEO.png` (`_VIDEO_1`, `_VIDEO_2`, ... when there are several entries). It is a lossless APNG (Animated PNG) by default, so verifying it flags only the pixels that really changed. Use `format = PreviewVideoFormat.GIF` for a smaller `.gif` file with 256 colors per frame.
 - `durationMillis` is the length of the clip in virtual time, and `fps` is the frame rate. The clock is paused and driven frame by frame, so the recording does not depend on wall-clock timing.
 - `durationMillis` is rounded up to a whole number of frame steps (1000 / `fps` ms), so the last frame is a full step like the others. For example, 1000ms at fps 30 (33ms steps) records 1023ms. 1000ms at fps 10, 20, 25 or 50 is kept as is.
 - GIF stores frame delays in 10ms units, so with GIF a 33ms step plays for 30ms. For exact GIF timing, use an `fps` whose step is a multiple of 10ms, such as 10, 20, 25 or 50. APNG keeps each step exactly.
 - The video shows the preview itself, framed the same way as the screenshot.
-- Videos are written only while recording (`recordRoborazzi*`). `verifyRoborazzi*` and `compareRoborazzi*` check the screenshot only, and a video is not compared.
+- `compareRoborazzi*` and `verifyRoborazzi*` compare the video with its golden frame by frame, in addition to the screenshot. See "Compare and verify videos" on the GIF and video page.
 - You can combine `videoOptions` with `manualClockOptions`: `manualClockOptions` applies only to the still screenshots (`<name>_TIME_<n>ms`), and each video still starts at 0ms. `durationMillis` must be positive, and `fps` must be 1 to 100.
 - Recorded videos are kept by `roborazzi.cleanupOldScreenshots`.
 

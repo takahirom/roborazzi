@@ -60,6 +60,15 @@ class PreviewVideoVariationsTest {
   }
 
   @Test
+  fun videosAreLosslessApngByDefault() {
+    // Preview videos are verified against goldens, and GIF palettes shift unchanged edges.
+    assertEquals(
+      PreviewVideoFormat.APNG,
+      options("oneVideo").variations()[1].videoOptions!!.format,
+    )
+  }
+
+  @Test
   fun severalVideosGetDistinctNames() {
     val names = options("twoVideos").variations().map { it.nameWithPrefix() }
     assertEquals(listOf("", "_VIDEO_1", "_VIDEO_2"), names)
