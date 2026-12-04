@@ -25,6 +25,8 @@ internal class RoboVideoFrameVerdict(
   val state: RoboVideoFrameState,
   /** The ratio of differing pixels, or null when the pixels were not compared. */
   val diffRatio: Float?,
+  /** Whether this frame's delay differs from the golden frame's; such a frame is changed. */
+  val isDelayChanged: Boolean = false,
 ) {
   val isChanged: Boolean get() = state != RoboVideoFrameState.Unchanged
   val isOnOneSideOnly: Boolean
@@ -151,9 +153,15 @@ internal fun compareRoboVideoFrames(
         val result = identicalComparisonResult(actualFrame, goldenFrame)
           ?: imageComparator.compare(DifferBufferedImage(actualFrame), DifferBufferedImage(goldenFrame))
         val ratio = result.pixelDifferences.toFloat() / result.pixelCount
+        val isDelayChanged = golden.frameDelaysMillis[index] != actual.frameDelaysMillis[index]
         RoboVideoFrameVerdict(
-          state = if (resultValidator(result)) RoboVideoFrameState.Unchanged else RoboVideoFrameState.Changed,
+          state = if (resultValidator(result) && !isDelayChanged) {
+            RoboVideoFrameState.Unchanged
+          } else {
+            RoboVideoFrameState.Changed
+          },
           diffRatio = ratio,
+          isDelayChanged = isDelayChanged,
         )
       }
     }
@@ -376,8 +384,11 @@ private fun headerText(comparison: RoboVideoComparison, index: Int): String {
   val verdict = comparison.frames[index]
   val state = when (verdict.state) {
     RoboVideoFrameState.Unchanged -> "unchanged"
-    RoboVideoFrameState.Changed ->
-      verdict.diffRatio?.let { "changed %.1f%%".format(it * 100) } ?: "changed (size)"
+    RoboVideoFrameState.Changed -> when {
+      verdict.diffRatio == null -> "changed (size)"
+      verdict.isDelayChanged -> "changed (delay)  diff %.1f%%".format(verdict.diffRatio * 100)
+      else -> "changed %.1f%%".format(verdict.diffRatio * 100)
+    }
     RoboVideoFrameState.OnlyInGolden -> "only in golden"
     RoboVideoFrameState.OnlyInActual -> "only in actual"
   }
