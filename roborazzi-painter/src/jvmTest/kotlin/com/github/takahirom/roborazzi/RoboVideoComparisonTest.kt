@@ -207,6 +207,17 @@ class RoboVideoComparisonTest {
   // --- recordRoboVideoToFile ---
 
   @Test
+  fun recordReportsTheSavedVideoAsRecorded() {
+    val golden = File(tempDir, "video.png")
+
+    val result = record(golden, RoborazziTaskType.Record, listOf(Color.RED, Color.GREEN)).single()
+
+    assertIs<CaptureResult.Recorded>(result)
+    assertEquals(golden.absolutePath, result.goldenFile)
+    assertTrue(golden.exists())
+  }
+
+  @Test
   fun verifyPassesWhenTheRecordingMatchesTheGolden() {
     val golden = File(tempDir, "video.png")
     record(golden, RoborazziTaskType.Record, listOf(Color.RED, Color.GREEN))

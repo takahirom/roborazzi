@@ -17,7 +17,7 @@ fun reportRecordedVideo(absoluteFilePath: String, roborazziOptions: RoborazziOpt
     captureResult = CaptureResult.Recorded(
       goldenFile = absoluteFilePath,
       timestampNs = roborazziCurrentTimeNs(),
-      contextData = emptyMap(),
+      contextData = roborazziOptions.contextData,
     ),
     roborazziTaskType = taskType,
   )
