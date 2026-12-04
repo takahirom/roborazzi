@@ -224,6 +224,9 @@ frame by frame, like a still screenshot:
 - Frames are matched by index. A frame whose pixels differ (judged by your
   `RoborazziOptions.compareOptions`), a different frame count, a different frame size, or a
   different frame delay makes the video changed.
+  Frames are not re-aligned: if a frame is inserted, every later frame is compared with the
+  golden frame one position earlier, so the later frames are changed unless they happen to look
+  the same (for example, the settled frames at the end).
 - When the video changed, a `_compare` video and an `_actual` video are written next to the
   golden (or to the compare output directory). Each `_compare` frame shows golden | diff | actual,
   a header with the frame number, its time and its verdict, and a strip at the bottom that marks
@@ -233,8 +236,12 @@ frame by frame, like a still screenshot:
   overwrite the golden with the new video when it changed.
 - If the block throws while comparing or verifying, nothing is written and the exception is
   rethrown.
-- Prefer `.png` for videos you verify. A GIF is re-encoded with a 256-color palette, so its
-  colors can shift slightly between runs and cause false diffs; APNG is lossless.
+- Prefer `.png` for videos you verify. APNG is lossless. A GIF picks a 256-color palette for each
+  frame from that frame's pixels. The encoding is deterministic, so the same frame always gives the
+  same output. However, when part of a frame really changes, its palette changes too, and the
+  colors of unchanged areas (mostly anti-aliased edges) can shift. They then appear in the diff
+  image and count toward the frame's diff ratio. With a `changeThreshold` above zero, this can make
+  a small real change fail verification.
 - Whether the UI has settled after the block is always judged with Roborazzi's default image
   comparator, independent of your `compareOptions`, so a lenient comparator does not cut the
   recording short.
