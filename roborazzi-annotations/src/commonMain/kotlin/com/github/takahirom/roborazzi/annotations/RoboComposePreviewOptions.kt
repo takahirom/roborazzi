@@ -24,10 +24,10 @@ annotation class RoboComposePreviewOptions(
   /**
    * Records this preview as an animated image instead of a screenshot.
    *
-   * The video is recorded only when the Roborazzi task is recording; verify and compare keep
-   * checking the screenshots only. A preview with videos takes no screenshot unless you also
-   * set [manualClockOptions], which applies only to its screenshots: each video is a separate
-   * output that always starts at 0ms.
+   * Like a screenshot, the video is recorded in record mode and compared with its golden video
+   * frame by frame in compare and verify mode. A preview with videos takes no screenshot unless
+   * you also set [manualClockOptions], which applies only to its screenshots: each video is a
+   * separate output that always starts at 0ms.
    * Every element produces one video: the first is named `<preview name>_video`, and the next
    * ones `<preview name>_video_2`, `<preview name>_video_3`, ..., like repeated
    * `captureRoboImage()` calls.
