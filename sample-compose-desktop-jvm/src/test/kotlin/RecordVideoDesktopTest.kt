@@ -117,6 +117,28 @@ class RecordVideoDesktopTest {
   }
 
   @Test
+  fun settlingAtShortFrameStepsRecordsTheWholeAnimation() {
+    val file = File(createTempDirectory().toFile(), "short-steps.gif")
+    runDesktopComposeUiTest {
+      recordRoboVideo(
+        file = file,
+        // 20ms steps are shorter than the three frames an animation takes to show its first change.
+        videoOptions = RoboVideoOptions(fps = 50, settleTimeoutMillis = 1000),
+        roborazziOptions = record,
+        node = { onNodeWithTag("preview") },
+        setup = { setContent { FadingContent() } },
+      )
+    }
+    val reader = ImageIO.getImageReadersByFormatName("gif").next()
+    ImageIO.createImageInputStream(file).use { input ->
+      reader.setInput(input)
+      val frames = reader.getNumImages(true)
+      // The fade must be recorded, not cut off at the first unchanged frame.
+      assertTrue(frames > 1, "recorded $frames frames")
+    }
+  }
+
+  @Test
   fun verifyFailsOnlyWhenTheVideoChanged() {
     val directory = createTempDirectory().toFile()
     val golden = File(directory, "video.png")

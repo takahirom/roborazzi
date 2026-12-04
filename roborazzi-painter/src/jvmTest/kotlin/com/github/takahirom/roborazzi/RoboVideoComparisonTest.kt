@@ -207,6 +207,38 @@ class RoboVideoComparisonTest {
   // --- recordRoboVideoToFile ---
 
   @Test
+  fun settlingWaitsForAChangeThatAppearsSeveralShortFramesLater() {
+    // At 100fps (10ms steps) the UI stays unchanged for the first 40ms after the block, as a
+    // Compose animation does for its first three 16ms frames, then changes once and settles.
+    val colors = List(5) { Color.RED } + List(20) { Color.GREEN }
+    var frameIndex = 0
+    val file = File(tempDir, "video.png")
+    recordRoboVideoToFile(
+      file = file,
+      videoOptions = RoboVideoOptions(fps = 100, settleTimeoutMillis = 1000),
+      roborazziOptions = RoborazziOptions(
+        taskType = RoborazziTaskType.Record,
+        recordOptions = RoborazziOptions.RecordOptions(resizeScale = 1.0),
+      ),
+      clock = object : RoboVideoClock {
+        override fun <T> withManualClock(body: () -> T): T = body()
+        override fun advanceBy(stepMillis: Long) {
+          frameIndex++
+        }
+      },
+      captureFrame = { onCanvas ->
+        onCanvas(canvasOf(colors[frameIndex.coerceAtMost(colors.lastIndex)]))
+      },
+      oneDpPx = 1f,
+    ) {}
+
+    val frames = decodeAnimatedImage(file.readBytes()).frames().asSequence()
+      .map { Color(it.getRGB(WIDTH / 2, HEIGHT / 2)) }.toList()
+    // The unchanged red frames are kept and only the frames after the last change are dropped.
+    assertEquals(List(5) { Color.RED } + Color.GREEN, frames)
+  }
+
+  @Test
   fun recordReportsTheSavedVideoAsRecorded() {
     val golden = File(tempDir, "video.png")
 

@@ -127,6 +127,9 @@ private fun recordUntilSettled(
   captureFrame: () -> Unit,
 ) {
   var settleElapsedMillis = 0L
+  // Frames captured since the UI last changed, and the virtual time they cover.
+  var unchangedFrames = 0
+  var unchangedMillis = 0L
   while (settleElapsedMillis < videoOptions.settleTimeoutMillis) {
     // Clamp the final step to the remaining budget (mirroring RoboVideoRecorderScope.delay) so
     // the settle phase never advances virtual time past settleTimeoutMillis.
@@ -145,13 +148,29 @@ private fun recordUntilSettled(
       1.0,
       RoborazziOptions.CompareOptions.DefaultImageComparator
     )
-    if (RoborazziOptions.CompareOptions.DefaultResultValidator(comparisonResult)) {
-      // The UI has settled; drop the trailing frame identical to the previous one.
-      canvases.removeAt(canvases.size - 1).release()
+    if (!RoborazziOptions.CompareOptions.DefaultResultValidator(comparisonResult)) {
+      unchangedFrames = 0
+      unchangedMillis = 0
+      continue
+    }
+    unchangedFrames++
+    unchangedMillis += stepMillis
+    if (unchangedMillis > SETTLE_QUIET_MILLIS) {
+      // The UI has settled; drop the trailing frames identical to the last changed one.
+      repeat(unchangedFrames) { canvases.removeAt(canvases.size - 1).release() }
       return
     }
   }
 }
+
+/**
+ * How long the UI must stay unchanged before the settle phase stops. A state change first shows up
+ * three 16ms Compose frames (48ms) after it, on both Android and Desktop: one frame recomposes,
+ * the next starts the animation at its initial value, and the one after draws the first changed
+ * value. A frame step shorter than that (fps above 20) would otherwise stop before the animation
+ * draws anything.
+ */
+private const val SETTLE_QUIET_MILLIS = 3 * 16L
 
 @OptIn(ExperimentalRoborazziApi::class, InternalRoborazziApi::class)
 private fun saveAnimatedImage(

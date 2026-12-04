@@ -1137,7 +1137,10 @@ delay, it pauses the Compose main clock and drives it frame by frame, so interme
 frames are captured with faithful timing. Interactions in the block run with the clock paused;
 call `delay()` in the scope to advance virtual time while frames are recorded. After the block
 returns, recording continues until the UI settles, so a block that only performs a click still
-records the whole animation the click starts.
+records the whole animation the click starts. The UI counts as settled once it has stayed
+unchanged for more than 48ms (three Compose frames), because an animation usually shows its first
+change only that long after the state change that starts it. The unchanged frames at the end are
+dropped.
 
 ```kotlin
 @OptIn(ExperimentalRoborazziApi::class)
