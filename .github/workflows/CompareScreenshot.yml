@@ -85,8 +85,11 @@ jobs:
           repo-token: ${{ github.token }}
           wait-interval: 10
 
+      # Fail when the base artifact is missing instead of comparing against nothing: artifacts expire
+      # after 30 days, and a stacked PR's base branch may not have been pushed since, while its
+      # store-screenshot-test check above still reads as success. Re-run StoreScreenshot on the base
+      # branch (workflow_dispatch), then re-run this job.
       - uses: dawidd6/action-download-artifact@268677152d06ba59fcec7a7f0b5d961b6ccd7e1e # v2
-        continue-on-error: true
         with:
           name: screenshot
           workflow: StoreScreenshot.yml
