@@ -34,6 +34,9 @@ class PreviewVideoVariationsTest {
 
     @RoboComposePreviewOptions(videoOptions = [PreviewVideoOptions(durationMillis = 0)])
     fun zeroDuration() {}
+
+    @RoboComposePreviewOptions(videoOptions = [PreviewVideoOptions(fps = 101)])
+    fun tooHighFps() {}
   }
 
   private fun options(name: String) =
@@ -68,6 +71,18 @@ class PreviewVideoVariationsTest {
     assertEquals(listOf("_TIME_100ms", "_VIDEO"), variations.map { it.nameWithPrefix() })
     assertEquals(100L, variations[0].manualClockOptions!!.advanceTimeMillis)
     assertNull(variations[1].manualClockOptions)
+  }
+
+  @Test
+  fun fpsAboveTheVideoLimitIsRejectedWithThePreviewName() {
+    val e = assertThrows(IllegalArgumentException::class.java) {
+      options("tooHighFps").variations("Foo.bar")
+    }
+    assertEquals(
+      "Foo.bar: PreviewVideoOptions needs durationMillis > 0 and fps in 1..100 " +
+        "(durationMillis=1000, fps=101).",
+      e.message
+    )
   }
 
   @Test

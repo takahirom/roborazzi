@@ -974,8 +974,8 @@ internal fun RoboComposePreviewOptions.variations(
   previewName: String = "preview"
 ): List<RoboComposePreviewOptionVariation> {
   videoOptions.forEach {
-    require(it.durationMillis > 0 && it.fps > 0) {
-      "$previewName: PreviewVideoOptions needs durationMillis > 0 and fps > 0 " +
+    require(it.durationMillis > 0 && it.fps in 1..100) {
+      "$previewName: PreviewVideoOptions needs durationMillis > 0 and fps in 1..100 " +
         "(durationMillis=${it.durationMillis}, fps=${it.fps})."
     }
   }
