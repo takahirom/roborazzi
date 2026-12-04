@@ -24,11 +24,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoboVideoOptions
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.recordRoboVideo
 import com.github.takahirom.roborazzi.recordScreenRoboVideo
 import com.github.takahirom.roborazzi.roborazziSystemPropertyOutputDirectory
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -40,6 +44,9 @@ import org.robolectric.annotation.GraphicsMode
 class ComposeVideoRecordingTest {
   @get:Rule
   val composeTestRule = createComposeRule()
+
+  @get:Rule
+  val temporaryFolder = TemporaryFolder()
 
   @Test
   fun recordVideoWithDelay() {
@@ -95,6 +102,28 @@ class ComposeVideoRecordingTest {
       composeTestRule.onNodeWithTag("toggle").performClick()
       delay(300)
     }
+  }
+
+  @Test
+  fun delayAdvancesTheClockByExactlyItsDuration() {
+    composeTestRule.setContent {
+      AnimatedBoxContent()
+    }
+    var advancedMillis = -1L
+    composeTestRule.onNodeWithTag("root")
+      .recordRoboVideo(
+        composeRule = composeTestRule,
+        // Recorded to a temporary file whatever the Roborazzi task is: only the clock is checked.
+        filePath = temporaryFolder.newFile("clock.gif").absolutePath,
+        videoOptions = RoboVideoOptions(fps = 10, settleTimeoutMillis = 0),
+        roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record),
+      ) {
+        val start = composeTestRule.mainClock.currentTime
+        delay(1000)
+        advancedMillis = composeTestRule.mainClock.currentTime - start
+      }
+    // 10 steps of 100ms; the clock must not round each step up to a multiple of 16ms (112ms).
+    assertEquals(1000L, advancedMillis)
   }
 
   @Test
