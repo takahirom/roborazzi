@@ -1224,7 +1224,7 @@ recordScreenRoboVideo(
 ### Compare and verify videos
 
 `compareRoborazzi*` and `verifyRoborazzi*` record the video again and compare it with the golden
-frame by frame, like a still screenshot:
+frame by frame, like a screenshot:
 
 - Frames are matched by index. A frame whose pixels differ (judged by your
   `RoborazziOptions.compareOptions`), a different frame count, a different frame size, or a
@@ -1632,7 +1632,7 @@ Add `videoOptions` to `@RoboComposePreviewOptions` to record an animated image o
 fun DelayedPreview() { /* ... */ }
 ```
 
-- The preview's regular screenshot is not taken. Each entry records one video: the first is named `<name>_video.gif`, and the next ones `<name>_video_2.gif`, `<name>_video_3.gif`, ..., like repeated `captureRoboImage()` calls. Use `format = PreviewVideoFormat.APNG` for a lossless `.png` animation.
+- The preview's regular screenshot is not taken. Each entry records one video: the first is named `<name>_video.png`, and the next ones `<name>_video_2.png`, `<name>_video_3.png`, ..., like repeated `captureRoboImage()` calls. It is a lossless APNG (Animated PNG) by default, so verifying it flags only the pixels that really changed. Use `format = PreviewVideoFormat.GIF` for a smaller `.gif` file with 256 colors per frame.
 - `durationMillis` is the length of the clip in virtual time, and `fps` is the frame rate. The clock is paused and driven frame by frame, so the recording does not depend on wall-clock timing. The video also has a frame at 0ms, and every frame plays for one step, so the file plays one step longer than the recorded time: 1000ms at fps 10 has 11 frames and plays for 1100ms.
 - `durationMillis` is rounded up to a whole number of frame steps (1000 / `fps` ms), so the last frame is a full step like the others. For example, 1000ms at fps 30 (33ms steps) records 1023ms. 1000ms at fps 10, 20, 25 or 50 is kept as is.
 - GIF stores frame delays in 10ms units, so with GIF a 33ms step plays for 30ms. For exact GIF timing, use an `fps` whose step is a multiple of 10ms, such as 10, 20, 25 or 50. APNG keeps each step exactly.

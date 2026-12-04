@@ -229,7 +229,7 @@ recordScreenRoboVideo(
 ### Compare and verify videos
 
 `compareRoborazzi*` and `verifyRoborazzi*` record the video again and compare it with the golden
-frame by frame, like a still screenshot:
+frame by frame, like a screenshot:
 
 - Frames are matched by index. A frame whose pixels differ (judged by your
   `RoborazziOptions.compareOptions`), a different frame count, a different frame size, or a
