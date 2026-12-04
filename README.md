@@ -1180,6 +1180,8 @@ fun recordVideo() {
   of the step, the last step is shorter but still plays for a full step, so that part plays
   slower. Delay by multiples of `1000 / fps` (for example `delay(300)` at fps 10) to keep
   playback even.
+- The Compose test clock draws a new frame only every 16ms, so an `fps` above 64 (a step below
+  16ms) adds duplicate frames, not new ones.
 - The API is experimental (`@ExperimentalRoborazziApi`).
 
 `recordScreenRoboVideo()` records all window roots instead of a single node, mirroring how
