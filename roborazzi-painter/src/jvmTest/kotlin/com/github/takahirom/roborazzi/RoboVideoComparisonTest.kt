@@ -160,7 +160,11 @@ class RoboVideoComparisonTest {
 
     assertTrue(comparison.isDelayChanged)
     assertTrue(comparison.isChanged)
-    assertEquals(listOf(RoboVideoFrameState.Unchanged, RoboVideoFrameState.Unchanged), comparison.states())
+    // The pixels match, but each frame is shown for a different time, so the _compare video must
+    // mark every frame as changed instead of labelling it unchanged.
+    assertEquals(listOf(RoboVideoFrameState.Changed, RoboVideoFrameState.Changed), comparison.states())
+    assertTrue(comparison.frames.all { it.isDelayChanged })
+    assertEquals(listOf(0f, 0f), comparison.frames.map { it.diffRatio })
   }
 
   @Test
