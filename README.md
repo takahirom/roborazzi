@@ -1176,6 +1176,10 @@ fun recordVideo() {
 - GIF stores frame delays in centiseconds (10ms resolution), so prefer an `fps` whose frame step
   (`1000 / fps`) is a multiple of 10ms (e.g. 10, 20, 25, 50) for exact GIF timing. APNG encodes
   the step exactly.
+- Every frame plays back for one frame step. When you `delay()` by a time that is not a multiple
+  of the step, the last step is shorter but still plays for a full step, so that part plays
+  slower. Delay by multiples of `1000 / fps` (for example `delay(300)` at fps 10) to keep
+  playback even.
 - The API is experimental (`@ExperimentalRoborazziApi`).
 
 `recordScreenRoboVideo()` records all window roots instead of a single node, mirroring how
