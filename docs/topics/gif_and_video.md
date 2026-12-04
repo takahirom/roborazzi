@@ -165,7 +165,8 @@ fun recordVideo() {
 ```
 
 - `RoboVideoOptions`: `fps` (default `10`), `settleTimeoutMillis` (additional virtual time to
-  keep recording while the UI is still changing after the block ends; default `3000`), and
+  keep recording while the UI is still changing after the block ends; default `3000`; an
+  infinite animation never settles, so it is recorded until this timeout), and
   `backgroundColor` (ARGB fill for the fixed recording viewport when frames have different
   sizes; default white).
 - **Output format is chosen by the file extension:** `.gif` produces a GIF (256 colors; the
