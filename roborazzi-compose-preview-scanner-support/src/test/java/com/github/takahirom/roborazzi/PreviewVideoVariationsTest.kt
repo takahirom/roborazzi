@@ -7,7 +7,6 @@ import com.github.takahirom.roborazzi.annotations.RoboComposePreviewOptions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @OptIn(ExperimentalRoborazziApi::class)
@@ -64,12 +63,11 @@ class PreviewVideoVariationsTest {
   }
 
   @Test
-  fun videoWithManualClockIsRejected() {
-    val e = assertThrows(IllegalArgumentException::class.java) {
-      options("videoWithManualClock").variations("Foo.bar")
-    }
-    assertTrue(e.message!!.contains("Foo.bar"))
-    assertTrue(e.message!!.contains("manualClockOptions"))
+  fun manualClockAppliesOnlyToTheStillsNextToAVideo() {
+    val variations = options("videoWithManualClock").variations()
+    assertEquals(listOf("_TIME_100ms", "_VIDEO"), variations.map { it.nameWithPrefix() })
+    assertEquals(100L, variations[0].manualClockOptions!!.advanceTimeMillis)
+    assertNull(variations[1].manualClockOptions)
   }
 
   @Test

@@ -255,10 +255,6 @@ class DefaultDesktopComposePreviewTester(
     return previews.flatMap { preview ->
       val annotationOptions = annotationOptionsFor(preview)
       val videos = annotationOptions.videoOptions
-      require(videos.isEmpty() || annotationOptions.manualClockOptions.isEmpty()) {
-        "${preview.declaringClass}.${preview.methodName}: videoOptions cannot be combined with " +
-          "manualClockOptions yet, because the video drives the Compose clock itself."
-      }
       videos.forEach {
         require(it.durationMillis > 0 && it.fps > 0) {
           "${preview.declaringClass}.${preview.methodName}: PreviewVideoOptions needs " +

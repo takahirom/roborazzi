@@ -25,6 +25,10 @@ class GeneratePreviewTestTest {
 
       checkHasImageContaining("PreviewWithVideo.png")
       checkHasImageContaining("PreviewWithVideo_VIDEO")
+
+      // manualClockOptions makes the timed still; the video is a separate output from 0ms.
+      checkHasImageContaining("PreviewManualClockAndVideo_TIME_500ms")
+      checkHasImageContaining("PreviewManualClockAndVideo_VIDEO")
     }
   }
 
