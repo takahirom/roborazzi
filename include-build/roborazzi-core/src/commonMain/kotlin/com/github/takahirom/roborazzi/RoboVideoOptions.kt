@@ -35,8 +35,18 @@ class RoboVideoOptions(
     }
   }
 
-  // Binary-compatibility bridge for callers compiled while this was a data class. New options
-  // are added as constructor parameters, so copy() is not part of the source API.
+  // Binary-compatibility bridges for callers compiled against 1.81.0, where this was a data
+  // class. New options are added as constructor parameters, so copy() and componentN() are not
+  // part of the source API.
+  @Deprecated("Binary compatibility only", level = DeprecationLevel.HIDDEN)
+  operator fun component1(): Int = fps
+
+  @Deprecated("Binary compatibility only", level = DeprecationLevel.HIDDEN)
+  operator fun component2(): Long = settleTimeoutMillis
+
+  @Deprecated("Binary compatibility only", level = DeprecationLevel.HIDDEN)
+  operator fun component3(): Int = backgroundColor
+
   @Deprecated("Binary compatibility only", level = DeprecationLevel.HIDDEN)
   fun copy(
     fps: Int = this.fps,
