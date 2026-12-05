@@ -715,7 +715,8 @@ interface ComposePreviewTester<TESTPARAMETER : TestParameter<*>> {
         internal var renderScaleBaseConfiguration: android.content.res.Configuration? = null
 
         override fun toString(): String {
-          return "JUnit4TestParameter(preview=$preview)"
+          return "JUnit4TestParameter(preview=$preview" +
+            "${composeRoboComposePreviewOptionVariation.nameWithPrefix()})"
         }
       }
     }
@@ -955,34 +956,41 @@ class RoboComposePreviewOptionVariation(
   }
 
   companion object {
-    /** [index] of [count] videos declared on the same preview. */
-    fun video(
+    internal fun video(
       videoOptions: PreviewVideoOptions,
-      index: Int = 0,
-      count: Int = 1
+      index: Int,
     ): RoboComposePreviewOptionVariation =
       RoboComposePreviewOptionVariation().apply {
         this.videoOptions = videoOptions
-        videoNameSuffix = if (count > 1) "_VIDEO_${index + 1}" else "_VIDEO"
+        videoNameSuffix = previewVideoNameSuffix(index)
       }
   }
 }
 
+/**
+ * The file name suffix of the preview video at [index]: `_video`, then `_video_2`, `_video_3`, ...
+ * like repeated `captureRoboImage()` calls.
+ */
+private fun previewVideoNameSuffix(index: Int): String =
+  if (index == 0) "_video" else "_video_${index + 1}"
 
-internal fun RoboComposePreviewOptions.variations(
-  previewName: String = "preview"
-): List<RoboComposePreviewOptionVariation> {
-  videoOptions.forEach {
+private fun Array<PreviewVideoOptions>.validate(previewName: String) {
+  forEach {
     require(it.durationMillis > 0 && it.fps in 1..100) {
       "$previewName: PreviewVideoOptions needs durationMillis > 0 and fps in 1..100 " +
         "(durationMillis=${it.durationMillis}, fps=${it.fps})."
     }
   }
-  val stills = manualClockOptions.map { RoboComposePreviewOptionVariation(it) }
+}
+
+internal fun RoboComposePreviewOptions.variations(
+  previewName: String = "preview"
+): List<RoboComposePreviewOptionVariation> {
+  videoOptions.validate(previewName)
+  // Like manualClockOptions, videos replace the plain screenshot instead of adding to it.
+  return (manualClockOptions.map { RoboComposePreviewOptionVariation(it) } +
+    videoOptions.mapIndexed { index, video -> RoboComposePreviewOptionVariation.video(video, index) })
     .ifEmpty { listOf(RoboComposePreviewOptionVariation()) }
-  return stills + videoOptions.mapIndexed { index, video ->
-    RoboComposePreviewOptionVariation.video(video, index, videoOptions.size)
-  }
 }
 
 @InternalRoborazziApi

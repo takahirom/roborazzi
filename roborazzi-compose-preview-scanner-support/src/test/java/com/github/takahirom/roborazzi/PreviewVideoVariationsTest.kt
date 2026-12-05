@@ -22,9 +22,10 @@ class PreviewVideoVariationsTest {
       videoOptions = [
         PreviewVideoOptions(),
         PreviewVideoOptions(format = PreviewVideoFormat.APNG),
+        PreviewVideoOptions(fps = 20),
       ]
     )
-    fun twoVideos() {}
+    fun threeVideos() {}
 
     @RoboComposePreviewOptions(
       manualClockOptions = [ManualClockOptions(advanceTimeMillis = 100)],
@@ -37,13 +38,19 @@ class PreviewVideoVariationsTest {
 
     @RoboComposePreviewOptions(videoOptions = [PreviewVideoOptions(fps = 101)])
     fun tooHighFps() {}
+
   }
 
   private fun options(name: String) =
     Annotated::class.java.getDeclaredMethod(name).getAnnotation(RoboComposePreviewOptions::class.java)!!
 
+  private fun rejection(name: String): String? =
+    assertThrows(IllegalArgumentException::class.java) {
+      options(name).variations("Foo.bar")
+    }.message
+
   @Test
-  fun withoutVideoThereIsOnlyTheStill() {
+  fun withoutVideoThereIsOnlyTheScreenshot() {
     val variations = options("none").variations()
     assertEquals(1, variations.size)
     assertNull(variations.single().videoOptions)
@@ -51,37 +58,34 @@ class PreviewVideoVariationsTest {
   }
 
   @Test
-  fun aVideoIsAddedNextToTheStill() {
-    val variations = options("oneVideo").variations()
-    assertEquals(2, variations.size)
-    assertNull(variations[0].videoOptions)
-    assertEquals(500L, variations[1].videoOptions!!.durationMillis)
-    assertEquals("_VIDEO", variations[1].nameWithPrefix())
+  fun aVideoReplacesTheScreenshot() {
+    val variation = options("oneVideo").variations().single()
+    assertEquals(500L, variation.videoOptions!!.durationMillis)
+    assertEquals("_video", variation.nameWithPrefix())
   }
 
   @Test
-  fun severalVideosGetDistinctNames() {
-    val names = options("twoVideos").variations().map { it.nameWithPrefix() }
-    assertEquals(listOf("", "_VIDEO_1", "_VIDEO_2"), names)
+  fun videosAfterTheFirstAreNumberedLikeRepeatedCaptures() {
+    assertEquals(
+      listOf("_video", "_video_2", "_video_3"),
+      options("threeVideos").variations().map { it.nameWithPrefix() }
+    )
   }
 
   @Test
-  fun manualClockAppliesOnlyToTheStillsNextToAVideo() {
+  fun manualClockScreenshotsAreTakenNextToAVideo() {
     val variations = options("videoWithManualClock").variations()
-    assertEquals(listOf("_TIME_100ms", "_VIDEO"), variations.map { it.nameWithPrefix() })
+    assertEquals(listOf("_TIME_100ms", "_video"), variations.map { it.nameWithPrefix() })
     assertEquals(100L, variations[0].manualClockOptions!!.advanceTimeMillis)
     assertNull(variations[1].manualClockOptions)
   }
 
   @Test
   fun fpsAboveTheVideoLimitIsRejectedWithThePreviewName() {
-    val e = assertThrows(IllegalArgumentException::class.java) {
-      options("tooHighFps").variations("Foo.bar")
-    }
     assertEquals(
       "Foo.bar: PreviewVideoOptions needs durationMillis > 0 and fps in 1..100 " +
         "(durationMillis=1000, fps=101).",
-      e.message
+      rejection("tooHighFps")
     )
   }
 

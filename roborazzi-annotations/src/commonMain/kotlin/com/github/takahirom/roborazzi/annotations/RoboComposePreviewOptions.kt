@@ -22,13 +22,15 @@ annotation class RoboComposePreviewOptions(
    */
   val renderScale: Double = INHERIT_RENDER_SCALE,
   /**
-   * Records this preview as an animated image, in addition to its still screenshot.
+   * Records this preview as an animated image instead of a screenshot.
    *
    * The video is recorded only when the Roborazzi task is recording; verify and compare keep
-   * checking the still screenshot only. [manualClockOptions] applies only to the still
-   * screenshots: each video is a separate output that always starts at 0ms.
-   * Every element produces one video named `<screenshot name>_VIDEO` (`_VIDEO_1`, `_VIDEO_2`, ...
-   * when there are several).
+   * checking the screenshots only. A preview with videos takes no screenshot unless you also
+   * set [manualClockOptions], which applies only to its screenshots: each video is a separate
+   * output that always starts at 0ms.
+   * Every element produces one video: the first is named `<preview name>_video`, and the next
+   * ones `<preview name>_video_2`, `<preview name>_video_3`, ..., like repeated
+   * `captureRoboImage()` calls.
    */
   val videoOptions: Array<PreviewVideoOptions> = arrayOf(),
 ) {

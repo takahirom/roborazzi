@@ -160,17 +160,18 @@ class DesktopPreviewGenerateTest {
   }
 
   @Test
-  fun whenVideoOptionsShouldRecordVideoAndKeepStill() {
+  fun whenVideoOptionsShouldRecordOnlyTheVideo() {
     DesktopPreviewModule(RoborazziGradleRootProject(testProjectDir), testProjectDir).apply {
       // Cleanup removes managed images that no capture result reported; videos must survive it.
       recordWithCleanupOldScreenshots()
 
-      checkHasImageContaining("PreviewWithVideo.png")
-      checkHasImageContaining("PreviewWithVideo_VIDEO")
+      checkHasImageContaining("PreviewWithVideo_video.")
+      // A video replaces the plain screenshot.
+      checkNoImageContaining("PreviewWithVideo.png")
 
-      // manualClockOptions makes the timed still; the video is a separate output from 0ms.
+      // manualClockOptions still takes its timed screenshot; the video is a separate output from 0ms.
       checkHasImageContaining("PreviewManualClockAndVideo_TIME_500ms")
-      checkHasImageContaining("PreviewManualClockAndVideo_VIDEO")
+      checkHasImageContaining("PreviewManualClockAndVideo_video.")
     }
   }
 
