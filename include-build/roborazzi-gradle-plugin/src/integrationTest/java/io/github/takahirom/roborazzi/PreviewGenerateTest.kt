@@ -19,16 +19,17 @@ class GeneratePreviewTestTest {
   }
 
   @Test
-  fun whenVideoOptionsShouldRecordVideoAndKeepStill() {
+  fun whenVideoOptionsShouldRecordOnlyTheVideo() {
     RoborazziGradleRootProject(testProjectDir).previewModule.apply {
       record()
 
-      checkHasImageContaining("PreviewWithVideo.png")
-      checkHasImageContaining("PreviewWithVideo_VIDEO")
+      checkHasImageContaining("PreviewWithVideo_video.")
+      // A video replaces the plain screenshot.
+      checkNoImageContaining("PreviewWithVideo.png")
 
-      // manualClockOptions makes the timed still; the video is a separate output from 0ms.
+      // manualClockOptions still takes its timed screenshot; the video is a separate output from 0ms.
       checkHasImageContaining("PreviewManualClockAndVideo_TIME_500ms")
-      checkHasImageContaining("PreviewManualClockAndVideo_VIDEO")
+      checkHasImageContaining("PreviewManualClockAndVideo_video.")
     }
   }
 
@@ -645,6 +646,15 @@ class PreviewModule(
       .filter { it.name.contains(nameFragment) }
     assert(images.isNotEmpty()) {
       "Expected outputs containing '$nameFragment', but found none"
+    }
+  }
+
+  fun checkNoImageContaining(nameFragment: String) {
+    val images = testProjectDir.root.resolve("$moduleName/build/outputs/roborazzi/").listFiles()
+      .orEmpty()
+      .filter { it.name.contains(nameFragment) }
+    assert(images.isEmpty()) {
+      "Expected no outputs containing '$nameFragment', but found: ${images.map { it.name }}"
     }
   }
 

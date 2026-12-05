@@ -163,8 +163,6 @@ public final class com/github/takahirom/roborazzi/RoboComposePreviewOptionVariat
 }
 
 public final class com/github/takahirom/roborazzi/RoboComposePreviewOptionVariation$Companion {
-	public final fun video (Lcom/github/takahirom/roborazzi/annotations/PreviewVideoOptions;II)Lcom/github/takahirom/roborazzi/RoboComposePreviewOptionVariation;
-	public static synthetic fun video$default (Lcom/github/takahirom/roborazzi/RoboComposePreviewOptionVariation$Companion;Lcom/github/takahirom/roborazzi/annotations/PreviewVideoOptions;IIILjava/lang/Object;)Lcom/github/takahirom/roborazzi/RoboComposePreviewOptionVariation;
 }
 
 public final class com/github/takahirom/roborazzi/RoborazziComposeManualAdvancePreviewOption : com/github/takahirom/roborazzi/RoborazziComposeCaptureOption, com/github/takahirom/roborazzi/RoborazziComposeSetupOption {

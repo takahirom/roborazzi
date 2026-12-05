@@ -136,15 +136,13 @@ class DesktopPreviewTestParameter(
   }
 
   companion object {
-    /** [index] of [count] videos declared on the same preview. */
-    fun video(
+    internal fun video(
       preview: ComposablePreview<AndroidPreviewInfo>,
       videoOptions: PreviewVideoOptions,
-      index: Int = 0,
-      count: Int = 1,
+      index: Int,
     ): DesktopPreviewTestParameter = DesktopPreviewTestParameter(preview).apply {
       this.videoOptions = videoOptions
-      videoNameSuffix = if (count > 1) "_VIDEO_${index + 1}" else "_VIDEO"
+      videoNameSuffix = previewVideoNameSuffix(index)
     }
   }
 
@@ -255,22 +253,16 @@ class DefaultDesktopComposePreviewTester(
     return previews.flatMap { preview ->
       val annotationOptions = annotationOptionsFor(preview)
       val videos = annotationOptions.videoOptions
-      videos.forEach {
-        require(it.durationMillis > 0 && it.fps in 1..100) {
-          "${preview.declaringClass}.${preview.methodName}: PreviewVideoOptions needs " +
-            "durationMillis > 0 and fps in 1..100 (durationMillis=${it.durationMillis}, fps=${it.fps})."
-        }
-      }
-      val manualClockVariations: List<ManualClockOptions?> =
-        annotationOptions.manualClockOptions.toList().ifEmpty { listOf(null) }
-      manualClockVariations.map { manualClockOptions ->
+      videos.validate("${preview.declaringClass}.${preview.methodName}")
+      // Like manualClockOptions, videos replace the plain screenshot instead of adding to it.
+      (annotationOptions.manualClockOptions.map { manualClockOptions ->
         DesktopPreviewTestParameter(
           preview = preview,
           manualClockOptions = manualClockOptions,
         )
       } + videos.mapIndexed { index, video ->
-        DesktopPreviewTestParameter.video(preview, video, index, videos.size)
-      }
+        DesktopPreviewTestParameter.video(preview, video, index)
+      }).ifEmpty { listOf(DesktopPreviewTestParameter(preview = preview)) }
     }
   }
 
@@ -552,3 +544,22 @@ internal fun loadClassWithoutBinding(
 
 // Resolves classes with the same loader as this file.
 private object DesktopClassLoadingAnchor
+
+// Keep in sync with the Android preview tests in roborazzi-compose-preview-scanner-support,
+// so a preview's videos get the same file names on both platforms.
+
+/**
+ * The file name suffix of the preview video at [index]: `_video`, then `_video_2`, `_video_3`, ...
+ * like repeated `captureRoboImage()` calls.
+ */
+private fun previewVideoNameSuffix(index: Int): String =
+  if (index == 0) "_video" else "_video_${index + 1}"
+
+private fun Array<PreviewVideoOptions>.validate(previewName: String) {
+  forEach {
+    require(it.durationMillis > 0 && it.fps in 1..100) {
+      "$previewName: PreviewVideoOptions needs durationMillis > 0 and fps in 1..100 " +
+        "(durationMillis=${it.durationMillis}, fps=${it.fps})."
+    }
+  }
+}

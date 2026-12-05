@@ -117,8 +117,6 @@ public final class com/github/takahirom/roborazzi/DesktopPreviewTestParameter {
 }
 
 public final class com/github/takahirom/roborazzi/DesktopPreviewTestParameter$Companion {
-	public final fun video (Lsergio/sastre/composable/preview/scanner/core/preview/ComposablePreview;Lcom/github/takahirom/roborazzi/annotations/PreviewVideoOptions;II)Lcom/github/takahirom/roborazzi/DesktopPreviewTestParameter;
-	public static synthetic fun video$default (Lcom/github/takahirom/roborazzi/DesktopPreviewTestParameter$Companion;Lsergio/sastre/composable/preview/scanner/core/preview/ComposablePreview;Lcom/github/takahirom/roborazzi/annotations/PreviewVideoOptions;IIILjava/lang/Object;)Lcom/github/takahirom/roborazzi/DesktopPreviewTestParameter;
 }
 
 public final class com/github/takahirom/roborazzi/RoborazziDesktopPreviewScannerSupportKt {
