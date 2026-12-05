@@ -92,6 +92,19 @@ gradlePlugin {
   testSourceSets sourceSets.integrationTest
 }
 
+// AGP 9.x is published for Java 17 only. In main it is compileOnly, so resolving it as Java 17
+// does not change the bytecode level of the plugin; AGP itself already needs a Java 17 Gradle
+// daemon. The integration tests drive TestKit, which needs Java 17 as well.
+[
+  sourceSets.main.compileClasspathConfigurationName,
+  sourceSets.integrationTest.compileClasspathConfigurationName,
+  sourceSets.integrationTest.runtimeClasspathConfigurationName,
+].each {
+  configurations.named(it) {
+    attributes.attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, libs.versions.javaToolchain.get().toInteger())
+  }
+}
+
 gradlePlugin {
   plugins {
     roborazzi {

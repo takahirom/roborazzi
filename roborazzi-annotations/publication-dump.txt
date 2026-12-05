@@ -8,7 +8,7 @@ publication android
     attribute org.gradle.jvm.environment=android
     attribute org.gradle.libraryelements=aar
     attribute org.gradle.usage=java-api
-    attribute org.jetbrains.kotlin.platform.type=jvm
+    attribute org.jetbrains.kotlin.platform.type=androidJvm
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     file roborazzi-annotations.aar url=roborazzi-annotations-android-${VERSION}.aar
   variant androidRuntimeElements-published
@@ -16,7 +16,7 @@ publication android
     attribute org.gradle.jvm.environment=android
     attribute org.gradle.libraryelements=aar
     attribute org.gradle.usage=java-runtime
-    attribute org.jetbrains.kotlin.platform.type=jvm
+    attribute org.jetbrains.kotlin.platform.type=androidJvm
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     file roborazzi-annotations.aar url=roborazzi-annotations-android-${VERSION}.aar
   variant androidSourcesElements-published
@@ -26,7 +26,7 @@ publication android
     attribute org.gradle.jvm.environment=android
     attribute org.gradle.libraryelements=jar
     attribute org.gradle.usage=java-runtime
-    attribute org.jetbrains.kotlin.platform.type=jvm
+    attribute org.jetbrains.kotlin.platform.type=androidJvm
     file roborazzi-annotations-android-sources.jar url=roborazzi-annotations-android-${VERSION}-sources.jar
   aar-metadata aarFormatVersion=1.0
   aar-metadata aarMetadataVersion=1.0
@@ -167,14 +167,14 @@ publication kotlinMultiplatform
     attribute org.gradle.jvm.environment=android
     attribute org.gradle.libraryelements=aar
     attribute org.gradle.usage=java-api
-    attribute org.jetbrains.kotlin.platform.type=jvm
+    attribute org.jetbrains.kotlin.platform.type=androidJvm
     available-at io.github.takahirom.roborazzi:roborazzi-annotations-android:${VERSION} url=../../roborazzi-annotations-android/${VERSION}/roborazzi-annotations-android-${VERSION}.module
   variant androidRuntimeElements-published
     attribute org.gradle.category=library
     attribute org.gradle.jvm.environment=android
     attribute org.gradle.libraryelements=aar
     attribute org.gradle.usage=java-runtime
-    attribute org.jetbrains.kotlin.platform.type=jvm
+    attribute org.jetbrains.kotlin.platform.type=androidJvm
     available-at io.github.takahirom.roborazzi:roborazzi-annotations-android:${VERSION} url=../../roborazzi-annotations-android/${VERSION}/roborazzi-annotations-android-${VERSION}.module
   variant androidSourcesElements-published
     attribute org.gradle.category=documentation
@@ -183,7 +183,7 @@ publication kotlinMultiplatform
     attribute org.gradle.jvm.environment=android
     attribute org.gradle.libraryelements=jar
     attribute org.gradle.usage=java-runtime
-    attribute org.jetbrains.kotlin.platform.type=jvm
+    attribute org.jetbrains.kotlin.platform.type=androidJvm
     available-at io.github.takahirom.roborazzi:roborazzi-annotations-android:${VERSION} url=../../roborazzi-annotations-android/${VERSION}/roborazzi-annotations-android-${VERSION}.module
   variant iosArm64ApiElements-published
     attribute org.gradle.category=library
