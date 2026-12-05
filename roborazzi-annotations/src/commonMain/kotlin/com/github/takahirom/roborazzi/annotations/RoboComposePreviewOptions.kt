@@ -21,6 +21,18 @@ annotation class RoboComposePreviewOptions(
    * Android previews only: `renderScale` is not supported for Compose Desktop previews.
    */
   val renderScale: Double = INHERIT_RENDER_SCALE,
+  /**
+   * Records this preview as an animated image instead of a screenshot.
+   *
+   * The video is recorded only when the Roborazzi task is recording; verify and compare keep
+   * checking the screenshots only. A preview with videos takes no screenshot unless you also
+   * set [manualClockOptions], which applies only to its screenshots: each video is a separate
+   * output that always starts at 0ms.
+   * Every element produces one video: the first is named `<preview name>_video`, and the next
+   * ones `<preview name>_video_2`, `<preview name>_video_3`, ..., like repeated
+   * `captureRoboImage()` calls.
+   */
+  val videoOptions: Array<PreviewVideoOptions> = arrayOf(),
 ) {
 
 }
@@ -30,4 +42,31 @@ annotation class RoboComposePreviewOptions(
 // TODO -> Docu: mention about the 16ms frame in Android
 annotation class ManualClockOptions(
   val advanceTimeMillis: Long = 0L
+)
+
+/** Output format of a [PreviewVideoOptions] recording. */
+enum class PreviewVideoFormat(val extension: String) {
+  /** An animated GIF (256 colors). */
+  GIF("gif"),
+
+  /** A lossless, full-color animated PNG. */
+  APNG("png"),
+}
+
+/**
+ * Records a video of a preview, see [RoboComposePreviewOptions.videoOptions].
+ *
+ * The preview is composed with the clock paused, so its entrance animations are recorded from the
+ * first frame. Only the preview itself is recorded, like its still screenshot.
+ */
+annotation class PreviewVideoOptions(
+  /**
+   * Length of the recording in virtual time. It is rounded up to a whole number of frame steps
+   * (1000 / [fps] ms), so the last frame is a full step like the others. For example, 1000ms at
+   * fps 30 (33ms steps) records 1023ms. 1000ms at fps 10, 20, 25 or 50 is kept as is.
+   */
+  val durationMillis: Long = 1000L,
+  /** Frames per second, 1 to 100. GIF stores delays in 10ms steps, so prefer 10, 20, 25 or 50. */
+  val fps: Int = 10,
+  val format: PreviewVideoFormat = PreviewVideoFormat.GIF,
 )
