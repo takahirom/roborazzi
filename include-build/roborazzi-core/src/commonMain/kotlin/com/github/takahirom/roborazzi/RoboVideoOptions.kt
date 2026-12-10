@@ -41,6 +41,18 @@ data class RoboVideoOptions(
    */
   @InternalRoborazziApi
   val frameStepMillis: Long get() = (1_000.0 / fps).roundToLong().coerceAtLeast(1)
+
+  /**
+   * [durationMillis] rounded up to a whole number of [frameStepMillis]. Recording for this long
+   * makes every step a full step, so each frame is played back for as long as it covered in
+   * virtual time, and the last frame is taken at or after [durationMillis].
+   */
+  @InternalRoborazziApi
+  fun durationInWholeFramesMillis(durationMillis: Long): Long {
+    require(durationMillis > 0) { "durationMillis must be > 0 but was $durationMillis" }
+    val step = frameStepMillis
+    return (durationMillis + step - 1) / step * step
+  }
 }
 
 /**
