@@ -120,7 +120,10 @@ internal class RoboVideoFrames(private val resizeScale: Double) : AutoCloseable 
 
     companion object {
       fun compress(image: BufferedImage): FramePixels {
-        val elementKind = ElementKind.of(image) ?: return Image(image)
+        val elementKind = ElementKind.of(image) ?: run {
+          roborazziDebugLog { "RoboVideoFrames keeps an image of type ${image.type} uncompressed" }
+          return Image(image)
+        }
         val width = image.width
         val output = ByteArrayOutputStream()
         val deflater = Deflater(Deflater.BEST_SPEED)
