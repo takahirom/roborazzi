@@ -115,11 +115,15 @@ fun RoborazziComposeOptions.composeTestRuleOrNull(): ComposeTestRule? =
  * Records this preview as a video (an animated image), the video counterpart of [captureRoboImage].
  * The whole screen is recorded, see [recordScreenRoboVideo].
  *
- * The preview is rendered with [roborazziComposeOptions] and driven by [composeRule], which must be
- * the rule that owns the activity the options launch. By default it is the rule registered in
+ * The preview is rendered with [roborazziComposeOptions], and its Compose clock is driven through
+ * [composeRule]. Any rule of the running test works, for example `createEmptyComposeRule()`; it
+ * does not have to be the rule that launches the activity. By default it is the rule registered in
  * [roborazziComposeOptions]. [block] runs with the Compose clock paused; call `delay()` in it to
  * advance virtual time. The preview is composed inside the recording, so its entrance animations
  * are captured. Recording continues after [block] until the UI settles.
+ *
+ * As in [captureRoboImage], the capture options of [roborazziComposeOptions] run before the first
+ * frame, so for example `manualAdvance` advances the clock before recording starts.
  *
  * Like [recordScreenRoboVideo], this is a no-op unless the Roborazzi task is recording.
  */
@@ -153,6 +157,7 @@ fun ComposablePreview<AndroidPreviewInfo>.recordRoboVideo(
       setup = {
         scenario.setRoborazziContent(configuredContent)
         rule.waitForIdle()
+        roborazziComposeOptions.beforeCapture()
       },
       block = block,
     )

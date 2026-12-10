@@ -113,4 +113,31 @@ class PreviewRecordVideoTest {
       first.getPixel(5, 5),
     )
   }
+
+  @Test
+  fun manualAdvanceRunsBeforeTheFirstFrame() {
+    val file = File(tmp.root, "advanced.gif")
+    preview.recordRoboVideo(
+      filePath = file.path,
+      videoOptions = RoboVideoOptions(settleTimeoutMillis = 0),
+      roborazziOptions = provideRoborazziContext().options.copy(
+        taskType = RoborazziTaskType.Record
+      ),
+      roborazziComposeOptions = RoborazziComposeOptions {
+        manualAdvance(composeTestRule, advanceTimeMillis = 1000)
+      },
+      composeRule = composeTestRule,
+    )
+    // The fade-in finishes within 1000ms, so the red box is already opaque in the first frame.
+    val first = BitmapFactory.decodeFile(file.path)
+    val pixels = IntArray(first.width * first.height)
+    first.getPixels(pixels, 0, first.width, 0, 0, first.width, first.height)
+    // GIF quantization may shift a channel by one, so compare with a tolerance.
+    val opaqueRed = pixels.count {
+      android.graphics.Color.red(it) > 0xF0 &&
+        android.graphics.Color.green(it) < 0x10 &&
+        android.graphics.Color.blue(it) < 0x10
+    }
+    assertTrue("first frame should show the fully faded-in red box", opaqueRed > 0)
+  }
 }
