@@ -15,6 +15,7 @@ android.namespace 'com.github.takahirom.roborazzi.compose'
 
 dependencies {
   implementation project(':roborazzi')
+  implementation libs.material.color.utilities
 
   testImplementation libs.androidx.compose.runtime
   compileOnly libs.androidx.compose.ui
