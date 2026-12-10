@@ -1,7 +1,11 @@
 package com.github.takahirom.preview.tests
 
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.os.Build
+import android.view.Gravity
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -21,10 +25,13 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -32,6 +39,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.Wallpapers
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 
 @Composable
 fun DynamicColorTheme(
@@ -201,5 +209,99 @@ fun PreviewWallpapersLight() {
 fun PreviewWallpapersDark() {
   DynamicColorTheme {
     DynamicColorsPaletteContent()
+  }
+}
+
+@Preview(
+  name = "Wallpaper Red - LocalContext override and AndroidView",
+  uiMode = Configuration.UI_MODE_NIGHT_NO,
+  wallpaper = Wallpapers.RED_DOMINATED_EXAMPLE,
+)
+@Preview(
+  name = "Wallpaper Green - LocalContext override and AndroidView",
+  uiMode = Configuration.UI_MODE_NIGHT_YES,
+  wallpaper = Wallpapers.GREEN_DOMINATED_EXAMPLE,
+)
+@Composable
+fun PreviewWallpaperNestedContextAndAndroidView() {
+  DynamicColorTheme {
+    val outerColors = MaterialTheme.colorScheme
+    val baseContext = LocalContext.current
+    val baseConfig = LocalConfiguration.current
+    val nestedConfigContext = remember(baseContext, baseConfig) {
+      baseContext.createConfigurationContext(Configuration(baseConfig))
+    }
+
+    Column(
+      modifier = Modifier
+        .width(340.dp)
+        .background(outerColors.background)
+        .padding(8.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        ColorSwatch("outer primary", outerColors.primary, outerColors.onPrimary)
+        ColorSwatch("outer container", outerColors.primaryContainer, outerColors.onPrimaryContainer)
+        ColorSwatch("outer tertiary", outerColors.tertiary, outerColors.onTertiary)
+      }
+
+      // Case 1: Nested CompositionLocalProvider(LocalContext) using createConfigurationContext.
+      // Does NOT work with a CompositionLocalProvider(LocalContext) wrapper approach because
+      // createConfigurationContext() returns a fresh unwrapped ContextImpl; requires a Resources shadow.
+      CompositionLocalProvider(LocalContext provides nestedConfigContext) {
+        DynamicColorTheme {
+          val nestedColors = MaterialTheme.colorScheme
+          Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            ColorSwatch("nestedCtx primary", nestedColors.primary, nestedColors.onPrimary)
+            ColorSwatch("nestedCtx container", nestedColors.primaryContainer, nestedColors.onPrimaryContainer)
+            ColorSwatch("nestedCtx tertiary", nestedColors.tertiary, nestedColors.onTertiary)
+          }
+        }
+      }
+
+      // Case 2: AndroidView reading android.R.color.system_* via applicationContext / Resources.getSystem().
+      // Does NOT work with a CompositionLocalProvider(LocalContext) wrapper approach because
+      // applicationContext and Resources.getSystem() bypass LocalContext; requires a Resources shadow.
+      AndroidView(
+        modifier = Modifier
+          .fillMaxWidth()
+          .height(36.dp),
+        factory = { context ->
+          LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            val appColor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+              context.applicationContext.getColor(android.R.color.system_accent1_500)
+            } else {
+              android.graphics.Color.GRAY
+            }
+            val systemColor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+              Resources.getSystem().getColor(android.R.color.system_accent1_500, null)
+            } else {
+              android.graphics.Color.GRAY
+            }
+            addView(
+              TextView(context).apply {
+                text = "appCtx accent1_500"
+                textSize = 9f
+                gravity = Gravity.CENTER
+                setTextColor(android.graphics.Color.WHITE)
+                setBackgroundColor(appColor)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+              }
+            )
+            addView(
+              TextView(context).apply {
+                text = "sysRes accent1_500"
+                textSize = 9f
+                gravity = Gravity.CENTER
+                setTextColor(android.graphics.Color.WHITE)
+                setBackgroundColor(systemColor)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+              }
+            )
+          }
+        },
+      )
+    }
   }
 }
