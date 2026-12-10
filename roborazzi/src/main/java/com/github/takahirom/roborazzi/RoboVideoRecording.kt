@@ -235,6 +235,10 @@ fun recordScreenRoboVideoAfterSetup(
  * Like [recordScreenRoboVideoAfterSetup], but records only the view returned by [viewProvider]
  * (resolved again for every frame), so the video shows the same bounds as a still captured of that
  * view.
+ *
+ * As with a still captured through [captureScreenIfMultipleWindows], a frame taken while another
+ * window (for example a dialog) is open records all window roots instead, so the dialog is not
+ * missing from the video. Only those frames are larger; the others keep the bounds of the view.
  */
 @InternalRoborazziApi
 @OptIn(ExperimentalRoborazziApi::class)
@@ -258,7 +262,12 @@ fun recordViewRoboVideoAfterSetup(
     block = block,
   ) {
     idleMainLooperFor(0)
-    RoboComponent.View(view = viewProvider(), roborazziOptions = roborazziOptions)
+    val roots = fetchRobolectricWindowRoots()
+    if (roots.size > 1) {
+      RoboComponent.Screen(rootsOrderByDepth = roots, roborazziOptions = roborazziOptions)
+    } else {
+      RoboComponent.View(view = viewProvider(), roborazziOptions = roborazziOptions)
+    }
   }
 }
 

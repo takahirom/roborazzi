@@ -19,6 +19,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.foundation.layout.size
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -42,6 +44,14 @@ private fun FadingBox() {
     // Static, so the very first frame already has something that is not the background.
     Box(Modifier.fillMaxWidth().height(50.dp).background(Color.Blue))
     Box(Modifier.fillMaxWidth().height(100.dp).alpha(alpha).background(Color.Red))
+  }
+}
+
+@Composable
+private fun BoxWithDialog() {
+  Box(Modifier.size(100.dp).background(Color.Blue))
+  Dialog(onDismissRequest = {}) {
+    Box(Modifier.size(100.dp).background(Color.Yellow))
   }
 }
 
@@ -144,5 +154,36 @@ class PreviewRecordVideoTest {
         android.graphics.Color.blue(it) < 0x10
     }
     assertTrue("first frame should show the fully faded-in red box", opaqueRed > 0)
+  }
+
+  @Test
+  fun framesWithADialogRecordTheWholeScreen() {
+    val file = File(tmp.root, "dialog.gif")
+    val dialogPreview = object : ComposablePreview<AndroidPreviewInfo> by preview {
+      @Composable override fun invoke() = BoxWithDialog()
+    }
+    dialogPreview.recordRoboVideo(
+      filePath = file.path,
+      videoOptions = RoboVideoOptions(settleTimeoutMillis = 0),
+      roborazziOptions = provideRoborazziContext().options.copy(
+        taskType = RoborazziTaskType.Record
+      ),
+      roborazziComposeOptions = RoborazziComposeOptions(),
+      composeRule = composeTestRule,
+    )
+    val first = BitmapFactory.decodeFile(file.path)
+    // The dialog is in a separate window, so it shows up only when the whole screen is recorded.
+    assertEquals(
+      RuntimeEnvironment.getApplication().resources.displayMetrics.heightPixels,
+      first.height,
+    )
+    val pixels = IntArray(first.width * first.height)
+    first.getPixels(pixels, 0, first.width, 0, 0, first.width, first.height)
+    val yellow = pixels.count {
+      android.graphics.Color.red(it) > 0xF0 &&
+        android.graphics.Color.green(it) > 0xF0 &&
+        android.graphics.Color.blue(it) < 0x10
+    }
+    assertTrue("first frame should show the dialog", yellow > 0)
   }
 }

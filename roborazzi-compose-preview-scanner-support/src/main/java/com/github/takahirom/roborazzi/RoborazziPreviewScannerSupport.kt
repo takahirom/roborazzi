@@ -115,7 +115,8 @@ fun RoborazziComposeOptions.composeTestRuleOrNull(): ComposeTestRule? =
 /**
  * Records this preview as a video (an animated image), the video counterpart of [captureRoboImage].
  * Only the preview itself is recorded (the same view [captureRoboImage] captures), so the video
- * has the framing of the still screenshot.
+ * has the framing of the still screenshot. As in [captureRoboImage], frames taken while a dialog or
+ * another window is open record the whole screen instead, so the dialog appears in the video.
  *
  * The preview is rendered with [roborazziComposeOptions], and its Compose clock is driven through
  * [composeRule]. Any rule of the running test works, for example `createEmptyComposeRule()`; it
