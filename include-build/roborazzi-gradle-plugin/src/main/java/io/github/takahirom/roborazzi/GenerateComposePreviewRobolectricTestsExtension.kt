@@ -193,26 +193,8 @@ abstract class GenerateComposePreviewRobolectricTestsTask : DefaultTask() {
 
     // Delete old generated test files to avoid conflicts when changing generatedTestClassCount
     directory.listFiles()?.filter { it.extension == "kt" }?.forEach { it.delete() }
-    val effectiveRobolectricConfig = buildMap {
-      putAll(robolectricConfig.get())
-      val shadowClass = "RoborazziShadowDynamicColorResources::class"
-      val existingShadows = get("shadows")?.trim()
-      put(
-        "shadows",
-        when {
-          existingShadows.isNullOrEmpty() -> "[$shadowClass]"
-          existingShadows.contains("RoborazziShadowDynamicColorResources") -> existingShadows
-          existingShadows.startsWith("[") && existingShadows.endsWith("]") -> {
-            val inner = existingShadows.substring(1, existingShadows.length - 1).trim()
-            // Prepend so any user-provided Resources shadow takes precedence (Robolectric ShadowMap is last-one-wins).
-            if (inner.isEmpty()) "[$shadowClass]" else "[$shadowClass, $inner]"
-          }
-          else -> "[$shadowClass, $existingShadows]"
-        }
-      )
-    }
     val robolectricConfigString =
-      "@Config(" + effectiveRobolectricConfig.entries.joinToString(", ") { (key, value) ->
+      "@Config(" + robolectricConfig.get().entries.joinToString(", ") { (key, value) ->
         "$key = $value"
       } + ")"
     val testerQualifiedClassNameString = testerQualifiedClassName.get()
@@ -289,6 +271,10 @@ abstract class GenerateComposePreviewRobolectricTestsTask : DefaultTask() {
             import org.junit.experimental.categories.Category
 
 
+            // Registered at class level so Robolectric's Config.Builder.overlay appends any
+            // method-level robolectricConfig["shadows"] after it (preserving order and letting
+            // user-provided Resources shadows take precedence without parsing the config string).
+            @Config(shadows = [RoborazziShadowDynamicColorResources::class])
             @RunWith(ParameterizedRobolectricTestRunner::class)
             @OptIn(InternalRoborazziApi::class, ExperimentalRoborazziApi::class)
             @GraphicsMode(GraphicsMode.Mode.NATIVE)
