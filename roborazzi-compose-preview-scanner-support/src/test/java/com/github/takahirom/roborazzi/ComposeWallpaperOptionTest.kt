@@ -1,0 +1,210 @@
+package com.github.takahirom.roborazzi
+
+import android.app.Activity
+import android.content.res.Resources
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.tooling.preview.Wallpapers
+import androidx.test.core.app.ActivityScenario
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.fail
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@OptIn(ExperimentalRoborazziApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(
+  sdk = [33],
+  qualifiers = "w200dp-h400dp-notnight-160dpi",
+  shadows = [RoborazziShadowDynamicColorResources::class],
+)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ComposeWallpaperOptionTest {
+  @get:Rule val temporaryFolder = TemporaryFolder()
+
+  @Test fun captureWithoutWallpaperOptionLeavesDefaultSystemColorsUntouched() {
+    val defaultColor = currentAccentColor()
+    val defaultSystemColor = currentSystemAccentColor()
+
+    var capturedColor = 0
+    var capturedSystemColor = 0
+    capture(wallpaper = null) { color, sysColor ->
+      capturedColor = color
+      capturedSystemColor = sysColor
+    }
+
+    assertEquals(defaultColor, capturedColor)
+    assertEquals(defaultSystemColor, capturedSystemColor)
+    assertEquals(defaultColor, currentAccentColor())
+  }
+
+  @Test fun wallpaperNoneLeavesDefaultSystemColorsUntouched() {
+    val defaultColor = currentAccentColor()
+
+    var capturedColor = 0
+    capture(wallpaper = Wallpapers.NONE) { color, _ ->
+      capturedColor = color
+    }
+
+    assertEquals(defaultColor, capturedColor)
+    assertEquals(defaultColor, currentAccentColor())
+  }
+
+  @Test fun consecutiveCapturesRestoreAndSwitchWallpaperColors() {
+    val defaultColor = currentAccentColor()
+
+    var redColor = 0
+    capture(wallpaper = Wallpapers.RED_DOMINATED_EXAMPLE) { color, _ ->
+      redColor = color
+    }
+    assertNotEquals(defaultColor, redColor)
+    assertEquals(defaultColor, currentAccentColor())
+
+    // Subsequent capture without wallpaper must see default system colors, not leaked red.
+    var noWallpaperColor = 0
+    capture(wallpaper = null) { color, _ ->
+      noWallpaperColor = color
+    }
+    assertEquals(defaultColor, noWallpaperColor)
+    assertEquals(defaultColor, currentAccentColor())
+
+    // Subsequent capture with a different wallpaper must apply the new wallpaper colors and restore after.
+    var greenColor = 0
+    capture(wallpaper = Wallpapers.GREEN_DOMINATED_EXAMPLE) { color, _ ->
+      greenColor = color
+    }
+    assertNotEquals(defaultColor, greenColor)
+    assertNotEquals(redColor, greenColor)
+    assertEquals(defaultColor, currentAccentColor())
+  }
+
+  @Test fun beforeCaptureFailureRestoresDefaultSystemColors() {
+    val defaultColor = currentAccentColor()
+    val failure = ExpectedFailure()
+    var colorDuringCapture = 0
+
+    assertFailure(failure) {
+      capture(
+        wallpaper = Wallpapers.RED_DOMINATED_EXAMPLE,
+        extraOptions = arrayOf(
+          object : RoborazziComposeCaptureOption {
+            override fun beforeCapture() {
+              throw failure
+            }
+            override fun afterCapture() = Unit
+          }
+        ),
+      ) { color, _ ->
+        colorDuringCapture = color
+      }
+    }
+
+    assertNotEquals(defaultColor, colorDuringCapture)
+    assertEquals(defaultColor, currentAccentColor())
+  }
+
+  @Test fun configurationFailureRestoresDefaultSystemColors() {
+    val defaultColor = currentAccentColor()
+    val failure = ExpectedFailure()
+
+    assertFailure(failure) {
+      capture(
+        wallpaper = Wallpapers.RED_DOMINATED_EXAMPLE,
+        extraOptions = arrayOf(
+          object : RoborazziComposeActivityScenarioOption {
+            override fun configureWithActivityScenario(scenario: ActivityScenario<out Activity>) {
+              throw failure
+            }
+          }
+        ),
+      )
+    }
+
+    assertEquals(defaultColor, currentAccentColor())
+  }
+
+  @Config(sdk = [30])
+  @Test fun wallpaperOnApi30IsNoOpWithoutCrash() {
+    var resolvedDuringCapture: Int? = -1
+    captureRoboImage(
+      file = temporaryFolder.newFile("wallpaper-api30-${captureIndex++}.png"),
+      roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record),
+      roborazziComposeOptions = RoborazziComposeOptions {
+        size(20, 20)
+        wallpaper(Wallpapers.RED_DOMINATED_EXAMPLE)
+      },
+    ) {
+      resolvedDuringCapture = RoborazziShadowDynamicColorResources.resolveDynamicColor(
+        android.R.color.system_accent1_500
+      )
+      Layout(content = {}) { _, constraints ->
+        layout(constraints.minWidth, constraints.minHeight) {}
+      }
+    }
+
+    assertEquals(null, resolvedDuringCapture)
+  }
+
+  private fun capture(
+    wallpaper: Int?,
+    extraOptions: Array<RoborazziComposeOption> = emptyArray(),
+    onColorsRead: (contextColor: Int, systemColor: Int) -> Unit = { _, _ -> },
+  ) {
+    captureRoboImage(
+      file = temporaryFolder.newFile("wallpaper-capture-${captureIndex++}.png"),
+      roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record),
+      roborazziComposeOptions = RoborazziComposeOptions {
+        size(20, 20)
+        if (wallpaper != null) {
+          wallpaper(wallpaper)
+        }
+        extraOptions.forEach { addOption(it) }
+      },
+    ) {
+      val contextColor = LocalContext.current.resources.getColor(
+        android.R.color.system_accent1_500,
+        null,
+      )
+      val systemColor = Resources.getSystem().getColor(
+        android.R.color.system_accent1_500,
+        null,
+      )
+      onColorsRead(contextColor, systemColor)
+      Layout(content = {}) { _, constraints ->
+        layout(constraints.minWidth, constraints.minHeight) {}
+      }
+    }
+  }
+
+  private fun currentAccentColor(): Int =
+    RuntimeEnvironment.getApplication().resources.getColor(
+      android.R.color.system_accent1_500,
+      null,
+    )
+
+  private fun currentSystemAccentColor(): Int =
+    Resources.getSystem().getColor(
+      android.R.color.system_accent1_500,
+      null,
+    )
+
+  private var captureIndex = 0
+  private class ExpectedFailure : RuntimeException()
+
+  private fun assertFailure(expected: ExpectedFailure, block: () -> Unit) {
+    try {
+      block()
+      fail("Expected capture failure")
+    } catch (actual: ExpectedFailure) {
+      assertSame(expected, actual)
+    }
+  }
+}

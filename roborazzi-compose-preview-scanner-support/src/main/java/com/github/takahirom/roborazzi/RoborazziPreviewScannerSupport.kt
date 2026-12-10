@@ -81,6 +81,7 @@ fun createRoborazziPreviewConfigurationRule(
         } finally {
           testParameter.renderScaleBaseConfiguration = null
           RenderScaleVerification.clearExpectation()
+          resetRoborazziDynamicColors()
           RuntimeEnvironment.setQualifiers(qualifiers)
           if (RuntimeEnvironment.getFontScale() != fontScale) {
             RuntimeEnvironment.setFontScale(fontScale)
@@ -306,6 +307,7 @@ private fun ComposablePreview<AndroidPreviewInfo>.toRoborazziComposeOptions(
     locale(previewInfo.locale)
     uiMode(previewInfo.uiMode)
     fontScale(previewInfo.fontScale)
+    wallpaper(previewInfo.wallpaper)
 
     /*
     We don't specify `inspectionMode` by default.
