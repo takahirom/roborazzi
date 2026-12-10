@@ -193,8 +193,26 @@ abstract class GenerateComposePreviewRobolectricTestsTask : DefaultTask() {
 
     // Delete old generated test files to avoid conflicts when changing generatedTestClassCount
     directory.listFiles()?.filter { it.extension == "kt" }?.forEach { it.delete() }
+    val effectiveRobolectricConfig = buildMap {
+      putAll(robolectricConfig.get())
+      val shadowClass = "RoborazziShadowDynamicColorResources::class"
+      val existingShadows = get("shadows")?.trim()
+      put(
+        "shadows",
+        when {
+          existingShadows.isNullOrEmpty() -> "[$shadowClass]"
+          existingShadows.contains("RoborazziShadowDynamicColorResources") -> existingShadows
+          existingShadows.startsWith("[") && existingShadows.endsWith("]") -> {
+            val inner = existingShadows.substring(1, existingShadows.length - 1).trim()
+            // Prepend so any user-provided Resources shadow takes precedence (Robolectric ShadowMap is last-one-wins).
+            if (inner.isEmpty()) "[$shadowClass]" else "[$shadowClass, $inner]"
+          }
+          else -> "[$shadowClass, $existingShadows]"
+        }
+      )
+    }
     val robolectricConfigString =
-      "@Config(" + robolectricConfig.get().entries.joinToString(", ") { (key, value) ->
+      "@Config(" + effectiveRobolectricConfig.entries.joinToString(", ") { (key, value) ->
         "$key = $value"
       } + ")"
     val testerQualifiedClassNameString = testerQualifiedClassName.get()
