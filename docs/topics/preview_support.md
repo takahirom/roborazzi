@@ -360,7 +360,7 @@ This annotation enables capturing screenshots at specific time intervals, partic
 
 ### Record a video of a preview (experimental)
 
-Add `videoOptions` to `@RoboComposePreviewOptions` to also record an animated image of a preview. This works for both the Android (Robolectric) and the Compose Desktop preview tests:
+Add `videoOptions` to `@RoboComposePreviewOptions` to record an animated image of a preview instead of its screenshot. This works for both the Android (Robolectric) and the Compose Desktop preview tests:
 
 ```kotlin
 @RoboComposePreviewOptions(
@@ -371,13 +371,13 @@ Add `videoOptions` to `@RoboComposePreviewOptions` to also record an animated im
 fun DelayedPreview() { /* ... */ }
 ```
 
-- The regular screenshot is still captured; the video is an additional output named `<name>_VIDEO.gif` (`_VIDEO_1`, `_VIDEO_2`, ... when there are several entries). Use `format = PreviewVideoFormat.APNG` for a lossless `.png` animation.
+- The preview's regular screenshot is not taken. Each entry records one video: the first is named `<name>_video.gif`, and the next ones `<name>_video_2.gif`, `<name>_video_3.gif`, ..., like repeated `captureRoboImage()` calls. Use `format = PreviewVideoFormat.APNG` for a lossless `.png` animation.
 - `durationMillis` is the length of the clip in virtual time, and `fps` is the frame rate. The clock is paused and driven frame by frame, so the recording does not depend on wall-clock timing.
 - `durationMillis` is rounded up to a whole number of frame steps (1000 / `fps` ms), so the last frame is a full step like the others. For example, 1000ms at fps 30 (33ms steps) records 1023ms. 1000ms at fps 10, 20, 25 or 50 is kept as is.
 - GIF stores frame delays in 10ms units, so with GIF a 33ms step plays for 30ms. For exact GIF timing, use an `fps` whose step is a multiple of 10ms, such as 10, 20, 25 or 50. APNG keeps each step exactly.
 - The video shows the preview itself, framed the same way as the screenshot.
-- Videos are written only while recording (`recordRoborazzi*`). `verifyRoborazzi*` and `compareRoborazzi*` check the screenshot only, and a video is not compared.
-- You can combine `videoOptions` with `manualClockOptions`: `manualClockOptions` applies only to the still screenshots (`<name>_TIME_<n>ms`), and each video still starts at 0ms. `durationMillis` must be positive, and `fps` must be 1 to 100.
+- Videos are written only while recording (`recordRoborazzi*`). `verifyRoborazzi*` and `compareRoborazzi*` don't compare videos, so they check only the screenshots of the preview, if any.
+- You can combine `videoOptions` with `manualClockOptions` to take screenshots too: `manualClockOptions` applies only to the screenshots (`<name>_TIME_<n>ms`), and each video starts at 0ms. `durationMillis` must be positive, and `fps` must be 1 to 100.
 - Recorded videos are kept by `roborazzi.cleanupOldScreenshots`.
 
 ## PreviewWrapper support
