@@ -154,6 +154,8 @@ class ComposeVideoRecordingTest {
           videoOptions = RoboVideoOptions(fps = 10),
           roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record),
         ) {
+          // Two clicks: with only one, no ripple showed up in the recording, so the ripple test
+          // would pass without checking anything.
           composeTestRule.onNodeWithTag("toggle").performClick()
           delay(300)
           composeTestRule.onNodeWithTag("toggle").performClick()
