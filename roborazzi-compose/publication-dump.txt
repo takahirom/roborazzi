@@ -3,7 +3,7 @@ publication maven
   packaging aar
   dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
   dependency io.github.takahirom.roborazzi:roborazzi:${VERSION} scope=runtime
-  dependency com.materialkolor:material-color-utilities:4.1.1 scope=runtime
+  dependency com.materialkolor:material-color-utilities-jvm:2.0.0 scope=runtime
   component io.github.takahirom.roborazzi:roborazzi-compose:${VERSION}
   variant releaseVariantReleaseApiPublication
     attribute org.gradle.category=library
@@ -24,7 +24,7 @@ publication maven
     attribute org.gradle.libraryelements=aar
     attribute org.gradle.usage=java-runtime
     dependency io.github.takahirom.roborazzi:roborazzi requires=${VERSION}
-    dependency com.materialkolor:material-color-utilities requires=4.1.1
+    dependency com.materialkolor:material-color-utilities-jvm requires=2.0.0
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     file roborazzi-compose-${VERSION}.aar url=roborazzi-compose-${VERSION}.aar
   variant releaseVariantReleaseSourcePublication
