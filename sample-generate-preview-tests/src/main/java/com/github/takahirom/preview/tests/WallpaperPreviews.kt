@@ -65,6 +65,10 @@ fun DynamicColorTheme(
   )
 }
 
+private fun Int.toHexLabel(): String = String.format("#%06X", this and 0xFFFFFF)
+
+private fun Color.toHexLabel(): String = toArgb().toHexLabel()
+
 @Composable
 private fun RowScope.ColorSwatch(
   label: String,
@@ -74,19 +78,19 @@ private fun RowScope.ColorSwatch(
   Box(
     modifier = Modifier
       .weight(1f)
-      .height(36.dp)
+      .height(42.dp)
       .clip(RoundedCornerShape(4.dp))
       .background(backgroundColor)
       .padding(horizontal = 4.dp),
     contentAlignment = Alignment.Center,
   ) {
     Text(
-      text = label,
+      text = "$label\n${backgroundColor.toHexLabel()}",
       color = contentColor,
       fontSize = 8.sp,
       lineHeight = 9.sp,
       textAlign = TextAlign.Center,
-      maxLines = 2,
+      maxLines = 3,
       overflow = TextOverflow.Ellipsis,
     )
   }
@@ -269,7 +273,7 @@ fun PreviewWallpaperNestedContextAndAndroidView() {
       AndroidView(
         modifier = Modifier
           .fillMaxWidth()
-          .height(36.dp),
+          .height(42.dp),
         factory = { context ->
           LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -285,7 +289,7 @@ fun PreviewWallpaperNestedContextAndAndroidView() {
             }
             addView(
               TextView(context).apply {
-                text = "appCtx accent1_500"
+                text = "appCtx accent1_500\n${appColor.toHexLabel()}"
                 textSize = 9f
                 gravity = Gravity.CENTER
                 setTextColor(android.graphics.Color.WHITE)
@@ -295,7 +299,7 @@ fun PreviewWallpaperNestedContextAndAndroidView() {
             )
             addView(
               TextView(context).apply {
-                text = "sysRes accent1_500"
+                text = "sysRes accent1_500\n${systemColor.toHexLabel()}"
                 textSize = 9f
                 gravity = Gravity.CENTER
                 setTextColor(android.graphics.Color.WHITE)
@@ -309,8 +313,6 @@ fun PreviewWallpaperNestedContextAndAndroidView() {
     }
   }
 }
-
-private fun Color.toHexLabel(): String = String.format("#%06X", toArgb() and 0xFFFFFF)
 
 @Preview(
   name = "Wallpaper Green - Custom & Harmonized",
@@ -355,27 +357,15 @@ fun PreviewWallpaperCustomAndHarmonizedColors() {
       verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        ColorSwatch("primary\n${colors.primary.toHexLabel()}", colors.primary, colors.onPrimary)
-        ColorSwatch("fixed brand\n${brandFixed.toHexLabel()}", brandFixed, Color.White)
+        ColorSwatch("primary", colors.primary, colors.onPrimary)
+        ColorSwatch("fixed brand", brandFixed, Color.White)
       }
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        ColorSwatch(
-          "harmonize(primary)\n${composeHarmonized.toHexLabel()}",
-          composeHarmonized,
-          Color.White,
-        )
-        ColorSwatch(
-          "harmonizeWithPrimary\n(dynTheme) ${themeHarmonized.toHexLabel()}",
-          themeHarmonized,
-          Color.White,
-        )
+        ColorSwatch("harmonize(primary)", composeHarmonized, Color.White)
+        ColorSwatch("harmonizeWithPrimary (dynTheme)", themeHarmonized, Color.White)
       }
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        ColorSwatch(
-          "harmonizeWithPrimary (staticTheme)\n${staticThemeHarmonized.toHexLabel()}",
-          staticThemeHarmonized,
-          Color.White,
-        )
+        ColorSwatch("harmonizeWithPrimary (staticTheme)", staticThemeHarmonized, Color.White)
       }
     }
   }
