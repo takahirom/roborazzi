@@ -180,11 +180,14 @@ fun recordVideo() {
 - The API is experimental (`@ExperimentalRoborazziApi`) and currently only supports recording:
   when the Roborazzi task runs in compare/verify mode it is a complete no-op -- the block is not
   executed and no image is recorded or verified.
-- **Ripples make recordings differ between runs.** A ripple, such as the one a Material `Button`
-  shows when clicked, animates on the RenderThread, which follows the host's real time instead of
-  Robolectric's clock ([robolectric/robolectric#11973](https://github.com/robolectric/robolectric/issues/11973)).
-  How far it has progressed in each frame then depends on how fast the test runs. To record the
-  same video every time, turn ripples off in the recorded content:
+- **Animations that run on the RenderThread make recordings differ between runs.** For example,
+  ripples (including the one a Material `Button` shows when clicked), `AnimatedVectorDrawable`,
+  and `AnimatedImageDrawable` (animated GIF or WebP) animate on the RenderThread, which follows
+  the host's real time instead of Robolectric's clock
+  ([robolectric/robolectric#11973](https://github.com/robolectric/robolectric/issues/11973)).
+  How far they have progressed in each frame then depends on how fast the test runs. Animations
+  driven by the Compose clock, such as `animate*AsState`, are not affected. To record the same
+  video every time, turn ripples off in the recorded content:
 
   ```kotlin
   // LocalRippleConfiguration needs @OptIn(ExperimentalMaterial3Api::class) before Material3 1.4.
