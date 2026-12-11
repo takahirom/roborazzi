@@ -2,6 +2,7 @@ package com.github.takahirom.roborazzi
 
 import android.app.Activity
 import android.content.res.Resources
+import android.util.TypedValue
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Wallpapers
@@ -24,7 +25,10 @@ import org.robolectric.annotation.GraphicsMode
 @Config(
   sdk = [33],
   qualifiers = "w200dp-h400dp-notnight-160dpi",
-  shadows = [RoborazziShadowDynamicColorResources::class],
+  shadows = [
+    RoborazziShadowDynamicColorResources::class,
+    RoborazziShadowDynamicColorResources.Theme::class,
+  ],
 )
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ComposeWallpaperOptionTest {
@@ -56,6 +60,38 @@ class ComposeWallpaperOptionTest {
 
     assertEquals(defaultColor, capturedColor)
     assertEquals(defaultColor, currentAccentColor())
+  }
+
+  @Test fun nonSystemColorsRemainUnchangedWhileWallpaperIsActive() {
+    val defaultNonSystemColor = RuntimeEnvironment.getApplication().resources.getColor(
+      android.R.color.holo_blue_bright,
+      null,
+    )
+    var capturedNonSystemColor = 0
+    var capturedSystemTypedValue = 0
+    val defaultSystemColor = currentAccentColor()
+
+    captureRoboImage(
+      file = temporaryFolder.newFile("wallpaper-non-system-${captureIndex++}.png"),
+      roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record),
+      roborazziComposeOptions = RoborazziComposeOptions {
+        size(20, 20)
+        wallpaper(Wallpapers.GREEN_DOMINATED_EXAMPLE)
+      },
+    ) {
+      val resources = LocalContext.current.resources
+      capturedNonSystemColor = resources.getColor(android.R.color.holo_blue_bright, null)
+      val outValue = TypedValue()
+      resources.getValue(android.R.color.system_accent1_500, outValue, true)
+      capturedSystemTypedValue = outValue.data
+      Layout(content = {}) { _, constraints ->
+        layout(constraints.minWidth, constraints.minHeight) {}
+      }
+    }
+
+    assertEquals(defaultNonSystemColor, capturedNonSystemColor)
+    assertNotEquals(defaultSystemColor, capturedSystemTypedValue)
+    assertEquals(defaultSystemColor, currentAccentColor())
   }
 
   @Test fun consecutiveCapturesRestoreAndSwitchWallpaperColors() {

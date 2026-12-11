@@ -29,5 +29,7 @@ internal object DynamicColorRegistry {
     colorMap = emptyMap()
   }
 
+  fun isActive(): Boolean = colorMap.isNotEmpty()
+
   fun getColor(id: Int): Int? = colorMap[id]
 }
