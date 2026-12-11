@@ -180,9 +180,16 @@ public class com/github/takahirom/roborazzi/RoborazziShadowDynamicColorResources
 	public fun <init> ()V
 	public fun getColor (I)I
 	public fun getColor (ILandroid/content/res/Resources$Theme;)I
+	public fun getValue (ILandroid/util/TypedValue;Z)V
 }
 
 public final class com/github/takahirom/roborazzi/RoborazziShadowDynamicColorResources$Companion {
 	public final fun resolveDynamicColor (I)Ljava/lang/Integer;
+}
+
+public class com/github/takahirom/roborazzi/RoborazziShadowDynamicColorResources$Theme {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun resolveAttribute (ILandroid/util/TypedValue;Z)Z
 }
 

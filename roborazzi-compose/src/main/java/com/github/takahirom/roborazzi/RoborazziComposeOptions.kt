@@ -336,8 +336,10 @@ data class RoborazziComposeActivityThemeOption(private val themeResId: Int) :
  * Applies dynamic Material You system colors (`android.R.color.system_*`) for the given
  * `androidx.compose.ui.tooling.preview.Wallpapers` constant.
  *
- * Requires `@Config(shadows = [RoborazziShadowDynamicColorResources::class])` on the Robolectric test class.
- * Generated Compose preview tests register [RoborazziShadowDynamicColorResources] automatically.
+ * Requires `@Config(shadows = [RoborazziShadowDynamicColorResources::class, RoborazziShadowDynamicColorResources.Theme::class])`
+ * on the Robolectric test class (include `Theme` if your code resolves dynamic colors via
+ * `Resources.Theme.resolveAttribute`, such as `MaterialColors.harmonizeWithPrimary`).
+ * Generated Compose preview tests register both shadows automatically.
  */
 @ExperimentalRoborazziApi
 fun RoborazziComposeOptions.Builder.wallpaper(wallpaper: Int): RoborazziComposeOptions.Builder {
