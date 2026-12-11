@@ -1,6 +1,7 @@
 package com.github.takahirom.roborazzi
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.TypedValue
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -277,11 +278,24 @@ fun recordViewRoboVideoAfterSetup(
  */
 @OptIn(InternalRoborazziApi::class)
 private class ComposeRuleRoboVideoClock(private val composeRule: ComposeTestRule) : RoboVideoClock {
+  /**
+   * The main Looper time (SystemClock.uptimeMillis) that the Compose main clock corresponds to:
+   * the Looper time when recording started plus every step advanced since.
+   *
+   * Each [ComposeTestRule.waitForIdle] also moves the Looper clock: Robolectric's Choreographer
+   * advances it by its frame delay (15ms by default) whenever a frame is posted, sometimes several
+   * times. Idling by the step alone would let the Looper clock run ahead of the Compose clock
+   * (about 1.45x at 10fps), so `Handler.postDelayed` and View animators would run faster than
+   * Compose animations in the video. Idling only up to this target keeps the two in step.
+   */
+  private var looperTargetMillis = SystemClock.uptimeMillis()
+
   override fun <T> withManualClock(body: () -> T): T {
     val mainClock = composeRule.mainClock
     val wasAutoAdvance = mainClock.autoAdvance
     composeRule.waitForIdle()
     mainClock.autoAdvance = false
+    looperTargetMillis = SystemClock.uptimeMillis()
     try {
       return body()
     } finally {
@@ -297,7 +311,10 @@ private class ComposeRuleRoboVideoClock(private val composeRule: ComposeTestRule
     // Advance by exactly one frame step, as on Desktop. Without ignoreFrameDuration the clock
     // rounds each step up to a multiple of the 16ms frame duration (100ms becomes 112ms at 10fps).
     composeRule.mainClock.advanceTimeBy(stepMillis, ignoreFrameDuration = true)
-    idleMainLooperFor(stepMillis)
+    looperTargetMillis += stepMillis
+    // The waitForIdle calls may already have moved the Looper clock part of the way (or, for steps
+    // shorter than a few frame delays, past the target), so idle only for what is left.
+    idleMainLooperFor((looperTargetMillis - SystemClock.uptimeMillis()).coerceAtLeast(0))
     composeRule.waitForIdle()
   }
 }

@@ -1,5 +1,7 @@
 package com.github.takahirom.roborazzi.sample
 
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -126,6 +128,40 @@ class ComposeVideoRecordingTest {
       }
     // 10 steps of 100ms; the clock must not round each step up to a multiple of 16ms (112ms).
     assertEquals(1000L, advancedMillis)
+  }
+
+  @Test
+  fun handlerCallbacksRunInStepWithTheComposeClock() {
+    var expanded by mutableStateOf(false)
+    composeTestRule.setContent {
+      // No ripple: its RenderThread animation depends on host time and could change how far the
+      // Looper clock moves in a step.
+      val boxSize by animateDpAsState(if (expanded) 200.dp else 50.dp, tween(300), label = "size")
+      Box(Modifier.testTag("root").size(250.dp)) {
+        Box(Modifier.size(boxSize).background(Color.Red))
+      }
+    }
+    var firedAtMillis = -1L
+    composeTestRule.onNodeWithTag("root")
+      .recordRoboVideo(
+        composeRule = composeTestRule,
+        // Recorded to a temporary file whatever the Roborazzi task is: only the clock is checked.
+        filePath = temporaryFolder.newFile("handler.gif").absolutePath,
+        videoOptions = RoboVideoOptions(fps = 10, settleTimeoutMillis = 0),
+        roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record),
+      ) {
+        // The animation keeps frames posted while recording, each of which moves the Looper clock.
+        expanded = true
+        val start = composeTestRule.mainClock.currentTime
+        Handler(Looper.getMainLooper()).postDelayed(
+          { firedAtMillis = composeTestRule.mainClock.currentTime - start },
+          1000,
+        )
+        delay(1200)
+      }
+    // Views and Handlers use the main Looper clock. It may lead the Compose clock by a frame delay
+    // within a step, but must not drift ahead step after step.
+    assertEquals(1000L, firedAtMillis)
   }
 
   @Test
