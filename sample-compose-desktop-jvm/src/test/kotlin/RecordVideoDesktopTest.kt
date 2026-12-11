@@ -1,4 +1,9 @@
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,20 +34,32 @@ import javax.imageio.ImageIO
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @Composable
-private fun FadingContent() {
+private fun FadingContent(staticColor: Color = Color.Blue) {
   var target by remember { mutableStateOf(0f) }
   LaunchedEffect(Unit) { target = 1f }
   val alpha by animateFloatAsState(target)
   Box(Modifier.width(400.dp).height(400.dp)) {
     Column(Modifier.testTag("preview").width(120.dp)) {
       // Static, so the very first frame already shows something that is not the background.
-      Box(Modifier.width(120.dp).height(50.dp).background(Color.Blue))
+      Box(Modifier.width(120.dp).height(50.dp).background(staticColor))
       Box(Modifier.width(120.dp).height(100.dp).alpha(alpha).background(Color.Red))
     }
   }
+}
+
+@Composable
+private fun PulsingBox() {
+  val alpha by rememberInfiniteTransition().animateFloat(
+    initialValue = 0f,
+    targetValue = 1f,
+    animationSpec = infiniteRepeatable(tween(500), RepeatMode.Reverse),
+  )
+  Box(Modifier.testTag("preview").width(100.dp).height(100.dp).alpha(alpha).background(Color.Red))
 }
 
 @OptIn(ExperimentalTestApi::class, ExperimentalRoborazziApi::class)
@@ -75,5 +92,79 @@ class RecordVideoDesktopTest {
         "first frame should already show the blue box",
       )
     }
+  }
+
+  @Test
+  fun anInfiniteAnimationIsRecordedUntilTheSettleTimeout() {
+    val file = File(createTempDirectory().toFile(), "infinite.gif")
+    // Must not wait for the never-idle animation: recording stops at the settle timeout.
+    runDesktopComposeUiTest {
+      recordRoboVideo(
+        file = file,
+        videoOptions = RoboVideoOptions(fps = 10, settleTimeoutMillis = 500),
+        roborazziOptions = record,
+        node = { onNodeWithTag("preview") },
+        setup = { setContent { PulsingBox() } },
+      )
+    }
+    val reader = ImageIO.getImageReadersByFormatName("gif").next()
+    ImageIO.createImageInputStream(file).use { input ->
+      reader.setInput(input)
+      // The frame at 0ms plus one per 100ms step until the 500ms timeout, as the frames keep
+      // changing.
+      assertEquals(6, reader.getNumImages(true))
+    }
+  }
+
+  @Test
+  fun settlingAtShortFrameStepsRecordsTheWholeAnimation() {
+    val file = File(createTempDirectory().toFile(), "short-steps.gif")
+    runDesktopComposeUiTest {
+      recordRoboVideo(
+        file = file,
+        // 20ms steps are shorter than the three frames an animation takes to show its first change.
+        videoOptions = RoboVideoOptions(fps = 50, settleTimeoutMillis = 1000),
+        roborazziOptions = record,
+        node = { onNodeWithTag("preview") },
+        setup = { setContent { FadingContent() } },
+      )
+    }
+    val reader = ImageIO.getImageReadersByFormatName("gif").next()
+    ImageIO.createImageInputStream(file).use { input ->
+      reader.setInput(input)
+      val frames = reader.getNumImages(true)
+      // The fade must be recorded, not cut off at the first unchanged frame.
+      assertTrue(frames >= 8, "recorded $frames frames")
+    }
+  }
+
+  @Test
+  fun verifyFailsOnlyWhenTheVideoChanged() {
+    val directory = createTempDirectory().toFile()
+    val golden = File(directory, "video.png")
+    fun recordWith(taskType: RoborazziTaskType, staticColor: Color) = runDesktopComposeUiTest {
+      recordRoboVideo(
+        file = golden,
+        videoOptions = RoboVideoOptions(settleTimeoutMillis = 1000),
+        roborazziOptions = RoborazziOptions(
+          taskType = taskType,
+          compareOptions = RoborazziOptions.CompareOptions(outputDirectoryPath = directory.path),
+        ),
+        node = { onNodeWithTag("preview") },
+        setup = { setContent { FadingContent(staticColor) } },
+      )
+    }
+    val compare = File(directory, "video_compare.png")
+    val actual = File(directory, "video_actual.png")
+
+    recordWith(RoborazziTaskType.Record, Color.Blue)
+    val goldenBytes = golden.readBytes()
+    recordWith(RoborazziTaskType.Verify, Color.Blue)
+    assertFalse(compare.exists(), "an unchanged video must not write _compare")
+
+    assertFailsWith<AssertionError> { recordWith(RoborazziTaskType.Verify, Color.Green) }
+    assertTrue(compare.exists(), "a changed video must write _compare")
+    assertTrue(actual.exists(), "a changed video must write _actual")
+    assertTrue(goldenBytes.contentEquals(golden.readBytes()), "verify must not touch the golden")
   }
 }
