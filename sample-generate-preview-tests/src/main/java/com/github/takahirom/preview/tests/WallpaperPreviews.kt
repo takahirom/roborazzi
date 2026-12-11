@@ -315,7 +315,7 @@ fun PreviewWallpaperNestedContextAndAndroidView() {
 }
 
 @Preview(
-  name = "Wallpaper Green - Custom & Harmonized",
+  name = "Wallpaper Green - Custom and Harmonized",
   uiMode = Configuration.UI_MODE_NIGHT_NO,
   wallpaper = Wallpapers.GREEN_DOMINATED_EXAMPLE,
 )
