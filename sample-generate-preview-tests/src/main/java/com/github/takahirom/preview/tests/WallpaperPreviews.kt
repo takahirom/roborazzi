@@ -3,6 +3,7 @@ package com.github.takahirom.preview.tests
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Build
+import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -31,8 +32,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -40,6 +43,7 @@ import androidx.compose.ui.tooling.preview.Wallpapers
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.google.android.material.color.MaterialColors
 
 @Composable
 fun DynamicColorTheme(
@@ -302,6 +306,77 @@ fun PreviewWallpaperNestedContextAndAndroidView() {
           }
         },
       )
+    }
+  }
+}
+
+private fun Color.toHexLabel(): String = String.format("#%06X", toArgb() and 0xFFFFFF)
+
+@Preview(
+  name = "Wallpaper Green - Custom & Harmonized",
+  uiMode = Configuration.UI_MODE_NIGHT_NO,
+  wallpaper = Wallpapers.GREEN_DOMINATED_EXAMPLE,
+)
+@Composable
+fun PreviewWallpaperCustomAndHarmonizedColors() {
+  DynamicColorTheme {
+    val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val brandFixed = colorResource(R.color.brand_orange)
+    val brandArgb = brandFixed.toArgb()
+
+    val composeHarmonized = Color(
+      MaterialColors.harmonize(brandArgb, colors.primary.toArgb())
+    )
+    val dynamicThemedContext = remember(context) {
+      ContextThemeWrapper(
+        context,
+        com.google.android.material.R.style.Theme_Material3_DynamicColors_DayNight,
+      )
+    }
+    val themeHarmonized = Color(
+      MaterialColors.harmonizeWithPrimary(dynamicThemedContext, brandArgb)
+    )
+    val staticThemedContext = remember(context) {
+      ContextThemeWrapper(
+        context,
+        com.google.android.material.R.style.Theme_Material3_DayNight,
+      )
+    }
+    val staticThemeHarmonized = Color(
+      MaterialColors.harmonizeWithPrimary(staticThemedContext, brandArgb)
+    )
+
+    Column(
+      modifier = Modifier
+        .width(340.dp)
+        .background(colors.background)
+        .padding(8.dp),
+      verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        ColorSwatch("primary\n${colors.primary.toHexLabel()}", colors.primary, colors.onPrimary)
+        ColorSwatch("fixed brand\n${brandFixed.toHexLabel()}", brandFixed, Color.White)
+      }
+      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        ColorSwatch(
+          "harmonize(primary)\n${composeHarmonized.toHexLabel()}",
+          composeHarmonized,
+          Color.White,
+        )
+        ColorSwatch(
+          "harmonizeWithPrimary\n(dynTheme) ${themeHarmonized.toHexLabel()}",
+          themeHarmonized,
+          Color.White,
+        )
+      }
+      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        ColorSwatch(
+          "harmonizeWithPrimary (staticTheme)\n${staticThemeHarmonized.toHexLabel()}",
+          staticThemeHarmonized,
+          Color.White,
+        )
+      }
     }
   }
 }
