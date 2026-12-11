@@ -119,9 +119,11 @@ public final class com/github/takahirom/roborazzi/RoborazziComposeOptionsKt {
 	public static final fun fontScale (Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;F)Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;
 	public static final fun inspectionMode (Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;Z)Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;
 	public static final fun locale (Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;Ljava/lang/String;)Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;
+	public static final fun resetRoborazziDynamicColors ()V
 	public static final fun size (Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;II)Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;
 	public static synthetic fun size$default (Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;IIILjava/lang/Object;)Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;
 	public static final fun uiMode (Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;I)Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;
+	public static final fun wallpaper (Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;I)Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;
 }
 
 public abstract interface class com/github/takahirom/roborazzi/RoborazziComposeSetupOption : com/github/takahirom/roborazzi/RoborazziComposeOption {
@@ -159,5 +161,35 @@ public final class com/github/takahirom/roborazzi/RoborazziComposeUiModeOption :
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/github/takahirom/roborazzi/RoborazziComposeWallpaperOption : com/github/takahirom/roborazzi/RoborazziComposeCaptureOption, com/github/takahirom/roborazzi/RoborazziComposeSetupOption {
+	public static final field $stable I
+	public fun <init> (I)V
+	public fun afterCapture ()V
+	public fun beforeCapture ()V
+	public fun configure (Lcom/github/takahirom/roborazzi/RoborazziComposeSetupOption$ConfigBuilder;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public class com/github/takahirom/roborazzi/RoborazziShadowDynamicColorResources : org/robolectric/shadows/ShadowResources {
+	public static final field $stable I
+	public static final field Companion Lcom/github/takahirom/roborazzi/RoborazziShadowDynamicColorResources$Companion;
+	public fun <init> ()V
+	public fun getColor (I)I
+	public fun getColor (ILandroid/content/res/Resources$Theme;)I
+	public fun getValue (ILandroid/util/TypedValue;Z)V
+}
+
+public final class com/github/takahirom/roborazzi/RoborazziShadowDynamicColorResources$Companion {
+	public final fun resolveDynamicColor (I)Ljava/lang/Integer;
+}
+
+public class com/github/takahirom/roborazzi/RoborazziShadowDynamicColorResources$Theme {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun resolveAttribute (ILandroid/util/TypedValue;Z)Z
 }
 

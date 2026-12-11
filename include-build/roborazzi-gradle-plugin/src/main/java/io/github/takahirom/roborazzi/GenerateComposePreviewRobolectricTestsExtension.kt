@@ -271,6 +271,10 @@ abstract class GenerateComposePreviewRobolectricTestsTask : DefaultTask() {
             import org.junit.experimental.categories.Category
 
 
+            // Registered at class level so Robolectric's Config.Builder.overlay appends any
+            // method-level robolectricConfig["shadows"] after it (preserving order and letting
+            // user-provided Resources shadows take precedence without parsing the config string).
+            @Config(shadows = [RoborazziShadowDynamicColorResources::class, RoborazziShadowDynamicColorResources.Theme::class])
             @RunWith(ParameterizedRobolectricTestRunner::class)
             @OptIn(InternalRoborazziApi::class, ExperimentalRoborazziApi::class)
             @GraphicsMode(GraphicsMode.Mode.NATIVE)
