@@ -378,7 +378,7 @@ fun DelayedPreview() { /* ... */ }
 - The video shows the preview itself, framed the same way as the screenshot. On Android, as with the screenshot, frames taken while a dialog (or another window) is open show the whole screen, so the dialog appears in the video.
 - `compareRoborazzi*` and `verifyRoborazzi*` compare each video with its golden frame by frame, like a screenshot. See "Compare and verify videos" on the GIF and video page.
 - You can combine `videoOptions` with `manualClockOptions` to take screenshots too: `manualClockOptions` applies only to the screenshots (`<name>_TIME_<n>ms`), and each video starts at 0ms. `durationMillis` must be positive, and `fps` must be 1 to 100.
-- Recorded videos are kept by `roborazzi.cleanupOldScreenshots` while recording. A `verifyRoborazzi*` or `compareRoborazzi*` run with `roborazzi.cleanupOldScreenshots=true` deletes them, because those runs don't report videos.
+- Recorded videos are kept by `roborazzi.cleanupOldScreenshots`, also in `verifyRoborazzi*` and `compareRoborazzi*` runs, which report each video like a screenshot.
 
 ## PreviewWrapper support
 
