@@ -400,10 +400,19 @@ private val VALID_WALLPAPERS = setOf(
   WALLPAPER_YELLOW_DOMINATED_EXAMPLE,
 )
 
+// Seed colors matching Android Studio / Layoutlib's built-in example wallpapers rather than pure
+// Color.RED/GREEN/BLUE/YELLOW, which produce slightly different hues than the dominant colors
+// Layoutlib extracts from its example wallpaper bitmaps. SchemeTonalSpot derives all palettes from
+// the seed's HCT hue, so using these seeds yields parity with Android Studio / AGY Compose Preview.
+private const val WALLPAPER_SEED_RED = 0xFF8B4E3C.toInt()
+private const val WALLPAPER_SEED_GREEN = 0xFF4D6633.toInt()
+private const val WALLPAPER_SEED_BLUE = 0xFF445F89.toInt()
+private const val WALLPAPER_SEED_YELLOW = 0xFF66601F.toInt()
+
 private fun seedColorForWallpaper(wallpaper: Int): Int? = when (wallpaper) {
-  WALLPAPER_RED_DOMINATED_EXAMPLE -> Color.RED
-  WALLPAPER_GREEN_DOMINATED_EXAMPLE -> Color.GREEN
-  WALLPAPER_BLUE_DOMINATED_EXAMPLE -> Color.BLUE
-  WALLPAPER_YELLOW_DOMINATED_EXAMPLE -> Color.YELLOW
+  WALLPAPER_RED_DOMINATED_EXAMPLE -> WALLPAPER_SEED_RED
+  WALLPAPER_GREEN_DOMINATED_EXAMPLE -> WALLPAPER_SEED_GREEN
+  WALLPAPER_BLUE_DOMINATED_EXAMPLE -> WALLPAPER_SEED_BLUE
+  WALLPAPER_YELLOW_DOMINATED_EXAMPLE -> WALLPAPER_SEED_YELLOW
   else -> null
 }
