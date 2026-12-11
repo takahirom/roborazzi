@@ -1,5 +1,6 @@
 package com.github.takahirom.roborazzi
 
+import com.dropbox.differ.ImageComparator
 import java.awt.Color
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
@@ -263,6 +264,21 @@ class RoboVideoComparisonTest {
   }
 
   @Test
+  fun aCustomValidatorDecidesEvenWhenTheVideoBytesAreIdentical() {
+    val golden = File(tempDir, "video.png")
+    record(golden, RoborazziTaskType.Record, listOf(Color.RED, Color.GREEN))
+
+    val results = record(
+      golden,
+      RoborazziTaskType.Compare,
+      listOf(Color.RED, Color.GREEN),
+      resultValidator = { false },
+    )
+
+    assertIs<CaptureResult.Changed>(results.single())
+  }
+
+  @Test
   fun verifyFailsAndWritesCompareAndActualWhenAFrameChanged() {
     val golden = File(tempDir, "video.gif")
     record(golden, RoborazziTaskType.Record, listOf(Color.RED, Color.GREEN))
@@ -348,6 +364,8 @@ class RoboVideoComparisonTest {
     colors: List<Color>,
     reporter: RoborazziOptions.CaptureResultReporter? = null,
     blockError: Throwable? = null,
+    resultValidator: (ImageComparator.ComparisonResult) -> Boolean =
+      RoborazziOptions.CompareOptions.DefaultResultValidator,
   ): List<CaptureResult> {
     val results = mutableListOf<CaptureResult>()
     val recordingReporter = object : RoborazziOptions.CaptureResultReporter {
@@ -364,7 +382,10 @@ class RoboVideoComparisonTest {
       roborazziOptions = RoborazziOptions(
         taskType = taskType,
         reportOptions = RoborazziOptions.ReportOptions(captureResultReporter = recordingReporter),
-        compareOptions = RoborazziOptions.CompareOptions(outputDirectoryPath = tempDir.absolutePath),
+        compareOptions = RoborazziOptions.CompareOptions(
+          outputDirectoryPath = tempDir.absolutePath,
+          resultValidator = resultValidator,
+        ),
         recordOptions = RoborazziOptions.RecordOptions(resizeScale = 1.0),
       ),
       clock = object : RoboVideoClock {

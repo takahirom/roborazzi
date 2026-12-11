@@ -237,25 +237,22 @@ private fun compareRecordedVideo(
   val compareOptions = roborazziOptions.compareOptions
   val goldenFilePath = goldenFile.absolutePath
   val goldenBytes = if (goldenFile.exists()) goldenFile.readBytes() else null
-  val comparison = if (goldenBytes != null && goldenBytes.contentEquals(actualBytes)) {
-    // The common case of a passing test: the same frames encode to the same bytes.
-    null
-  } else {
-    val golden = goldenBytes?.let {
-      try {
-        decodeAnimatedImage(it)
-      } catch (e: Exception) {
-        throw IllegalStateException("Failed to read the golden video $goldenFilePath: ${e.message}", e)
-      }
+  val golden = goldenBytes?.let {
+    try {
+      decodeAnimatedImage(it)
+    } catch (e: Exception) {
+      throw IllegalStateException("Failed to read the golden video $goldenFilePath: ${e.message}", e)
     }
-    compareRoboVideoFrames(
-      golden = golden,
-      actual = decodeAnimatedImage(actualBytes),
-      imageComparator = compareOptions.imageComparator,
-      resultValidator = compareOptions.resultValidator,
-    )
   }
-  val result = if (comparison == null || !comparison.isChanged) {
+  // Frames are compared even when the bytes are identical, so a custom resultValidator decides
+  // every frame, as it does for a still image. Identical frames skip the pixel comparison.
+  val comparison = compareRoboVideoFrames(
+    golden = golden,
+    actual = decodeAnimatedImage(actualBytes),
+    imageComparator = compareOptions.imageComparator,
+    resultValidator = compareOptions.resultValidator,
+  )
+  val result = if (!comparison.isChanged) {
     roborazziReportLog("${goldenFile.name} The video is unchanged")
     CaptureResult.Unchanged(
       goldenFile = goldenFilePath,
