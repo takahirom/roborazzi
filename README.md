@@ -1181,15 +1181,21 @@ fun recordVideo() {
   the host's real time instead of Robolectric's clock
   ([robolectric/robolectric#11973](https://github.com/robolectric/robolectric/issues/11973)).
   How far they have progressed in each frame then depends on how fast the test runs. Animations
-  driven by the Compose clock, such as `animate*AsState`, are not affected. To record the same
-  video every time, turn ripples off in the recorded content:
+  driven by the Compose clock, such as `animate*AsState`, are not affected. To keep ripples from
+  making recordings differ, turn them off in the recorded content. This removes only the ripples;
+  the other RenderThread animations still make recordings differ.
 
   ```kotlin
-  // LocalRippleConfiguration needs @OptIn(ExperimentalMaterial3Api::class) before Material3 1.4.
+  // Material3 1.3.0 or later. Before 1.4, this needs @OptIn(ExperimentalMaterial3Api::class).
+  import androidx.compose.material3.LocalRippleConfiguration
+
   CompositionLocalProvider(LocalRippleConfiguration provides null) {
     AnimatedBoxContent()
   }
   ```
+
+  Material (`androidx.compose.material`) has its own `LocalRippleConfiguration`, which only
+  affects Material components. If the content uses both libraries, provide `null` for both.
 
 `recordScreenRoboVideo()` records all window roots instead of a single node, mirroring how
 `captureScreenRoboImage()` relates to `captureRoboImage()`. Prefer it when you want a stable,
