@@ -10,7 +10,6 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
-import com.github.takahirom.roborazzi.dynamiccolor.DynamicColorRegistry
 import org.robolectric.RuntimeEnvironment
 import java.io.File
 
@@ -94,14 +93,13 @@ fun runWithRoborazziComposeActivity(
 ) {
   val savedQualifiers = RuntimeEnvironment.getQualifiers()
   val savedFontScale = RuntimeEnvironment.getFontScale()
-  val savedDynamicColors = DynamicColorRegistry.snapshot()
   try {
     // Apply the environment before launch; changing it afterwards recreates the Activity.
     roborazziComposeOptions.applySetup()
     launchRoborazziActivity(roborazziComposeOptions) { activityScenario ->
-      val configuredContent =
-        roborazziComposeOptions.configuredAfterSetup(activityScenario) { content() }
       try {
+        val configuredContent =
+          roborazziComposeOptions.configuredAfterSetup(activityScenario) { content() }
         block(activityScenario, configuredContent)
       } finally {
         roborazziComposeOptions.afterCapture()
@@ -109,7 +107,6 @@ fun runWithRoborazziComposeActivity(
     }
   } finally {
     // Restore only after the scenario has closed, so cleanup does not recreate its activity.
-    DynamicColorRegistry.restore(savedDynamicColors)
     RuntimeEnvironment.setQualifiers(savedQualifiers)
     if (RuntimeEnvironment.getFontScale() != savedFontScale) {
       RuntimeEnvironment.setFontScale(savedFontScale)

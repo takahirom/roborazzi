@@ -123,7 +123,6 @@ public final class com/github/takahirom/roborazzi/RoborazziComposeOptionsKt {
 	public static final fun fontScale (Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;F)Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;
 	public static final fun inspectionMode (Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;Z)Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;
 	public static final fun locale (Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;Ljava/lang/String;)Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;
-	public static final fun resetRoborazziDynamicColors ()V
 	public static final fun size (Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;II)Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;
 	public static synthetic fun size$default (Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;IIILjava/lang/Object;)Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;
 	public static final fun uiMode (Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;I)Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;
@@ -185,9 +184,11 @@ public class com/github/takahirom/roborazzi/RoborazziShadowDynamicColorResources
 	public fun getColor (I)I
 	public fun getColor (ILandroid/content/res/Resources$Theme;)I
 	public fun getValue (ILandroid/util/TypedValue;Z)V
+	public static final fun resetDynamicColors ()V
 }
 
 public final class com/github/takahirom/roborazzi/RoborazziShadowDynamicColorResources$Companion {
+	public final fun resetDynamicColors ()V
 	public final fun resolveDynamicColor (I)Ljava/lang/Integer;
 }
 

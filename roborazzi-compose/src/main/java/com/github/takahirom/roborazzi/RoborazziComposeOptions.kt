@@ -384,11 +384,6 @@ class RoborazziComposeWallpaperOption(private val wallpaper: Int) :
   override fun toString(): String = "RoborazziComposeWallpaperOption(wallpaper=$wallpaper)"
 }
 
-@InternalRoborazziApi
-fun resetRoborazziDynamicColors() {
-  DynamicColorRegistry.reset()
-}
-
 // Matches androidx.compose.ui.tooling.preview.Wallpapers constants without requiring ui-tooling-preview.
 private const val WALLPAPER_NONE = -1
 private const val WALLPAPER_RED_DOMINATED_EXAMPLE = 0
