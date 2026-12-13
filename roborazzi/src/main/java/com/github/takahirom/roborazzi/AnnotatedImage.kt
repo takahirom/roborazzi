@@ -21,7 +21,7 @@ import java.io.File
  * This never throws in a way that would fail the capture; any problem is logged
  * and swallowed.
  */
-@OptIn(ExperimentalRoborazziApi::class, InternalRoborazziApi::class)
+@OptIn(ExperimentalRoborazziApi::class)
 internal fun writeAnnotatedImage(
   sourceImageFile: File,
   sourceWrittenThisRun: Boolean,
@@ -30,11 +30,6 @@ internal fun writeAnnotatedImage(
   annotations: List<UiTreeAnnotation>,
   roborazziOptions: RoborazziOptions,
 ) {
-  if (isOnAndroidRuntime()) {
-    // Drawing annotations needs java.awt, which an Android runtime does not have.
-    roborazziDebugLog { "Annotated image skipped: not supported on an Android runtime" }
-    return
-  }
   try {
     val source = when {
       sourceWrittenThisRun && sourceImageFile.exists() -> sourceImageFile

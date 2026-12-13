@@ -30,7 +30,8 @@ internal class BitmapRoboCanvas private constructor(private val bitmap: Bitmap) 
     requirePng(file)
     file.parentFile?.mkdirs()
     withScaled(resizeScale) { scaled ->
-      file.outputStream().use { scaled.compress(Bitmap.CompressFormat.PNG, 100, it) }
+      val written = file.outputStream().use { scaled.compress(Bitmap.CompressFormat.PNG, 100, it) }
+      check(written) { "Roborazzi could not write $path as PNG" }
     }
   }
 
@@ -133,7 +134,8 @@ internal class BitmapRoboCanvas private constructor(private val bitmap: Bitmap) 
     private const val FADED_ALPHA = 0x40000000
 
     private fun requirePng(file: File) {
-      if (!file.extension.equals("png", ignoreCase = true)) {
+      // A file without an extension is written as PNG, the same as on the JVM.
+      if (!file.extension.ifBlank { "png" }.equals("png", ignoreCase = true)) {
         throw UnsupportedOperationException(
           "On an Android runtime, Roborazzi reads and writes PNG only, but got ${file.path}"
         )
