@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -27,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoboVideoOptions
+import com.github.takahirom.roborazzi.RoboVideoRecorderScope
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
@@ -36,7 +38,6 @@ import com.github.takahirom.roborazzi.roborazziSystemPropertyOutputDirectory
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -177,24 +178,19 @@ class ComposeVideoRecordingTest {
       }
   }
 
+  // Records without a ripple: see AnimatedBoxContent for why. RenderThreadAnimationVideoTest checks
+  // that a ripple is recorded the same in every run.
   @Test
   fun recordingTheSameInteractionGivesTheSameBytes() {
-    val recordings = recordTheSameInteraction(times = 3, rippleEnabled = false)
+    val recordings = recordTheSameInteraction(times = 3)
     recordings.drop(1).forEach { assertArrayEquals(recordings.first(), it) }
   }
 
-  @Ignore("A ripple runs on the RenderThread, which follows host time: https://github.com/robolectric/robolectric/issues/11973")
-  @Test
-  fun recordingTheSameInteractionWithRippleGivesTheSameBytes() {
-    val recordings = recordTheSameInteraction(times = 3, rippleEnabled = true)
-    recordings.drop(1).forEach { assertArrayEquals(recordings.first(), it) }
-  }
-
-  private fun recordTheSameInteraction(times: Int, rippleEnabled: Boolean): List<ByteArray> {
+  private fun recordTheSameInteraction(times: Int): List<ByteArray> {
     var round by mutableStateOf(0)
     composeTestRule.setContent {
       // A new key resets the content, so every recording starts from the same state.
-      key(round) { AnimatedBoxContent(rippleEnabled = rippleEnabled) }
+      key(round) { AnimatedBoxContent() }
     }
     return (0 until times).map { index ->
       round = index
@@ -206,25 +202,36 @@ class ComposeVideoRecordingTest {
           videoOptions = RoboVideoOptions(fps = 10),
           roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record),
         ) {
-          // Two clicks: with only one, no ripple showed up in the recording, so the ripple test
-          // would pass without checking anything.
-          composeTestRule.onNodeWithTag("toggle").performClick()
-          delay(300)
-          composeTestRule.onNodeWithTag("toggle").performClick()
-          delay(300)
+          clickTwice(composeTestRule)
         }
       file.readBytes()
     }
   }
 }
 
+/**
+ * Two clicks: with only one, no ripple showed up in the recording, so a ripple test would pass
+ * without checking anything.
+ */
+@OptIn(ExperimentalRoborazziApi::class)
+internal fun RoboVideoRecorderScope.clickTwice(composeTestRule: ComposeContentTestRule) {
+  composeTestRule.onNodeWithTag("toggle").performClick()
+  delay(300)
+  composeTestRule.onNodeWithTag("toggle").performClick()
+  delay(300)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AnimatedBoxContent(rippleEnabled: Boolean = false) {
+internal fun AnimatedBoxContent(rippleEnabled: Boolean = false) {
   var expanded by remember { mutableStateOf(false) }
   val boxSize by animateDpAsState(if (expanded) 200.dp else 50.dp, tween(300), label = "size")
-  // A ripple animates on the RenderThread, which follows host time instead of Robolectric's clock,
-  // so recordings that show one differ from run to run. Turning it off keeps the videos the same.
+  // The ripple is off by default. Roborazzi makes the ripple follow Robolectric's clock, so a
+  // ripple is recorded the same in every run, but its sparkle depends on Robolectric's current
+  // time. Two recordings made at different points of one test start at different times and
+  // differ, so the tests here that record twice in one test turn the ripple off.
+  // RenderThreadAnimationVideoTest records the ripple in separate tests and checks that it is the
+  // same.
   val rippleConfiguration = if (rippleEnabled) LocalRippleConfiguration.current else null
   CompositionLocalProvider(LocalRippleConfiguration provides rippleConfiguration) {
     Column(Modifier.testTag("root")) {

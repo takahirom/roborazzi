@@ -81,6 +81,19 @@ never participates in image diffing and never fails verification.
 roborazzi.dumpUiTree=true
 ```
 
+## roborazzi.video.syncRenderThreadClock
+
+While a video is recorded on Robolectric, Roborazzi makes animations that run on the RenderThread,
+such as ripples, follow Robolectric's clock, so the same recording gives the same video in every
+run. This is experimental, and the option may change. See [Record a video of the UI](https://takahirom.github.io/roborazzi/gif-and-video.html). If Roborazzi
+cannot do this with your Robolectric version or setup, the recording fails at its first
+frame, before it writes anything. Set this option to `false` to record with Robolectric's own behavior instead; then
+RenderThread animations may differ in every run. By default this option is set to true.
+
+```properties
+roborazzi.video.syncRenderThreadClock=false
+```
+
 ## roborazzi.problemSeverity
 
 Some Roborazzi messages report something that is probably a mistake but may be intentional. For example, a setting passed from Gradle may not be applied by a custom preview tester. Each of these problems has an ID, and each message shows its ID and how to change its severity.
