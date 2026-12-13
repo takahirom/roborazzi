@@ -244,6 +244,7 @@ private fun recordVideo(
   block: RoboVideoRecorderScope.() -> Unit,
   rootComponentForFrame: () -> RoboComponent,
 ) {
+  requireAwtRuntime("Recording a video")
   recordRoboVideoToFile(
     file = file,
     videoOptions = videoOptions,

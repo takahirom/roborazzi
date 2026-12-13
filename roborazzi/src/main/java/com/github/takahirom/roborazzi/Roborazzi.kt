@@ -455,6 +455,7 @@ fun ViewInteraction.captureAndroidView(
   roborazziOptions: RoborazziOptions,
   block: () -> Unit
 ): CaptureInternalResult {
+  requireAwtRuntime("Capturing a GIF")
   var removeListener = {}
 
   val canvases = mutableListOf<AwtRoboCanvas>()
@@ -596,6 +597,7 @@ fun SemanticsNodeInteraction.captureComposeNode(
   roborazziOptions: RoborazziOptions = provideRoborazziContext().options,
   block: () -> Unit
 ): CaptureInternalResult {
+  requireAwtRuntime("Capturing a GIF")
   val canvases = mutableListOf<AwtRoboCanvas>()
 
   val capture = {
@@ -783,6 +785,17 @@ internal fun capture(
 /**
  * GIFs and videos draw with AWT, which an Android runtime does not have.
  */
+/**
+ * Fails before any capture starts, so the error is not thrown later from a callback posted to
+ * the main looper, where it would crash the process on an Android runtime.
+ */
+@OptIn(InternalRoborazziApi::class)
+internal fun requireAwtRuntime(feature: String) {
+  if (isOnAndroidRuntime()) {
+    throw UnsupportedOperationException("$feature is not supported on an Android runtime (device, emulator, apksim)")
+  }
+}
+
 internal fun RoboCanvas.requireAwtRoboCanvas(feature: String): AwtRoboCanvas =
   this as? AwtRoboCanvas ?: throw UnsupportedOperationException(
     "$feature is not supported on an Android runtime (device, emulator, apksim)"
