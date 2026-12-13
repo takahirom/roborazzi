@@ -920,6 +920,7 @@ public final class com/github/takahirom/roborazzi/RoborazziProblems {
 
 public final class com/github/takahirom/roborazzi/RoborazziPropertiesKt {
 	public static final field DEFAULT_ROBORAZZI_OUTPUT_DIR_PATH Ljava/lang/String;
+	public static final field ROBORAZZI_ANDROID_RUNTIME_EXPERIMENTAL_ENABLED Ljava/lang/String;
 	public static final fun applyContextDataPolicy (Lcom/github/takahirom/roborazzi/RoborazziOptions;)Ljava/util/Map;
 	public static final fun getROBORAZZI_DEBUG ()Z
 	public static final fun roborazziCompareEnabled ()Z
@@ -952,6 +953,8 @@ public final class com/github/takahirom/roborazzi/RoborazziRecordFilePathStrateg
 }
 
 public final class com/github/takahirom/roborazzi/RoborazziReportConst {
+	public static final field ANDROID_TEST_OUTPUT_DIR_PATH Ljava/lang/String;
+	public static final field ANDROID_TEST_RESULT_DIR_PATH Ljava/lang/String;
 	public static final field INSTANCE Lcom/github/takahirom/roborazzi/RoborazziReportConst;
 	public final fun getReportFilePathFromBuildDir (Ljava/lang/String;)Ljava/lang/String;
 	public final fun getResultDirPathFromBuildDir (Ljava/lang/String;)Ljava/lang/String;
