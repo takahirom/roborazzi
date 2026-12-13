@@ -217,7 +217,7 @@ Include `RoborazziShadowDynamicColorResources.Theme::class` when your code resol
 
 If your test already registers a custom `@Implements(Resources::class)` shadow (for example via `robolectricConfig["shadows"]`), Robolectric applies your shadow instead of `RoborazziShadowDynamicColorResources`. To support both, choose one of:
 
-1. **Subclass `RoborazziShadowDynamicColorResources`** and delegate to `super`:
+1. **Subclass `RoborazziShadowDynamicColorResources` (recommended)** and delegate to `super` — this automatically inherits `getColor`, `getValue`, and resource-alias handling:
    ```kotlin
    @Implements(Resources::class)
    class MyCustomResourcesShadow : RoborazziShadowDynamicColorResources() {
@@ -227,14 +227,34 @@ If your test already registers a custom `@Implements(Resources::class)` shadow (
      }
    }
    ```
-2. **Delegate to `RoborazziShadowDynamicColorResources.resolveDynamicColor(resId)`** from your custom shadow if subclassing is not possible:
+2. **Delegate to `RoborazziShadowDynamicColorResources.resolveDynamicColor(resId)`** from your custom shadow if subclassing is not possible. Override both `getColor` and `getValue` (when `resolveRefs` is `true`, check `outValue.resourceId` first and fall back to `id`):
    ```kotlin
    @Implements(Resources::class)
    class MyCustomResourcesShadow : ShadowResources() {
+     @RealObject
+     internal lateinit var realResources: Resources
+
      @Implementation
      fun getColor(id: Int, theme: Resources.Theme?): Int {
        RoborazziShadowDynamicColorResources.resolveDynamicColor(id)?.let { return it }
        // ... your custom behavior or Shadow.directlyOn(...)
+     }
+
+     @Implementation
+     fun getValue(id: Int, outValue: TypedValue, resolveRefs: Boolean) {
+       Shadow.directlyOn<Unit, Resources>(
+         realResources,
+         Resources::class.java,
+         "getValue",
+         ClassParameter(Int::class.javaPrimitiveType, id),
+         ClassParameter(TypedValue::class.java, outValue),
+         ClassParameter(Boolean::class.javaPrimitiveType, resolveRefs),
+       )
+       if (resolveRefs) {
+         val color = RoborazziShadowDynamicColorResources.resolveDynamicColor(outValue.resourceId)
+           ?: RoborazziShadowDynamicColorResources.resolveDynamicColor(id)
+         if (color != null) outValue.data = color
+       }
      }
    }
    ```

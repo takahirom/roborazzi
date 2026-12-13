@@ -22,8 +22,8 @@ import org.robolectric.util.ReflectionHelpers.ClassParameter
  * shadows automatically.
  *
  * If you already use a custom `@Implements(Resources::class)` shadow, either subclass
- * [RoborazziShadowDynamicColorResources] and delegate to `super.getColor(...)`, or call
- * [resolveDynamicColor] from your custom shadow's `getColor(...)`.
+ * [RoborazziShadowDynamicColorResources] and delegate to `super.getColor(...)` (recommended), or
+ * call [resolveDynamicColor] from your custom shadow's `getColor(...)` and `getValue(...)`.
  */
 @ExperimentalRoborazziApi
 @Implements(Resources::class)
