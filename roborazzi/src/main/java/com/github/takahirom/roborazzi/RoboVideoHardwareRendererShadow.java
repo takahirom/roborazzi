@@ -247,7 +247,7 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
     if (active) {
       throw new IllegalStateException("Another video recording is already active");
     }
-    long uptime = robolectricUptimeNanos();
+    long uptime = robolectricUptimeNanos(s);
     synchronized (HWUI) {
       long floor = Math.max(HWUI[HIGH], System.nanoTime()) + MARGIN_NANOS;
       recordingOffset = ceilMs(floor - uptime);
@@ -317,6 +317,9 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
       return callNative(nativeProxy, frameInfo, size);
     }
     boolean recordingFrame = active;
+    // Read before taking HWUI: nothing under HWUI may wait for this class's monitor, which
+    // stopRecording() holds while it takes HWUI.
+    long uptime = recordingFrame ? robolectricUptimeNanos(s) : 0;
     long passed;
     boolean force = false;
     synchronized (HWUI) {
@@ -325,7 +328,7 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
         // already moved that to host time. Robolectric's looper is paused while the frame is drawn,
         // so this is the same every run. It can be up to a frame later than the frame's VSYNC when
         // Choreographer runs a frame late.
-        passed = robolectricUptimeNanos() + recordingOffset;
+        passed = uptime + recordingOffset;
       } else if (HWUI[RECORDED] != 0) {
         passed = given + HWUI[SHIFT];
       } else {
@@ -406,8 +409,8 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
     }
   }
 
-  private static long robolectricUptimeNanos() {
-    Method uptimeNanos = support().uptimeNanos;
+  private static long robolectricUptimeNanos(Support s) {
+    Method uptimeNanos = s.uptimeNanos;
     if (uptimeNanos == null) return SystemClock.uptimeMillis() * 1_000_000L;
     try {
       return (long) uptimeNanos.invoke(null);
