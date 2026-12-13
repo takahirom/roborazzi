@@ -20,8 +20,10 @@ import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.annotations.ManualClockOptions
+import com.github.takahirom.roborazzi.annotations.PreviewVideoOptions
 import com.github.takahirom.roborazzi.annotations.RoboComposePreviewOptions
 import io.github.takahirom.roborazzi.captureRoboImage
+import io.github.takahirom.roborazzi.recordRoboVideo
 import java.io.File
 import java.util.Locale
 import org.junit.rules.TestRule
@@ -118,15 +120,40 @@ class DesktopPreviewTestParameter(
   val manualClockOptions: ManualClockOptions? = null,
 ) {
   /**
+   * Set when this test records the preview's `@RoboComposePreviewOptions.videoOptions` video
+   * instead of capturing a still.
+   */
+  var videoOptions: PreviewVideoOptions? = null
+    private set
+  private var videoNameSuffix: String = ""
+
+  /** The suffix this test adds to the preview's file name, before the extension. */
+  internal fun variationSuffix(): String = buildString {
+    if (manualClockOptions != null) {
+      append("_TIME_${manualClockOptions.advanceTimeMillis}ms")
+    }
+    append(videoNameSuffix)
+  }
+
+  companion object {
+    internal fun video(
+      preview: ComposablePreview<AndroidPreviewInfo>,
+      videoOptions: PreviewVideoOptions,
+      index: Int,
+    ): DesktopPreviewTestParameter = DesktopPreviewTestParameter(preview).apply {
+      this.videoOptions = videoOptions
+      videoNameSuffix = previewVideoNameSuffix(index)
+    }
+  }
+
+  /**
    * Used as the JUnit Parameterized test name, so each manual clock variation
    * appears as its own test.
    */
   override fun toString(): String {
     return buildString {
       append(preview)
-      if (manualClockOptions != null) {
-        append("_TIME_${manualClockOptions.advanceTimeMillis}ms")
-      }
+      append(variationSuffix())
     }
   }
 }
@@ -224,14 +251,18 @@ class DefaultDesktopComposePreviewTester(
     // each variation runs (and is reported) as its own test, matching the
     // Robolectric preview tests.
     return previews.flatMap { preview ->
-      val manualClockVariations: List<ManualClockOptions?> =
-        annotationOptionsFor(preview).manualClockOptions.toList().ifEmpty { listOf(null) }
-      manualClockVariations.map { manualClockOptions ->
+      val annotationOptions = annotationOptionsFor(preview)
+      val videos = annotationOptions.videoOptions
+      videos.validate("${preview.declaringClass}.${preview.methodName}")
+      // Like manualClockOptions, videos replace the plain screenshot instead of adding to it.
+      (annotationOptions.manualClockOptions.map { manualClockOptions ->
         DesktopPreviewTestParameter(
           preview = preview,
           manualClockOptions = manualClockOptions,
         )
-      }
+      } + videos.mapIndexed { index, video ->
+        DesktopPreviewTestParameter.video(preview, video, index)
+      }).ifEmpty { listOf(DesktopPreviewTestParameter(preview = preview)) }
     }
   }
 
@@ -252,12 +283,9 @@ class DefaultDesktopComposePreviewTester(
       preview.declaringClass,
       createScreenshotIdFor(preview)
     )
-    val suffix = if (manualClockOptions != null) {
-      "_TIME_${manualClockOptions.advanceTimeMillis}ms"
-    } else {
-      ""
-    }
-    val filePath = "$pathPrefix$name$suffix.${provideRoborazziContext().imageExtension}"
+    val videoOptions = testParameter.videoOptions
+    val filePath = "$pathPrefix$name${testParameter.variationSuffix()}." +
+      (videoOptions?.format?.extension ?: provideRoborazziContext().imageExtension)
 
     roborazziDebugLog {
       "DefaultDesktopComposePreviewTester.test():\n" +
@@ -296,6 +324,25 @@ class DefaultDesktopComposePreviewTester(
       }
       try {
         runDesktopComposeUiTest(width = surfaceWidth, height = surfaceHeight) {
+          if (videoOptions != null) {
+            // Recorded directly (a custom Capturer only knows how to capture stills). The clip
+            // length is fixed by the annotation; do not keep recording until the UI settles.
+            val recordVideoOptions =
+              RoboVideoOptions(fps = videoOptions.fps, settleTimeoutMillis = 0)
+            recordRoboVideo(
+              filePath = filePath,
+              videoOptions = recordVideoOptions,
+              setup = { setContent(parameter.content) },
+            ) {
+              // Whole frames only, so the last frame plays for as long as it covered.
+              delay(recordVideoOptions.durationInWholeFramesMillis(videoOptions.durationMillis))
+            }
+            reportRecordedVideo(
+              fileWithRecordFilePathStrategy(filePath).absolutePath,
+              provideRoborazziContext().options
+            )
+            return@runDesktopComposeUiTest
+          }
           if (manualClockOptions != null) {
             mainClock.autoAdvance = false
           }
@@ -497,3 +544,22 @@ internal fun loadClassWithoutBinding(
 
 // Resolves classes with the same loader as this file.
 private object DesktopClassLoadingAnchor
+
+// Keep in sync with the Android preview tests in roborazzi-compose-preview-scanner-support,
+// so a preview's videos get the same file names on both platforms.
+
+/**
+ * The file name suffix of the preview video at [index]: `_video`, then `_video_2`, `_video_3`, ...
+ * like repeated `captureRoboImage()` calls.
+ */
+private fun previewVideoNameSuffix(index: Int): String =
+  if (index == 0) "_video" else "_video_${index + 1}"
+
+private fun Array<PreviewVideoOptions>.validate(previewName: String) {
+  forEach {
+    require(it.durationMillis > 0 && it.fps in 1..100) {
+      "$previewName: PreviewVideoOptions needs durationMillis > 0 and fps in 1..100 " +
+        "(durationMillis=${it.durationMillis}, fps=${it.fps})."
+    }
+  }
+}
