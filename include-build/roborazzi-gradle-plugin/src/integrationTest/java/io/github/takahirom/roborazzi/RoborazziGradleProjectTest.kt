@@ -1,5 +1,9 @@
 package io.github.takahirom.roborazzi
 
+import org.gradle.testkit.runner.TaskOutcome
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -112,17 +116,286 @@ class RoborazziGradleProjectTest {
       val output = tasksAll().output
 
       assert(!output.contains("generateRoborazzi")) { output }
+      assert(!output.contains("packageRoborazziDebugAndroidTestReferenceImages")) { output }
+      assert(!output.contains("copyRoborazziDebugAndroidTestReferenceImages")) { output }
     }
   }
 
   @Test
   fun androidRuntimeExperimentalSupportReportsAfterTheConnectedTest() {
     RoborazziGradleRootProject(testProjectDir).appModule.apply {
+      buildGradle.separateOutputDirs = true
       val output = connectedDebugAndroidTestDryRun(ANDROID_RUNTIME_EXPERIMENTAL_ENABLED).output
 
       val connected = output.indexOf(":app:connectedDebugAndroidTest SKIPPED")
       val report = output.indexOf(":app:generateRoborazziDebugAndroidTestReport SKIPPED")
       assert(connected >= 0 && report > connected) { output }
+    }
+  }
+
+  @Test
+  fun androidRuntimeExperimentalSupportKeepsTheTestApkAssetsInStepWithTheGoldens() {
+    RoborazziGradleRootProject(testProjectDir).appModule.apply {
+      buildGradle.separateOutputDirs = true
+      val referenceImageDir = File(testProjectDir.root, "app/build/outputs/roborazzi/debugAndroidTest")
+      val top = File(referenceImageDir, "home/top.png").apply { parentFile.mkdirs(); writeBytes(byteArrayOf(1)) }
+      val packageTask = ":app:packageRoborazziDebugAndroidTestReferenceImages"
+      fun mergeAssets() = runAppTask("mergeDebugAndroidTestAssets", ANDROID_RUNTIME_EXPERIMENTAL_ENABLED, "--configuration-cache")
+      fun mergedAsset(path: String) = File(testProjectDir.root, "app/build/intermediates/assets/debugAndroidTest")
+        .walk().firstOrNull { it.isFile && it.invariantSeparatorsPath.endsWith("/$path") }
+
+      mergeAssets()
+      assertBytes(byteArrayOf(1), mergedAsset("roborazzi/home/top.png")?.readBytes())
+
+      val unchanged = mergeAssets()
+      assert(unchanged.output.contains("Reusing configuration cache.")) { unchanged.output }
+      assertEquals(TaskOutcome.UP_TO_DATE, unchanged.task(packageTask)?.outcome)
+
+      // A record changes a golden and adds another, between builds that reuse the configuration.
+      top.writeBytes(byteArrayOf(2))
+      File(referenceImageDir, "added.png").writeBytes(byteArrayOf(3))
+      val changed = mergeAssets()
+      assert(changed.output.contains("Reusing configuration cache.")) { changed.output }
+      assertEquals(TaskOutcome.SUCCESS, changed.task(packageTask)?.outcome)
+      assertBytes(byteArrayOf(2), mergedAsset("roborazzi/home/top.png")?.readBytes())
+      assertBytes(byteArrayOf(3), mergedAsset("roborazzi/added.png")?.readBytes())
+
+      // A failed verify leaves comparison images there, which do not rebuild the test APK.
+      File(referenceImageDir, "home/top_compare.png").apply { parentFile.mkdirs(); writeBytes(byteArrayOf(4)) }
+      File(referenceImageDir, "home/top_actual.png").writeBytes(byteArrayOf(5))
+      val afterVerify = mergeAssets()
+      assertEquals(TaskOutcome.UP_TO_DATE, afterVerify.task(packageTask)?.outcome)
+
+      // Nor does the next build that packages the reference images add them. Only the last extension
+      // is not a part of the name, so foo_actual.dark.png is a reference image.
+      File(referenceImageDir, "foo_actual.dark.png").writeBytes(byteArrayOf(6))
+      mergeAssets()
+      assertNull(mergedAsset("top_compare.png"))
+      assertNull(mergedAsset("top_actual.png"))
+      assertBytes(byteArrayOf(6), mergedAsset("roborazzi/foo_actual.dark.png")?.readBytes())
+
+      top.delete()
+      mergeAssets()
+      assertNull(mergedAsset("roborazzi/home/top.png"))
+    }
+  }
+
+  @Test
+  fun androidRuntimeExperimentalSupportCopiesThePulledComparisonImagesIntoTheCompareOutputDir() {
+    RoborazziGradleRootProject(testProjectDir).appModule.apply {
+      buildGradle.separateOutputDirs = true
+      val deviceDir = File(testProjectDir.root, "app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/droidsim - 17")
+      val deviceOutputDir = "/sdcard/Android/media/com.example/additional_test_output/roborazzi/outputs"
+      listOf("top" to 1, "top_compare" to 2, "top_actual" to 3).forEach { (name, byte) ->
+        File(deviceDir, "roborazzi/outputs/home/$name.png").apply { parentFile.mkdirs(); writeBytes(byteArrayOf(byte.toByte())) }
+      }
+      File(deviceDir, "roborazzi/results/1_top.json").apply {
+        parentFile.mkdirs()
+        writeText(
+          """{"golden_file_path":"$deviceOutputDir/home/top.png","compare_file_path":"$deviceOutputDir/home/top_compare.png",""" +
+            """"actual_file_path":"$deviceOutputDir/home/top_actual.png","timestamp":1,"diff_percentage":0.1,""" +
+            """"ai_assertion_results":null,"context_data":{},"type":"changed"}"""
+        )
+      }
+      val outputDir = File(testProjectDir.root, "app/build/outputs/roborazzi/debugAndroidTest")
+      fun copy() = runAppTask(
+        "copyRoborazziDebugAndroidTestReferenceImages", ANDROID_RUNTIME_EXPERIMENTAL_ENABLED, "--configuration-cache", "-Proborazzi.test.verify=true"
+      )
+
+      copy()
+      assertBytes(byteArrayOf(2), File(outputDir, "home/top_compare.png").readBytes())
+      assertBytes(byteArrayOf(3), File(outputDir, "home/top_actual.png").readBytes())
+      // A verify does not write the project's reference images.
+      assert(!File(outputDir, "home/top.png").exists())
+
+      File(deviceDir, "roborazzi/outputs/home/top_compare.png").writeBytes(byteArrayOf(4))
+      val second = copy()
+      assert(second.output.contains("Reusing configuration cache.")) { second.output }
+      assertBytes(byteArrayOf(4), File(outputDir, "home/top_compare.png").readBytes())
+
+      // Without separate output dirs the unit test tasks own that directory. The tests' own failure
+      // must stay the build's, so this does not fail.
+      buildGradle.separateOutputDirs = false
+      File(deviceDir, "roborazzi/outputs/home/top_compare.png").writeBytes(byteArrayOf(5))
+      val notSeparate = copy()
+      assert(notSeparate.output.contains("roborazzi.separateOutputDirs")) { notSeparate.output }
+      assertBytes(byteArrayOf(4), File(outputDir, "home/top_compare.png").readBytes())
+    }
+  }
+
+  @Test
+  fun androidRuntimeExperimentalSupportReportsTheComparisonImagesInTheCustomCompareOutputDir() {
+    RoborazziGradleRootProject(testProjectDir).appModule.apply {
+      buildGradle.separateOutputDirs = true
+      buildGradle.customCompareOutputDirPath = "build/custom_compare"
+      val deviceDir = File(testProjectDir.root, "app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/droidsim - 17")
+      val deviceOutputDir = "/sdcard/Android/media/com.example/additional_test_output/roborazzi/outputs"
+      listOf("top_compare" to 2, "top_actual" to 3).forEach { (name, byte) ->
+        File(deviceDir, "roborazzi/outputs/home/$name.png").apply { parentFile.mkdirs(); writeBytes(byteArrayOf(byte.toByte())) }
+      }
+      File(deviceDir, "roborazzi/results/1_top.json").apply {
+        parentFile.mkdirs()
+        writeText(
+          """{"golden_file_path":"$deviceOutputDir/home/top.png","compare_file_path":"$deviceOutputDir/home/top_compare.png",""" +
+            """"actual_file_path":"$deviceOutputDir/home/top_actual.png","timestamp":1,"diff_percentage":0.1,""" +
+            """"ai_assertion_results":null,"context_data":{},"type":"changed"}"""
+        )
+      }
+
+      runAppTask("copyRoborazziDebugAndroidTestReferenceImages", ANDROID_RUNTIME_EXPERIMENTAL_ENABLED, "-Proborazzi.test.verify=true")
+      runAppTask("generateRoborazziDebugAndroidTestReport", ANDROID_RUNTIME_EXPERIMENTAL_ENABLED)
+
+      val compareDir = File(testProjectDir.root, "app/build/custom_compare/debugAndroidTest")
+      assertBytes(byteArrayOf(2), File(compareDir, "home/top_compare.png").readBytes())
+      assertBytes(byteArrayOf(3), File(compareDir, "home/top_actual.png").readBytes())
+      val report = File(testProjectDir.root, "app/build/reports/roborazzi/debugAndroidTest/index.html").readText()
+      assert(report.contains("custom_compare/debugAndroidTest/home/top_compare.png")) { report }
+      assert(!report.contains("connected_android_test_additional_output")) { report }
+    }
+  }
+
+  @Test
+  fun androidRuntimeExperimentalSupportReportsWhatEachDeviceRecordedWhenTheirGoldensConflict() {
+    RoborazziGradleRootProject(testProjectDir).appModule.apply {
+      buildGradle.separateOutputDirs = true
+      val connectedDir = File(testProjectDir.root, "app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected")
+      val deviceOutputDir = "/sdcard/Android/media/com.example/additional_test_output/roborazzi/outputs"
+      listOf("Pixel 9 - 16" to 1, "droidsim - 17" to 2).forEach { (device, byte) ->
+        val deviceDir = File(connectedDir, device)
+        File(deviceDir, "roborazzi/outputs/top.png").apply { parentFile.mkdirs(); writeBytes(byteArrayOf(byte.toByte())) }
+        File(deviceDir, "roborazzi/results/1_top.json").apply {
+          parentFile.mkdirs()
+          writeText("""{"golden_file_path":"$deviceOutputDir/top.png","timestamp":1,"context_data":{},"type":"recorded"}""")
+        }
+      }
+      // This device also compared, which must not change the project either.
+      File(connectedDir, "droidsim - 17/roborazzi/outputs/top_compare.png").writeBytes(byteArrayOf(3))
+      File(connectedDir, "droidsim - 17/roborazzi/results/1_top.json").writeText(
+        """{"golden_file_path":"$deviceOutputDir/top.png","compare_file_path":"$deviceOutputDir/top_compare.png",""" +
+          """"actual_file_path":"$deviceOutputDir/top.png","timestamp":1,"diff_percentage":0.1,""" +
+          """"ai_assertion_results":null,"context_data":{},"type":"changed"}"""
+      )
+      val golden = File(testProjectDir.root, "app/build/outputs/roborazzi/debugAndroidTest/top.png")
+        .apply { parentFile.mkdirs(); writeBytes(byteArrayOf(9)) }
+
+      // The report comes first here, and still runs after the copy and although the copy fails.
+      val output = runAppTaskAndFail(
+        "generateRoborazziDebugAndroidTestReport", "copyRoborazziDebugAndroidTestReferenceImages",
+        ANDROID_RUNTIME_EXPERIMENTAL_ENABLED, "-Proborazzi.test.record=true", "--continue"
+      ).output
+      val copy = output.indexOf("> Task :app:copyRoborazziDebugAndroidTestReferenceImages FAILED")
+      assert(copy >= 0 && output.indexOf("> Task :app:generateRoborazziDebugAndroidTestReport") > copy) { output }
+      assert(output.contains("the devices need different reference images")) { output }
+      assertBytes(byteArrayOf(9), golden.readBytes())
+      assertEquals(listOf("top.png"), golden.parentFile.list().orEmpty().toList())
+
+      val report = File(testProjectDir.root, "app/build/reports/roborazzi/debugAndroidTest/index.html").readText()
+      listOf("Pixel 9 - 16/roborazzi/outputs/top.png", "droidsim - 17/roborazzi/outputs/top_compare.png").forEach { image ->
+        assert(report.contains("connected_android_test_additional_output/debugAndroidTest/connected/$image")) { report }
+      }
+    }
+  }
+
+  @Test
+  fun androidRuntimeExperimentalSupportCopiesThePulledGoldensIntoTheOutputDir() {
+    RoborazziGradleRootProject(testProjectDir).appModule.apply {
+      buildGradle.separateOutputDirs = true
+      val deviceDir = File(testProjectDir.root, "app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/droidsim - 17")
+      val deviceOutputDir = "/sdcard/Android/media/com.example/additional_test_output/roborazzi/outputs"
+      val pulled = File(deviceDir, "roborazzi/outputs/home/top.png").apply { parentFile.mkdirs(); writeBytes(byteArrayOf(1)) }
+      File(deviceDir, "roborazzi/results/1_top.json").apply {
+        parentFile.mkdirs()
+        writeText("""{"golden_file_path":"$deviceOutputDir/home/top.png","timestamp":1,"context_data":{},"type":"recorded"}""")
+      }
+      val golden = File(testProjectDir.root, "app/build/outputs/roborazzi/debugAndroidTest/home/top.png")
+      fun copyReferenceImages(vararg taskType: String) =
+        runAppTask("copyRoborazziDebugAndroidTestReferenceImages", ANDROID_RUNTIME_EXPERIMENTAL_ENABLED, "--configuration-cache", *taskType)
+
+      // Only a record writes goldens; after a compare, the golden on the device is the test APK's.
+      copyReferenceImages("-Proborazzi.test.compare=true")
+      assert(!golden.exists())
+
+      copyReferenceImages("-Proborazzi.test.record=true")
+      assertBytes(byteArrayOf(1), golden.readBytes())
+
+      // The next connected test pulls another golden; the task runs again with the stored configuration.
+      pulled.writeBytes(byteArrayOf(2))
+      val second = copyReferenceImages("-Proborazzi.test.record=true")
+      assert(second.output.contains("Reusing configuration cache.")) { second.output }
+      assertBytes(byteArrayOf(2), golden.readBytes())
+    }
+  }
+
+  @Test
+  fun androidRuntimeExperimentalSupportKeepsTheGoldensInTheCustomOutputDir() {
+    RoborazziGradleRootProject(testProjectDir).appModule.apply {
+      buildGradle.separateOutputDirs = true
+      buildGradle.customOutputDirPath = "src/screenshots"
+      File(testProjectDir.root, "app/src/screenshots/debugAndroidTest/home/top.png")
+        .apply { parentFile.mkdirs(); writeBytes(byteArrayOf(1)) }
+
+      runAppTask("mergeDebugAndroidTestAssets", ANDROID_RUNTIME_EXPERIMENTAL_ENABLED)
+
+      val merged = File(testProjectDir.root, "app/build/intermediates/assets/debugAndroidTest")
+        .walk().firstOrNull { it.isFile && it.invariantSeparatorsPath.endsWith("/roborazzi/home/top.png") }
+      assertBytes(byteArrayOf(1), merged?.readBytes())
+    }
+  }
+
+  @Test
+  fun androidRuntimeExperimentalSupportFailsWithoutSeparateOutputDirs() {
+    RoborazziGradleRootProject(testProjectDir).appModule.apply {
+      val packageTask = "packageRoborazziDebugAndroidTestReferenceImages"
+      // A module that keeps no golden does not need the option.
+      runAppTask(packageTask, ANDROID_RUNTIME_EXPERIMENTAL_ENABLED)
+
+      File(testProjectDir.root, "app/$defaultRoborazziOutputDir/debugAndroidTest/home/top.png")
+        .apply { parentFile.mkdirs(); writeBytes(byteArrayOf(1)) }
+      val output = runAppTaskAndFail(packageTask, ANDROID_RUNTIME_EXPERIMENTAL_ENABLED).output
+
+      assert(output.contains("Please set 'roborazzi.separateOutputDirs = true' in :app")) { output }
+    }
+  }
+
+  @Test
+  fun androidRuntimeExperimentalSupportKeepsTheGoldensFromTheUnitTestTasks() {
+    RoborazziGradleRootProject(testProjectDir).appModule.apply {
+      buildGradle.separateOutputDirs = true
+      val golden = File(testProjectDir.root, "app/$defaultRoborazziOutputDir/debugAndroidTest/home/top.png")
+        .apply { parentFile.mkdirs(); writeBytes(byteArrayOf(1)) }
+      val unitTestScreenshot = "app/$defaultRoborazziOutputDir/debug/$className.testCapture.png"
+
+      // A cleanup deletes the screenshots the unit tests did not take, but not the goldens.
+      runAppTask("recordRoborazziDebug", ANDROID_RUNTIME_EXPERIMENTAL_ENABLED, "-Proborazzi.cleanupOldScreenshots=true")
+      checkRecordedFileExists(unitTestScreenshot)
+      assertBytes(byteArrayOf(1), golden.readBytes())
+
+      // A connected test records the golden again; a unit test run whose test task comes from the
+      // build cache restores its own screenshots, but not the old golden.
+      golden.writeBytes(byteArrayOf(2))
+      File(testProjectDir.root, "app/$defaultBuildDir/intermediates/roborazzi").deleteRecursively()
+      File(testProjectDir.root, unitTestScreenshot).delete()
+      val fromCache = runAppTask("recordRoborazziDebug", ANDROID_RUNTIME_EXPERIMENTAL_ENABLED, "-Proborazzi.cleanupOldScreenshots=true")
+      assertEquals(TaskOutcome.FROM_CACHE, fromCache.task(":app:testDebugUnitTest")?.outcome)
+      checkRecordedFileExists(unitTestScreenshot)
+      assertBytes(byteArrayOf(2), golden.readBytes())
+
+      runAppTask("clearRoborazziDebug", ANDROID_RUNTIME_EXPERIMENTAL_ENABLED)
+      checkRecordedFileNotExists(unitTestScreenshot)
+      assertBytes(byteArrayOf(2), golden.readBytes())
+    }
+  }
+
+  @Test
+  fun androidRuntimeExperimentalSupportCopiesTheGoldensAfterTheConnectedTest() {
+    RoborazziGradleRootProject(testProjectDir).appModule.apply {
+      buildGradle.separateOutputDirs = true
+      val output = connectedDebugAndroidTestDryRun(ANDROID_RUNTIME_EXPERIMENTAL_ENABLED).output
+
+      val packageReferenceImages = output.indexOf(":app:packageRoborazziDebugAndroidTestReferenceImages SKIPPED")
+      val connected = output.indexOf(":app:connectedDebugAndroidTest SKIPPED")
+      val copy = output.indexOf(":app:copyRoborazziDebugAndroidTestReferenceImages SKIPPED")
+      assert(packageReferenceImages in 0 until connected && copy > connected) { output }
     }
   }
 
@@ -987,5 +1260,9 @@ class RoborazziGradleProjectTest {
       checkRecordedFileExists("app/$customDirFromGradle/debug/$className.testCapture.png")
       checkRecordedFileNotExists("app/$customDirFromGradle/$className.testCapture.png")
     }
+  }
+
+  private fun assertBytes(expected: ByteArray, actual: ByteArray?) {
+    assertArrayEquals(expected, actual)
   }
 }

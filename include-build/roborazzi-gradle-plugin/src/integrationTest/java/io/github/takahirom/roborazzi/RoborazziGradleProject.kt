@@ -110,6 +110,14 @@ class AppModule(val rootProject: RoborazziGradleRootProject, val testProjectDir:
     return runTask("connectedDebugAndroidTest", additionalParameters = arrayOf("--dry-run", *additionalParameters))
   }
 
+  fun runAppTask(task: String, vararg additionalParameters: String): BuildResult {
+    return runTask(task, additionalParameters = arrayOf(*additionalParameters))
+  }
+
+  fun runAppTaskAndFail(task: String, vararg additionalParameters: String): BuildResult {
+    return runTask(task, BuildType.BuildAndFail, additionalParameters = arrayOf(*additionalParameters))
+  }
+
   fun tasksAll(vararg additionalParameters: String): BuildResult {
     return runTask("tasks", additionalParameters = arrayOf("--all", *additionalParameters))
   }
