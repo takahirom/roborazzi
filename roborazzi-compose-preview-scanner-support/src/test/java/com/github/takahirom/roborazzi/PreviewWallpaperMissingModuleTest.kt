@@ -2,8 +2,8 @@ package com.github.takahirom.roborazzi
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Wallpapers
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 import sergio.sastre.composable.preview.scanner.android.AndroidPreviewInfo
 import sergio.sastre.composable.preview.scanner.core.preview.ComposablePreview
@@ -31,28 +31,15 @@ class PreviewWallpaperMissingModuleTest {
       previewInfo = AndroidPreviewInfo(wallpaper = Wallpapers.RED_DOMINATED_EXAMPLE),
     )
 
-    try {
+    val error = assertThrows(IllegalStateException::class.java) {
       preview.toRoborazziComposeOptions()
-      fail("Expected IllegalStateException when roborazzi-compose-dynamic-color is missing")
-    } catch (e: IllegalStateException) {
-      val message = e.message.orEmpty()
-      assertTrue(
-        "Expected preview name in message, got: $message",
-        message.contains("com.example.WallpaperPreviewsKt.RedWallpaperPreview"),
-      )
-      assertTrue(
-        "Expected wallpaper value in message, got: $message",
-        message.contains("wallpaper=${Wallpapers.RED_DOMINATED_EXAMPLE}"),
-      )
-      assertTrue(
-        "Expected dependency artifact in message, got: $message",
-        message.contains("io.github.takahirom.roborazzi:roborazzi-compose-dynamic-color"),
-      )
-      assertTrue(
-        "Expected NoClassDefFoundError cause, got: ${e.cause}",
-        e.cause is NoClassDefFoundError,
-      )
     }
+
+    val message = error.message.orEmpty()
+    assertTrue("Expected preview name in message, got: $message", message.contains("com.example.WallpaperPreviewsKt.RedWallpaperPreview"))
+    assertTrue("Expected wallpaper value in message, got: $message", message.contains("wallpaper=${Wallpapers.RED_DOMINATED_EXAMPLE}"))
+    assertTrue("Expected dependency artifact in message, got: $message", message.contains("io.github.takahirom.roborazzi:roborazzi-compose-dynamic-color"))
+    assertTrue("Expected NoClassDefFoundError cause, got: ${error.cause}", error.cause is NoClassDefFoundError)
   }
 
   private fun fakePreview(
