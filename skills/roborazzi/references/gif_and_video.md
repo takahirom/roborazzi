@@ -266,10 +266,11 @@ frame by frame, like a screenshot:
     in the same JVM get a time shifted ahead of the recording. On Robolectric before 4.17, their
     RenderThread animations then follow Robolectric's clock instead of the host's time.
   - If Roborazzi cannot do this with your Robolectric version or setup (for example, when a test
-    configures its own `HardwareRenderer` shadow), the recording fails at its first frame, before
+    configures its own `HardwareRenderer` shadow, or runs in `LooperMode.LEGACY`), the recording fails at its first frame, before
     it writes anything. The message names the Gradle property
     `roborazzi.video.syncRenderThreadClock`; set it to `false` to record with Robolectric's own
-    behavior, as described in the
+    behavior. Without the Roborazzi Gradle plugin, set it as a system property of the test JVM. See
+    the
     [Gradle properties](https://takahirom.github.io/roborazzi/gradle-properties-options.html) page.
   - Recordings that don't use the RenderThread are not affected: below SDK 29,
     `GraphicsMode.Mode.LEGACY`, and `robolectric.pixelCopyRenderMode=software`.

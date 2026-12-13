@@ -224,7 +224,8 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
     return new IllegalStateException(
         "Roborazzi cannot make RenderThread animations (such as ripples) repeat in this video on this Robolectric version: "
             + reason
-            + ". Set the Gradle property " + ENABLED_PROPERTY + "=false to record with Robolectric's own"
+            + ". Set the Gradle property (or, without the Roborazzi Gradle plugin, the system property) "
+            + ENABLED_PROPERTY + "=false to record with Robolectric's own"
             + " HardwareRenderer; then RenderThread animations may differ on every run.");
   }
 
