@@ -96,6 +96,13 @@ class AppModule(val rootProject: RoborazziGradleRootProject, val testProjectDir:
     return runTask(task)
   }
 
+  fun generateReport(
+    buildType: BuildType = BuildType.Build,
+    vararg additionalParameters: String
+  ): BuildResult {
+    return runTask("generateRoborazziReport", buildType, arrayOf(*additionalParameters))
+  }
+
   fun recordWithCleanupOldScreenshots(): BuildResult {
     val task = "recordRoborazziDebug"
     return runTask(task, additionalParameters = arrayOf("-Proborazzi.cleanupOldScreenshots=true"))
