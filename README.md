@@ -1237,6 +1237,9 @@ frame by frame, like a screenshot:
   a header with the frame number, its time and its verdict, and a strip at the bottom that marks
   every changed frame (red), every frame present on one side only (orange), and the current frame
   (blue border). The log also lists the changed frames with their time.
+
+  <img width="600" alt="A _compare video: golden, diff and actual side by side, with a strip at the bottom that marks the changed frames" src="https://github.com/user-attachments/assets/567b9921-af5d-4efb-b2d3-222369ea9dc2" />
+
 - `verifyRoborazzi*` fails when the video changed or the golden is missing. `*AndRecord` tasks
   overwrite the golden with the new video when it changed.
 - If the block throws while comparing or verifying, nothing is written and the exception is
