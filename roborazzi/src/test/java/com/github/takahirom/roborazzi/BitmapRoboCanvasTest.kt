@@ -64,14 +64,25 @@ class BitmapRoboCanvasTest {
     val golden = canvas { _, _ -> BLUE }
     val actual = canvas { x, _ -> if (x == 1) RED else BLUE }
 
-    val compare = BitmapRoboCanvas.generateCompareCanvas(golden, actual, actualResizeScale = 1.0)
-    compare.save(this.golden.path, 1.0, emptyMap(), ImageIoFormat())
-    val image = BitmapFactory.decodeFile(this.golden.path)
+    val image = compareImage(golden, actual)
 
     assertEquals(WIDTH * 3, image.width)
     assertEquals(HEIGHT, image.height)
     assertEquals(BLUE, image.getPixel(1, 0))
+    // As on the JVM, the diff is transparent where nothing changed.
+    assertEquals(TRANSPARENT, image.getPixel(WIDTH, 0))
     assertEquals(RED, image.getPixel(WIDTH + 1, 0))
+    assertEquals(RED, image.getPixel(WIDTH * 2 + 1, 0))
+  }
+
+  @Test
+  fun compareCanvasDrawsABitmapThatIsNotPremultiplied() {
+    val source = bitmap { x, _ -> if (x == 1) RED else BLUE }.apply { isPremultiplied = false }
+    val actual = BitmapRoboCanvas.copyOf(source)
+
+    val image = compareImage(canvas { _, _ -> BLUE }, actual)
+
+    assertEquals(BLUE, image.getPixel(WIDTH * 2, 0))
     assertEquals(RED, image.getPixel(WIDTH * 2 + 1, 0))
   }
 
@@ -91,17 +102,81 @@ class BitmapRoboCanvasTest {
     val golden = canvas { _, _ -> BLUE }
     val actual = BitmapRoboCanvas.copyOf(bitmap(3, 6) { _, _ -> BLUE })
 
-    val compare = BitmapRoboCanvas.generateCompareCanvas(golden, actual, actualResizeScale = 1.0)
-    compare.save(this.golden.path, 1.0, emptyMap(), ImageIoFormat())
-    val image = BitmapFactory.decodeFile(this.golden.path)
+    val image = compareImage(golden, actual)
+
+    // Each image keeps its own width, as on the JVM: golden, diff (the larger of the two), actual.
+    assertEquals(WIDTH + WIDTH + 3, image.width)
+    assertEquals(6, image.height)
+    // Below the golden: the golden column is empty, and the diff marks the change.
+    assertEquals(TRANSPARENT, image.getPixel(0, 5))
+    assertEquals(RED, image.getPixel(WIDTH, 5))
+    assertEquals(BLUE, image.getPixel(WIDTH * 2 + 2, 5))
+  }
+
+  @Test
+  fun gridStyleAddsAMarginAGridAndLabels() {
+    val golden = BitmapRoboCanvas.copyOf(bitmap(40, 30) { _, _ -> BLUE })
+    val actual = BitmapRoboCanvas.copyOf(bitmap(40, 30) { _, _ -> BLUE })
+
+    val image = compareImage(
+      golden,
+      actual,
+      oneDpPx = 1F,
+      comparisonStyle = RoborazziOptions.CompareOptions.ComparisonStyle.Grid(),
+    )
+
+    val margin = 16
+    assertEquals(40 * 3 + margin * 2, image.width)
+    assertEquals(30 + margin * 2, image.height)
+    assertEquals(BLUE, image.getPixel(margin, margin))
+    // The diff is transparent, so the grid behind it shows: lines every 4dp from where it starts.
+    val diffLeft = margin + 40
+    assertEquals(TRANSPARENT, image.getPixel(diffLeft + 1, margin + 1))
+    assertTrue(alpha(image.getPixel(diffLeft + 4, margin + 1)) > 0)
+    assertTrue(alpha(image.getPixel(diffLeft + 1, 20)) > 0)
+    // The "Reference" label sits in the top margin.
+    assertTrue(alpha(image.getPixel(margin + 2, margin - 2)) > 0)
+  }
+
+  @Test
+  fun compareCanvasIgnoresTheDensityOfTheImages() {
+    val golden = BitmapRoboCanvas.copyOf(bitmap { _, _ -> BLUE }.apply { density = 160 })
+    val actual = BitmapRoboCanvas.copyOf(bitmap { x, _ -> if (x == 1) RED else BLUE }.apply { density = 480 })
+
+    val image = compareImage(golden, actual)
 
     assertEquals(WIDTH * 3, image.width)
-    assertEquals(6, image.height)
-    // Below the golden: the golden column stays white, and the diff marks the change.
-    assertEquals(WHITE, image.getPixel(0, 5))
-    assertEquals(RED, image.getPixel(WIDTH, 5))
-    // Right of the actual: the actual column stays white.
-    assertEquals(WHITE, image.getPixel(WIDTH * 2 + 4, 0))
+    assertEquals(BLUE, image.getPixel(WIDTH * 2, 0))
+    assertEquals(RED, image.getPixel(WIDTH * 2 + 1, 0))
+    assertEquals(BLUE, image.getPixel(WIDTH * 2 + 2, 0))
+  }
+
+  @Test
+  fun gridStyleWithoutLabelsOrSmallLines() {
+    val image = compareImage(
+      BitmapRoboCanvas.copyOf(bitmap(40, 30) { _, _ -> BLUE }),
+      BitmapRoboCanvas.copyOf(bitmap(40, 30) { _, _ -> BLUE }),
+      oneDpPx = 1F,
+      comparisonStyle = RoborazziOptions.CompareOptions.ComparisonStyle.Grid(smallLineSpaceDp = null, hasLabel = false),
+    )
+
+    val diffLeft = 16 + 40
+    assertEquals(TRANSPARENT, image.getPixel(diffLeft + 4, 17))
+    assertTrue(alpha(image.getPixel(diffLeft + 16, 17)) > 0)
+    assertEquals(TRANSPARENT, image.getPixel(16 + 2, 16 - 2))
+  }
+
+  @Test
+  fun gridStyleWithoutTheDensityFallsBackToSideBySide() {
+    val image = compareImage(
+      canvas { _, _ -> BLUE },
+      canvas { _, _ -> BLUE },
+      oneDpPx = null,
+      comparisonStyle = RoborazziOptions.CompareOptions.ComparisonStyle.Grid(),
+    )
+
+    assertEquals(WIDTH * 3, image.width)
+    assertEquals(HEIGHT, image.height)
   }
 
   @Test
@@ -154,10 +229,32 @@ class BitmapRoboCanvasTest {
           golden = goldenCanvas as BitmapRoboCanvas,
           actual = actualCanvas as BitmapRoboCanvas,
           actualResizeScale = resizeScale,
+          oneDpPx = null,
+          comparisonStyle = RoborazziOptions.CompareOptions.ComparisonStyle.Simple,
         )
       },
     )
   }
+
+  private fun compareImage(
+    golden: BitmapRoboCanvas,
+    actual: BitmapRoboCanvas,
+    oneDpPx: Float? = null,
+    comparisonStyle: RoborazziOptions.CompareOptions.ComparisonStyle =
+      RoborazziOptions.CompareOptions.ComparisonStyle.Simple,
+  ): Bitmap {
+    val compare = BitmapRoboCanvas.generateCompareCanvas(
+      golden,
+      actual,
+      actualResizeScale = 1.0,
+      oneDpPx = oneDpPx,
+      comparisonStyle = comparisonStyle,
+    )
+    compare.save(this.golden.path, 1.0, emptyMap(), ImageIoFormat())
+    return BitmapFactory.decodeFile(this.golden.path)
+  }
+
+  private fun alpha(color: Int) = color ushr 24
 
   private fun canvas(color: (Int, Int) -> Int) = BitmapRoboCanvas.copyOf(bitmap(color))
 
@@ -181,6 +278,6 @@ class BitmapRoboCanvasTest {
     const val HEIGHT = 4
     const val BLUE = 0xFF336699.toInt()
     const val RED = 0xFFFF0000.toInt()
-    const val WHITE = 0xFFFFFFFF.toInt()
+    const val TRANSPARENT = 0
   }
 }
