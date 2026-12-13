@@ -42,7 +42,9 @@ import org.robolectric.util.reflector.WithType;
  *       recording see the same millisecond deltas every run. Animations started before the
  *       recording jump ahead by at least the margin, so they are finished.
  *   <li>After a recording: Robolectric's VSYNC plus a shift that keeps it above the last recorded
- *       VSYNC. Host-rate animation, as Robolectric does, just shifted.
+ *       VSYNC. On Robolectric 4.17+, whose VSYNC is host time, animation keeps the host's rate. Before
+ *       4.17, whose VSYNC is Robolectric time, HWUI no longer snaps to host time (it is ahead), so
+ *       animation follows Robolectric's clock.
  * </ul>
  *
  * <p>Used only through {@link RoboVideoShadowProvider}, which picks Robolectric's own shadow when

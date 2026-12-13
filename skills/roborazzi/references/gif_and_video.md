@@ -247,22 +247,29 @@ frame by frame, like a screenshot:
 - If the block throws while comparing or verifying, nothing is written and the exception is
   rethrown.
 - **Ripples follow Robolectric's clock while a video is recorded (experimental).** Ripples animate
-  on the RenderThread. On Robolectric 4.17 or later, the RenderThread follows the host's real time
-  instead of Robolectric's clock
-  ([robolectric/robolectric#11973](https://github.com/robolectric/robolectric/issues/11973)), so a
-  ripple (including the one a Material `Button` shows when clicked) would progress differently in
-  each run and verifying its video would fail. While recording, Roborazzi passes the frame time
-  from Robolectric's clock to the RenderThread instead, so the same recording gives the same video
-  in every run. Outside recordings, Robolectric's own behavior is kept.
+  on the RenderThread. With Robolectric's native graphics, the RenderThread follows the host's real
+  time instead of Robolectric's clock
+  ([robolectric/robolectric#11973](https://github.com/robolectric/robolectric/issues/11973); seen on
+  Robolectric 4.16.1 and later), so a ripple (including the one a Material `Button` shows when
+  clicked) would progress differently in each run and verifying its video would fail. While
+  recording, Roborazzi passes the frame time from Robolectric's clock to the RenderThread instead,
+  so the same recording gives the same video in every run.
   - A ripple's sparkle pattern depends on Robolectric's current time. Recording the same
     interaction at a different point in a test, for example after a recording or a `delay` added
     before it, can give a different video.
   - RenderThread animations that started before the recording jump ahead when it starts, so they
     have usually finished by its first frame.
+  - Only ripples have been checked. `AnimatedVectorDrawable` and `AnimatedImageDrawable` (animated
+    GIF or WebP) also animate on the RenderThread and may still make videos differ between runs.
+  - Outside recordings, tests that run before the first recording in the test JVM keep Robolectric's
+    own behavior. The RenderThread never lets its time go back, so after a recording, later frames
+    in the same JVM get a time shifted ahead of the recording. On Robolectric before 4.17, their
+    RenderThread animations then follow Robolectric's clock instead of the host's time.
   - If Roborazzi cannot do this with your Robolectric version or setup (for example, when a test
-    configures its own `HardwareRenderer` shadow), the recording fails before it writes anything.
-    The message names the Gradle property `roborazzi.video.syncRenderThreadClock`; set it to
-    `false` to record with Robolectric's own behavior, as described in the
+    configures its own `HardwareRenderer` shadow), the recording fails at its first frame, before
+    it writes anything. The message names the Gradle property
+    `roborazzi.video.syncRenderThreadClock`; set it to `false` to record with Robolectric's own
+    behavior, as described in the
     [Gradle properties](https://takahirom.github.io/roborazzi/gradle-properties-options.html) page.
   - Recordings that don't use the RenderThread are not affected: below SDK 29,
     `GraphicsMode.Mode.LEGACY`, and `robolectric.pixelCopyRenderMode=software`.
