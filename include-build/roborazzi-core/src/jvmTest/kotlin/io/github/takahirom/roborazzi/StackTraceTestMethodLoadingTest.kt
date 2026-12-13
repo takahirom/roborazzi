@@ -31,3 +31,26 @@ class StackTraceTestMethodLoadingTest {
     assertFalse(loader.isInitiatingLoaderOf(name))
   }
 }
+
+class TestThreadNameTest {
+  @Test
+  fun findsTheTestMethodOnTheThreadThatRunsInstrumentationTests() {
+    assertTrue(DefaultFileNameGenerator.isTestThreadName("Instr: androidx.test.runner.AndroidJUnitRunner"))
+  }
+
+  @Test
+  fun findsTheTestMethodOnRobolectricAndGradleThreads() {
+    assertTrue(DefaultFileNameGenerator.isTestThreadName("SDK 35 Main Thread"))
+    assertTrue(DefaultFileNameGenerator.isTestThreadName("Test worker"))
+  }
+
+  @Test
+  fun findsTheTestMethodOnTheMainThreadThatRunsAUiThreadTest() {
+    assertTrue(DefaultFileNameGenerator.isTestThreadName("main"))
+  }
+
+  @Test
+  fun skipsOtherThreads() {
+    assertFalse(DefaultFileNameGenerator.isTestThreadName("RenderThread"))
+  }
+}
