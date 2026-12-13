@@ -77,7 +77,8 @@ fun createRoborazziPreviewConfigurationRule(
           previewOptions = testParameter.preview.toRoborazziComposeOptions(
             testParameter.preview.effectiveRenderScale(tester.options().renderScale),
             testParameter.renderScaleBaseConfiguration
-          ).also { it.applySetup() }
+          )
+          previewOptions.applySetup()
           base.evaluate()
         } finally {
           testParameter.renderScaleBaseConfiguration = null
