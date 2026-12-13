@@ -324,7 +324,7 @@ internal fun recordVideoWithClock(
             canvas.release()
             throw e
           }
-          onCanvas(canvas)
+          onCanvas(canvas.requireAwtRoboCanvas("Recording a video"))
         }
       )
     },
