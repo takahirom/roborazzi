@@ -116,8 +116,7 @@ class RoborazziGradleProjectTest {
       val output = tasksAll().output
 
       assert(!output.contains("generateRoborazzi")) { output }
-      assert(!output.contains("packageRoborazziDebugAndroidTestReferenceImages")) { output }
-      assert(!output.contains("copyRoborazziDebugAndroidTestReferenceImages")) { output }
+      assert(!output.contains("RoborazziDebugAndroidTest")) { output }
     }
   }
 
@@ -323,6 +322,131 @@ class RoborazziGradleProjectTest {
       val second = copyReferenceImages("-Proborazzi.test.record=true")
       assert(second.output.contains("Reusing configuration cache.")) { second.output }
       assertBytes(byteArrayOf(2), golden.readBytes())
+
+      // Without the configuration cache, the task type is read when the task runs.
+      pulled.writeBytes(byteArrayOf(3))
+      runAppTask("copyRoborazziDebugAndroidTestReferenceImages", ANDROID_RUNTIME_EXPERIMENTAL_ENABLED, "--no-configuration-cache", "-Proborazzi.test.record=true")
+      assertBytes(byteArrayOf(3), golden.readBytes())
+    }
+  }
+
+  @Test
+  fun androidRuntimeExperimentalSupportRunsTheConnectedTestFromItsRoborazziTasks() {
+    RoborazziGradleRootProject(testProjectDir).appModule.apply {
+      listOf("record", "compare", "verify").forEach { taskType ->
+        val output = runAppTask("${taskType}RoborazziDebugAndroidTest", ANDROID_RUNTIME_EXPERIMENTAL_ENABLED, "--dry-run").output
+
+        val connected = output.indexOf(":app:connectedDebugAndroidTest SKIPPED")
+        val copy = output.indexOf(":app:copyRoborazziDebugAndroidTestReferenceImages SKIPPED")
+        val report = output.indexOf(":app:generateRoborazziDebugAndroidTestReport SKIPPED")
+        val task = output.indexOf(":app:${taskType}RoborazziDebugAndroidTest SKIPPED")
+        assert(connected >= 0 && copy > connected && report > connected && task > copy && task > report) { output }
+      }
+      // The tasks for unit tests, and the tasks for all variants, run no connected test.
+      listOf("recordRoborazziDebug", "recordRoborazzi", "verifyRoborazzi").forEach { task ->
+        val output = runAppTask(task, ANDROID_RUNTIME_EXPERIMENTAL_ENABLED, "--dry-run").output
+        assert(!output.contains("connectedDebugAndroidTest")) { output }
+      }
+    }
+  }
+
+  @Test
+  fun androidRuntimeExperimentalSupportExplainsWhyItsTasksFailAfterAnotherPluginReadTheArgumentsEarly() {
+    RoborazziGradleRootProject(testProjectDir).appModule.apply {
+      buildGradle.additionalScript = """
+        val earlyArguments = mutableListOf<org.gradle.api.provider.MapProperty<String, String>>()
+        androidComponents.onVariants { variant ->
+          (variant as? com.android.build.api.variant.HasAndroidTest)?.androidTest?.let { earlyArguments += it.instrumentationRunnerArguments }
+        }
+        gradle.projectsEvaluated { earlyArguments.forEach { println("Early arguments: " + it.get()) } }
+      """.trimIndent()
+
+      // A build that runs no Roborazzi task is not affected.
+      runAppTask("connectedDebugAndroidTest", ANDROID_RUNTIME_EXPERIMENTAL_ENABLED, "--dry-run", "-Proborazzi.test.record=true")
+
+      val output = runAppTaskAndFail("verifyRoborazziDebugAndroidTest", ANDROID_RUNTIME_EXPERIMENTAL_ENABLED, "--dry-run", "-Proborazzi.test.record=true").output
+      assert(output.contains("were read before the task graph was ready")) { output }
+    }
+  }
+
+  @Test
+  fun androidRuntimeExperimentalSupportReportsAndCopiesAfterAFailedConnectedTestRunFromItsTask() {
+    RoborazziGradleRootProject(testProjectDir).appModule.apply {
+      buildGradle.additionalScript =
+        """tasks.configureEach { if (name == "connectedDebugAndroidTest") doFirst { throw GradleException("tests failed") } }"""
+
+      val output = runAppTaskAndFail("compareRoborazziDebugAndroidTest", ANDROID_RUNTIME_EXPERIMENTAL_ENABLED).output
+
+      // A verify fails the connected test; its finalizers still run.
+      assert(output.contains("> Task :app:connectedDebugAndroidTest FAILED")) { output }
+      assert(output.contains("> Task :app:copyRoborazziDebugAndroidTestReferenceImages")) { output }
+      assert(output.contains("> Task :app:generateRoborazziDebugAndroidTestReport")) { output }
+    }
+  }
+
+  @Test
+  fun androidRuntimeExperimentalSupportCopiesNoGoldenWhenTheConnectedTestIsSkipped() {
+    RoborazziGradleRootProject(testProjectDir).appModule.apply {
+      // An earlier run's output, which a skipped connected test leaves in place.
+      val deviceDir = File(testProjectDir.root, "app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/droidsim - 17")
+      val deviceOutputDir = "/sdcard/Android/media/com.example/additional_test_output/roborazzi/outputs"
+      File(deviceDir, "roborazzi/outputs/home/top.png").apply { parentFile.mkdirs(); writeBytes(byteArrayOf(1)) }
+      File(deviceDir, "roborazzi/results/1_top.json").apply {
+        parentFile.mkdirs()
+        writeText("""{"golden_file_path":"$deviceOutputDir/home/top.png","timestamp":1,"context_data":{},"type":"recorded"}""")
+      }
+      buildGradle.additionalScript = """tasks.configureEach { if (name == "connectedDebugAndroidTest") onlyIf { false } }"""
+
+      val output = runAppTask("connectedDebugAndroidTest", ANDROID_RUNTIME_EXPERIMENTAL_ENABLED, "-Proborazzi.test.record=true").output
+
+      assert(output.contains(":app:connectedDebugAndroidTest SKIPPED")) { output }
+      assert(output.contains("the connected test did not run")) { output }
+      assert(!File(testProjectDir.root, "app/build/outputs/roborazzi/debugAndroidTest/home/top.png").exists())
+    }
+  }
+
+  @Test
+  fun androidRuntimeExperimentalSupportCopiesNoGoldenWhenTheConnectedTestFailsBeforeAgpPullsItsOutput() {
+    RoborazziGradleRootProject(testProjectDir).appModule.apply {
+      buildGradle.additionalScript =
+        """tasks.configureEach { if (name == "connectedDebugAndroidTest") doFirst { throw GradleException("no device") } }"""
+      // A run before, so that Gradle keeps the output below as the connected test's own.
+      runAppTaskAndFail("connectedDebugAndroidTest", ANDROID_RUNTIME_EXPERIMENTAL_ENABLED, "-Proborazzi.test.record=true")
+      // An earlier run's output, which AGP clears only once its own action starts.
+      val deviceDir = File(testProjectDir.root, "app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/droidsim - 17")
+      val deviceOutputDir = "/sdcard/Android/media/com.example/additional_test_output/roborazzi/outputs"
+      File(deviceDir, "roborazzi/outputs/home/top.png").apply { parentFile.mkdirs(); writeBytes(byteArrayOf(1)) }
+      File(deviceDir, "roborazzi/results/1_top.json").apply {
+        parentFile.mkdirs()
+        writeText("""{"golden_file_path":"$deviceOutputDir/home/top.png","timestamp":1,"context_data":{},"type":"recorded"}""")
+      }
+
+      val output = runAppTaskAndFail("connectedDebugAndroidTest", ANDROID_RUNTIME_EXPERIMENTAL_ENABLED, "-Proborazzi.test.record=true").output
+
+      assert(output.contains("> Task :app:connectedDebugAndroidTest FAILED")) { output }
+      assert(output.contains("> Task :app:copyRoborazziDebugAndroidTestReferenceImages")) { output }
+      assert(!File(testProjectDir.root, "app/build/outputs/roborazzi/debugAndroidTest/home/top.png").exists()) { output }
+    }
+  }
+
+  @Test
+  fun androidRuntimeExperimentalSupportCopiesTheGoldensWhenTheDslRecords() {
+    RoborazziGradleRootProject(testProjectDir).appModule.apply {
+      buildGradle.separateOutputDirs = true
+      val deviceDir = File(testProjectDir.root, "app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/droidsim - 17")
+      val deviceOutputDir = "/sdcard/Android/media/com.example/additional_test_output/roborazzi/outputs"
+      File(deviceDir, "roborazzi/outputs/home/top.png").apply { parentFile.mkdirs(); writeBytes(byteArrayOf(1)) }
+      File(deviceDir, "roborazzi/results/1_top.json").apply {
+        parentFile.mkdirs()
+        writeText("""{"golden_file_path":"$deviceOutputDir/home/top.png","timestamp":1,"context_data":{},"type":"recorded"}""")
+      }
+      // The device records as the DSL's instrumentation argument says.
+      buildGradle.additionalScript =
+        """android.defaultConfig.testInstrumentationRunnerArguments["roborazzi.test.record"] = "true""""
+
+      runAppTask("copyRoborazziDebugAndroidTestReferenceImages", ANDROID_RUNTIME_EXPERIMENTAL_ENABLED)
+
+      assertBytes(byteArrayOf(1), File(testProjectDir.root, "app/build/outputs/roborazzi/debugAndroidTest/home/top.png").readBytes())
     }
   }
 

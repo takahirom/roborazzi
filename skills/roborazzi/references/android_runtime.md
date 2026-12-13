@@ -56,9 +56,11 @@ With the support on, Roborazzi writes images and result JSON files under the dir
 to connected tests as `additionalTestOutputDir`, and AGP pulls that directory to the host after the
 tests.
 
-Pass the task type as a Gradle property, as you would for a unit test:
-`-Proborazzi.test.record=true`, `-Proborazzi.test.compare=true`, or `-Proborazzi.test.verify=true`.
-The plugin passes it to the device as an instrumentation argument, so the test does not choose it.
+Choose the task type as you would for a unit test: run `recordRoborazziDebugAndroidTest`,
+`compareRoborazziDebugAndroidTest`, or `verifyRoborazziDebugAndroidTest`, or pass
+`-Proborazzi.test.record=true`, `-Proborazzi.test.compare=true`, or `-Proborazzi.test.verify=true` to
+the connected test task. The plugin passes it to the device as an instrumentation argument, so the
+test does not choose it.
 
 ```kotlin
 @RunWith(AndroidJUnit4::class)
@@ -101,7 +103,8 @@ default, in a directory for each connected test, next to the directory of each u
 directory; with `roborazzi { outputDir.set(file("src/screenshots")) }` they are in
 `app/src/screenshots/debugAndroidTest`. See [Build setup](build_setup.md).
 
-- A record (`-Proborazzi.test.record=true`, also with verify or compare) copies the reference images the
+- A record (`recordRoborazziDebugAndroidTest`, or `-Proborazzi.test.record=true`, also with verify
+  or compare) copies the reference images the
   tests wrote back into that directory, after the connected test task
   (`copyRoborazziDebugAndroidTestReferenceImages`). Only reference images whose content changed are written. A
   compare or a verify alone copies no reference image back.
@@ -129,6 +132,7 @@ and is not copied into the output directory.
   directory or file whose name starts with `.` or ends with `~`. A compare or a verify does not find such a reference image, so the
   record warns when it copies one into the directory; rename it.
 - With `android.enableAdditionalTestOutput=false`, AGP pulls nothing, so nothing is copied back.
+- When the connected test task is skipped, for example by `onlyIf`, nothing is copied back.
 
 ### Several devices
 
@@ -157,19 +161,37 @@ the same model and SDK version; add what differs between them, such as the scree
 
 ```bash
 # Record reference images
-./gradlew :app:connectedDebugAndroidTest -Proborazzi.test.record=true
+./gradlew :app:recordRoborazziDebugAndroidTest
 # Compare with them, or verify against them
-./gradlew :app:connectedDebugAndroidTest -Proborazzi.test.compare=true
-./gradlew :app:connectedDebugAndroidTest -Proborazzi.test.verify=true
+./gradlew :app:compareRoborazziDebugAndroidTest
+./gradlew :app:verifyRoborazziDebugAndroidTest
 ```
 
-Without any of these properties, captures do nothing: the tests pass, and nothing is recorded or
+Each of these tasks runs `connectedDebugAndroidTest`. Each variant that has connected tests, by
+default the debug build type of each flavor, has its own, such as `recordRoborazziFreeDebugAndroidTest`.
+The tasks for unit tests, such as `recordRoborazziDebug` and `recordRoborazzi`, do not run connected
+tests.
+
+The properties do the same with the connected test task:
+
+```bash
+./gradlew :app:connectedDebugAndroidTest -Proborazzi.test.record=true
+```
+
+Without a task or a property, captures do nothing: the tests pass, and nothing is recorded or
 reported.
 
-The properties also apply when they are in `gradle.properties`, while the experimental support is
-on. With `roborazzi.test.record=true` there, a plain connected test run records, and
-`-Proborazzi.test.verify=true` verifies and records, which overwrites a reference image that differs. Remove
-it, or override it with `-Proborazzi.test.record=false`.
+As for unit tests, a task decides the task type over the properties: with
+`roborazzi.test.record=true` in `gradle.properties`, `verifyRoborazziDebugAndroidTest` only verifies.
+The properties apply when no task is run, including when they are in `gradle.properties`, while the
+experimental support is on. With `roborazzi.test.record=true` there, a plain connected test run
+records, and `-Proborazzi.test.verify=true` verifies and records, which overwrites a reference image that
+differs. Remove it, override it with `-Proborazzi.test.record=false`, or use the tasks.
+
+An instrumentation argument passed through AGP,
+`-Pandroid.testInstrumentationRunnerArguments.roborazzi.test.record=true`, reaches the device over
+the task type, as AGP gives the command line precedence; the reference images are copied back then too, even
+with `verifyRoborazziDebugAndroidTest`.
 
 After the connected test task, even when tests fail, `generateRoborazziDebugAndroidTestReport` builds
 the report at `app/build/reports/roborazzi/debugAndroidTest/index.html`. Each variant has its own
@@ -264,9 +286,10 @@ Compared with Roborazzi in unit tests, these are the main gaps:
   [Reference images](#reference-images).
 - **Reference images are not kept for each device by themselves.** Put the device in the path; see
   [Several devices](#several-devices).
-- **The Gradle tasks do nothing for connected tests.** `recordRoborazzi*`, `compareRoborazzi*`,
-  `verifyRoborazzi*`, `verifyAndRecordRoborazzi*`, and `clearRoborazzi*` act on unit tests only. Use
-  the `roborazzi.test.*` properties with the connected test task instead.
+- **Some Gradle tasks are for unit tests only.** Connected tests have record, compare, and verify
+  tasks, such as `recordRoborazziDebugAndroidTest`, but no `verifyAndRecordRoborazzi*` or
+  `clearRoborazzi*` task, and the tasks for all variants, such as `recordRoborazzi`, run unit tests
+  only.
 - **Only the task type reaches the device.** Of the `roborazzi.*` Gradle properties, only
   `roborazzi.test.record`, `roborazzi.test.compare`, and `roborazzi.test.verify` are passed on. Others,
   such as `roborazzi.record.resizeScale` or `roborazzi.record.filePathStrategy`, are not.

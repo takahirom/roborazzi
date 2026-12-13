@@ -4,6 +4,7 @@ public abstract class io/github/takahirom/roborazzi/CopyRoborazziAndroidTestRefe
 	public final fun getAdditionalTestOutputDir ()Lorg/gradle/api/file/DirectoryProperty;
 	public final fun getAdditionalTestOutputEnabled ()Lorg/gradle/api/provider/Property;
 	public final fun getComparisonImageDir ()Lorg/gradle/api/file/DirectoryProperty;
+	public final fun getConnectedTestInGraph ()Lorg/gradle/api/provider/Property;
 	public final fun getProjectPath ()Lorg/gradle/api/provider/Property;
 	public final fun getRecording ()Lorg/gradle/api/provider/Property;
 	public final fun getReferenceImageDir ()Lorg/gradle/api/file/DirectoryProperty;
