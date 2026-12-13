@@ -326,7 +326,7 @@ private fun recordVideo(
   block: RoboVideoRecorderScope.() -> Unit,
   rootComponentForFrame: () -> RoboComponent,
 ) {
-  val renderThreadClock = RenderThreadClock.forThisRecording()
+  val renderThreadClock = RenderThreadClock.forThisRecording(roborazziOptions)
   recordRoboVideoToFile(
     file = file,
     videoOptions = videoOptions,

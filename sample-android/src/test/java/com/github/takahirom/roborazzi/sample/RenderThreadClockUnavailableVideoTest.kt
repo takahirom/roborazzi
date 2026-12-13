@@ -3,6 +3,7 @@ package com.github.takahirom.roborazzi.sample
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.Dump
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoboVideoOptions
 import com.github.takahirom.roborazzi.RoborazziOptions
@@ -127,14 +128,27 @@ class RenderThreadClockUnavailableVideoTest {
     assertTrue(file.length() > 0)
   }
 
-  private fun record(file: File, taskType: RoborazziTaskType) {
+  @Config(shadows = [ShadowNativeHardwareRenderer::class])
+  @Test
+  fun recordWorksWithDumpWithoutScreenshot() {
+    val file = File(temporaryFolder.root, "video.gif")
+    record(file, RoborazziTaskType.Record, RoborazziOptions.CaptureType.Dump(takeScreenShot = false))
+
+    assertTrue(file.length() > 0)
+  }
+
+  private fun record(
+    file: File,
+    taskType: RoborazziTaskType,
+    captureType: RoborazziOptions.CaptureType = RoborazziOptions.CaptureType.Screenshot(),
+  ) {
     composeTestRule.setContent { AnimatedBoxContent(rippleEnabled = true) }
     composeTestRule.onNodeWithTag("root")
       .recordRoboVideo(
         composeRule = composeTestRule,
         file = file,
         videoOptions = RoboVideoOptions(fps = 10),
-        roborazziOptions = RoborazziOptions(taskType = taskType),
+        roborazziOptions = RoborazziOptions(taskType = taskType, captureType = captureType),
       ) {
         clickTwice(composeTestRule)
       }

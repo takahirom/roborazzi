@@ -5,8 +5,8 @@ import android.os.Build
 /**
  * Makes HWUI's RenderThread animations (such as ripples) follow Robolectric's clock during one
  * video recording, through [RoboVideoHardwareRendererShadow]. Recordings that don't draw through
- * the RenderThread (legacy graphics, SDK < 29, software screenshots, or not on Robolectric) use
- * [None] and behave as before.
+ * the RenderThread (legacy graphics, SDK < 29, software screenshots, dumps without a screenshot, or
+ * not on Robolectric) use [None] and behave as before.
  */
 internal sealed interface RenderThreadClock {
   fun start()
@@ -28,7 +28,9 @@ internal sealed interface RenderThreadClock {
 
   companion object {
     @OptIn(InternalRoborazziApi::class)
-    fun forThisRecording(): RenderThreadClock {
+    fun forThisRecording(roborazziOptions: RoborazziOptions): RenderThreadClock {
+      // A dump without a screenshot draws no pixels of the UI, so RenderThread time is not in it.
+      if (!roborazziOptions.captureType.shouldTakeScreenshot()) return None
       // The shadow refers to Robolectric classes, so check Robolectric before touching it.
       if (Build.FINGERPRINT != "robolectric") return None
       return if (RoboVideoHardwareRendererShadow.isNeededForRecording()) RobolectricVsync else None
