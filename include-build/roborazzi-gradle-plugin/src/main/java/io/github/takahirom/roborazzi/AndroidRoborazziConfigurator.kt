@@ -7,6 +7,7 @@ import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.android.build.api.variant.HasAndroidTest
 import com.android.build.api.variant.HasUnitTest
 import com.android.build.api.variant.LibraryAndroidComponentsExtension
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import org.gradle.api.Project
 import org.gradle.api.tasks.TaskCollection
 import org.gradle.api.tasks.testing.Test
@@ -102,6 +103,7 @@ internal object AndroidRoborazziConfigurator {
     }
   }
 
+  @OptIn(ExperimentalRoborazziApi::class)
   private fun AndroidComponentsExtension<*, *, *>.configureComponents(
     project: Project,
     extension: RoborazziExtension,
@@ -116,6 +118,7 @@ internal object AndroidRoborazziConfigurator {
           androidTestInstrumentationArguments(project.providers.gradlePropertiesPrefixedBy("roborazzi").get())
         )
         registerAndroidTestReportTask(project, androidTest.name)
+        registerAndroidTestGoldenTasks(project, androidTest, extension.outputDir, extension.separateOutputDirs)
       }
       // AGP 9.0: unitTest is now on HasUnitTest interface, not Variant
       val unitTest = (variant as? HasUnitTest)?.unitTest ?: return@onVariants

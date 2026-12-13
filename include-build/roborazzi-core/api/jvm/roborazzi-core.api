@@ -954,6 +954,7 @@ public final class com/github/takahirom/roborazzi/RoborazziRecordFilePathStrateg
 
 public final class com/github/takahirom/roborazzi/RoborazziReportConst {
 	public static final field ANDROID_TEST_OUTPUT_DIR_PATH Ljava/lang/String;
+	public static final field ANDROID_TEST_REFERENCE_IMAGE_ASSET_DIR_PATH Ljava/lang/String;
 	public static final field ANDROID_TEST_RESULT_DIR_PATH Ljava/lang/String;
 	public static final field INSTANCE Lcom/github/takahirom/roborazzi/RoborazziReportConst;
 	public final fun getReportFilePathFromBuildDir (Ljava/lang/String;)Ljava/lang/String;
