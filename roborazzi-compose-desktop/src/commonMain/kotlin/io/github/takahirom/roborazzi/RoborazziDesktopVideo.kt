@@ -6,6 +6,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.AwtRoboCanvas
 import com.github.takahirom.roborazzi.DefaultFileNameGenerator
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -33,7 +34,10 @@ import java.io.File
  * animations. [block] runs next; call `delay()` in it to advance virtual time. Recording then
  * continues until the UI settles (see [RoboVideoOptions.settleTimeoutMillis]).
  *
- * This is a no-op unless the Roborazzi task is recording.
+ * In compare/verify mode the recording is compared with the golden video frame by frame. When a
+ * frame differs, a `_compare` video (golden and actual side by side, with a header and a timeline
+ * strip marking the changed frames) and the actual video are written, and verify fails. This is a
+ * no-op when the Roborazzi task is disabled.
  */
 @ExperimentalRoborazziApi
 @OptIn(ExperimentalTestApi::class)
@@ -65,14 +69,15 @@ fun ComposeUiTest.recordRoboVideo(
   setup: ComposeUiTest.() -> Unit = {},
   block: RoboVideoRecorderScope.() -> Unit = {},
 ) {
-  // currently, video compare is not supported
-  if (!roborazziOptions.taskType.isRecording()) return
+  if (!roborazziOptions.taskType.isEnabled()) return
   val test = this
   recordRoboVideoToFile(
     file = file,
     videoOptions = videoOptions,
     roborazziOptions = roborazziOptions,
     clock = ComposeUiTestRoboVideoClock(test),
+    oneDpPx = with(test.density) { 1.dp.toPx() } *
+      roborazziOptions.recordOptions.resizeScale.toFloat(),
     setup = { test.setup() },
     captureFrame = { onCanvas ->
       // Re-resolve the node every frame so the capture follows its current bounds.

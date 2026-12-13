@@ -24,10 +24,10 @@ annotation class RoboComposePreviewOptions(
   /**
    * Records this preview as an animated image instead of a screenshot.
    *
-   * The video is recorded only when the Roborazzi task is recording; verify and compare keep
-   * checking the screenshots only. A preview with videos takes no screenshot unless you also
-   * set [manualClockOptions], which applies only to its screenshots: each video is a separate
-   * output that always starts at 0ms.
+   * Like a screenshot, the video is recorded in record mode and compared with its golden video
+   * frame by frame in compare and verify mode. A preview with videos takes no screenshot unless
+   * you also set [manualClockOptions], which applies only to its screenshots: each video is a
+   * separate output that always starts at 0ms.
    * Every element produces one video: the first is named `<preview name>_video`, and the next
    * ones `<preview name>_video_2`, `<preview name>_video_3`, ..., like repeated
    * `captureRoboImage()` calls.
@@ -66,7 +66,14 @@ annotation class PreviewVideoOptions(
    * fps 30 (33ms steps) records 1023ms. 1000ms at fps 10, 20, 25 or 50 is kept as is.
    */
   val durationMillis: Long = 1000L,
-  /** Frames per second, 1 to 100. GIF stores delays in 10ms steps, so prefer 10, 20, 25 or 50. */
+  /**
+   * Frames per second, 1 to 100. With [PreviewVideoFormat.GIF], delays are stored in 10ms steps,
+   * so prefer 10, 20, 25 or 50.
+   */
   val fps: Int = 10,
-  val format: PreviewVideoFormat = PreviewVideoFormat.GIF,
+  /**
+   * Output format. Defaults to [PreviewVideoFormat.APNG], which is lossless, so verifying the video
+   * flags only the pixels that really changed. Use [PreviewVideoFormat.GIF] for smaller files.
+   */
+  val format: PreviewVideoFormat = PreviewVideoFormat.APNG,
 )

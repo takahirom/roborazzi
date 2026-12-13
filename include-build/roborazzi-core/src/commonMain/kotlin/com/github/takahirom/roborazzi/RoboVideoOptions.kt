@@ -7,8 +7,8 @@ import kotlin.math.roundToLong
  *
  * @param fps Frames per second of the recorded video. The frame step is 1000 / fps rounded to
  * whole milliseconds ([frameStepMillis]); both the virtual-clock advance per recorded frame and
- * the frame delay encoded in the output are exactly that step, so recording and playback share a
- * single timeline. Note that GIF stores delays in centiseconds, so a step that is not a multiple
+ * the frame delay encoded in the output are that step, so recording and playback share a single
+ * timeline (except a shorter last step of [RoboVideoRecorderScope.delay], see there). Note that GIF stores delays in centiseconds, so a step that is not a multiple
  * of 10 ms (e.g. fps = 60 -> 17 ms) is rounded by the GIF format itself; prefer fps values whose
  * step is a multiple of 10 ms (e.g. 10, 20, 25, 50) for exact GIF timing. APNG encodes the step
  * exactly.
@@ -22,7 +22,8 @@ import kotlin.math.roundToLong
  * uniform dimensions with no undefined (black) margins. Defaults to white.
  */
 @ExperimentalRoborazziApi
-data class RoboVideoOptions(
+@Poko
+class RoboVideoOptions(
   val fps: Int = 10,
   val settleTimeoutMillis: Long = 3_000,
   val backgroundColor: Int = 0xFFFFFFFF.toInt(),
@@ -34,10 +35,33 @@ data class RoboVideoOptions(
     }
   }
 
+  // Binary-compatibility bridges for callers compiled against 1.81.0, where this was a data
+  // class. New options are added as constructor parameters, so copy() and componentN() are not
+  // part of the source API.
+  @Deprecated("Binary compatibility only", level = DeprecationLevel.HIDDEN)
+  operator fun component1(): Int = fps
+
+  @Deprecated("Binary compatibility only", level = DeprecationLevel.HIDDEN)
+  operator fun component2(): Long = settleTimeoutMillis
+
+  @Deprecated("Binary compatibility only", level = DeprecationLevel.HIDDEN)
+  operator fun component3(): Int = backgroundColor
+
+  @Deprecated("Binary compatibility only", level = DeprecationLevel.HIDDEN)
+  fun copy(
+    fps: Int = this.fps,
+    settleTimeoutMillis: Long = this.settleTimeoutMillis,
+    backgroundColor: Int = this.backgroundColor,
+  ): RoboVideoOptions = RoboVideoOptions(
+    fps = fps,
+    settleTimeoutMillis = settleTimeoutMillis,
+    backgroundColor = backgroundColor,
+  )
+
   /**
    * Virtual time advanced per recorded frame: 1000 / [fps] rounded to whole milliseconds (at
    * least 1). This is the single source of truth for timing -- the encoded frame delay is this
-   * exact value, so the output plays back at the same speed the frames were captured.
+   * value, so the output plays back at the same speed the frames were captured.
    */
   @InternalRoborazziApi
   val frameStepMillis: Long get() = (1_000.0 / fps).roundToLong().coerceAtLeast(1)
@@ -71,6 +95,10 @@ class RoboVideoRecorderScope @InternalRoborazziApi constructor(
    * Advances virtual time by [durationMillis], capturing a frame every 1000 / fps milliseconds.
    * This does not sleep; it steps the Compose main clock like
    * [androidx.compose.ui.test.MainTestClock.advanceTimeBy].
+   *
+   * When [durationMillis] is not a multiple of the frame step, the last step is shorter, but its
+   * frame still plays back for a full step, so that part of the video plays slower. Delay by
+   * multiples of 1000 / fps (for example 300ms at fps 10) to keep playback even.
    */
   fun delay(durationMillis: Long) {
     var remainingMillis = durationMillis

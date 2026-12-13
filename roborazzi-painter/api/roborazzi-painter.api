@@ -14,6 +14,10 @@ public final class com/github/takahirom/roborazzi/AnimatedGifEncoder {
 	public final fun start (Ljava/lang/String;)Z
 }
 
+public final class com/github/takahirom/roborazzi/AnimatedImageDecoderKt {
+	public static final fun decodeAnimatedImage ([B)Lcom/github/takahirom/roborazzi/DecodedAnimatedImage;
+}
+
 public abstract interface class com/github/takahirom/roborazzi/AnimatedImageEncoder {
 	public abstract fun addFrame (Lcom/github/takahirom/roborazzi/AwtRoboCanvas;D)V
 	public abstract fun finish ()V
@@ -148,13 +152,21 @@ public final class com/github/takahirom/roborazzi/BitmapToBufferedImageConverter
 	public final fun convert (Landroid/graphics/Bitmap;)Ljava/awt/image/BufferedImage;
 }
 
+public final class com/github/takahirom/roborazzi/DecodedAnimatedImage {
+	public final fun frames ()Ljava/util/Iterator;
+	public final fun getFrameCount ()I
+	public final fun getFrameDelaysMillis ()Ljava/util/List;
+	public final fun getHeight ()I
+	public final fun getWidth ()I
+}
+
 public abstract interface class com/github/takahirom/roborazzi/RoboVideoClock {
 	public abstract fun advanceBy (J)V
 	public abstract fun withManualClock (Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
 }
 
 public final class com/github/takahirom/roborazzi/RoboVideoRecorderKt {
-	public static final fun recordRoboVideoToFile (Ljava/io/File;Lcom/github/takahirom/roborazzi/RoboVideoOptions;Lcom/github/takahirom/roborazzi/RoborazziOptions;Lcom/github/takahirom/roborazzi/RoboVideoClock;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun recordRoboVideoToFile$default (Ljava/io/File;Lcom/github/takahirom/roborazzi/RoboVideoOptions;Lcom/github/takahirom/roborazzi/RoborazziOptions;Lcom/github/takahirom/roborazzi/RoboVideoClock;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static final fun recordRoboVideoToFile (Ljava/io/File;Lcom/github/takahirom/roborazzi/RoboVideoOptions;Lcom/github/takahirom/roborazzi/RoborazziOptions;Lcom/github/takahirom/roborazzi/RoboVideoClock;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ljava/lang/Float;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun recordRoboVideoToFile$default (Ljava/io/File;Lcom/github/takahirom/roborazzi/RoboVideoOptions;Lcom/github/takahirom/roborazzi/RoborazziOptions;Lcom/github/takahirom/roborazzi/RoboVideoClock;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ljava/lang/Float;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 }
 

@@ -65,6 +65,15 @@ class PreviewVideoVariationsTest {
   }
 
   @Test
+  fun videosAreLosslessApngByDefault() {
+    // Preview videos are verified against goldens, and GIF palettes shift unchanged edges.
+    assertEquals(
+      PreviewVideoFormat.APNG,
+      options("oneVideo").variations().single().videoOptions!!.format,
+    )
+  }
+
+  @Test
   fun videosAfterTheFirstAreNumberedLikeRepeatedCaptures() {
     assertEquals(
       listOf("_video", "_video_2", "_video_3"),
