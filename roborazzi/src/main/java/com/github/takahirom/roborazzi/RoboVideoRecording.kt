@@ -276,14 +276,23 @@ fun recordViewRoboVideoAfterSetup(
  * Adapts a JUnit4 [ComposeTestRule] running under Robolectric to the shared recording loop.
  */
 @OptIn(InternalRoborazziApi::class)
-private class ComposeRuleRoboVideoClock(private val composeRule: ComposeTestRule) : RoboVideoClock {
+private class ComposeRuleRoboVideoClock(
+  private val composeRule: ComposeTestRule,
+  private val renderThreadClock: RenderThreadClock,
+) : RoboVideoClock {
   override fun <T> withManualClock(body: () -> T): T {
     val mainClock = composeRule.mainClock
     val wasAutoAdvance = mainClock.autoAdvance
     composeRule.waitForIdle()
     mainClock.autoAdvance = false
     try {
-      return body()
+      // Inside the try so a failed start restores the Compose clock; before setup and frame 0.
+      renderThreadClock.start()
+      try {
+        return body()
+      } finally {
+        renderThreadClock.stop()
+      }
     } finally {
       mainClock.autoAdvance = wasAutoAdvance
       composeRule.waitForIdle()
@@ -317,11 +326,12 @@ private fun recordVideo(
   block: RoboVideoRecorderScope.() -> Unit,
   rootComponentForFrame: () -> RoboComponent,
 ) {
+  val renderThreadClock = RenderThreadClock.forThisRecording()
   recordRoboVideoToFile(
     file = file,
     videoOptions = videoOptions,
     roborazziOptions = roborazziOptions,
-    clock = ComposeRuleRoboVideoClock(composeRule),
+    clock = ComposeRuleRoboVideoClock(composeRule, renderThreadClock),
     oneDpPx = TypedValue.applyDimension(
       TypedValue.COMPLEX_UNIT_DIP,
       1f,
@@ -332,7 +342,11 @@ private fun recordVideo(
       capture(
         rootComponent = rootComponentForFrame(),
         roborazziOptions = roborazziOptions,
-        onCanvas = onCanvas
+        onCanvas = { canvas ->
+          // Before the frame is kept, so a recording the clock can't fix keeps no frame.
+          renderThreadClock.checkFrame()
+          onCanvas(canvas)
+        }
       )
     },
     block = block,

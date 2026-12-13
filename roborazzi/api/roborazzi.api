@@ -21,6 +21,12 @@ public final class com/github/takahirom/roborazzi/CaptureInternalResult {
 	public final fun getSaveLastImage ()Lkotlin/jvm/functions/Function1;
 }
 
+public class com/github/takahirom/roborazzi/RoboVideoHardwareRendererShadow : org/robolectric/shadows/ShadowNativeHardwareRenderer {
+	public fun <init> ()V
+	protected static fun nSyncAndDrawFrame (J[JI)I
+	protected fun syncAndDrawFrame (Ljava/lang/Object;)I
+}
+
 public final class com/github/takahirom/roborazzi/RoboVideoRecordingKt {
 	public static final fun recordRoboVideo (Landroidx/compose/ui/test/SemanticsNodeInteraction;Landroidx/compose/ui/test/junit4/ComposeTestRule;Ljava/io/File;Lcom/github/takahirom/roborazzi/RoboVideoOptions;Lcom/github/takahirom/roborazzi/RoborazziOptions;Lkotlin/jvm/functions/Function1;)V
 	public static final fun recordRoboVideo (Landroidx/compose/ui/test/SemanticsNodeInteraction;Landroidx/compose/ui/test/junit4/ComposeTestRule;Ljava/lang/String;Lcom/github/takahirom/roborazzi/RoboVideoOptions;Lcom/github/takahirom/roborazzi/RoborazziOptions;Lkotlin/jvm/functions/Function1;)V
@@ -32,6 +38,19 @@ public final class com/github/takahirom/roborazzi/RoboVideoRecordingKt {
 	public static synthetic fun recordScreenRoboVideo$default (Landroidx/compose/ui/test/junit4/ComposeTestRule;Ljava/lang/String;Lcom/github/takahirom/roborazzi/RoboVideoOptions;Lcom/github/takahirom/roborazzi/RoborazziOptions;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public static final fun recordScreenRoboVideoAfterSetup (Landroidx/compose/ui/test/junit4/ComposeTestRule;Ljava/io/File;Lcom/github/takahirom/roborazzi/RoboVideoOptions;Lcom/github/takahirom/roborazzi/RoborazziOptions;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
 	public static final fun recordViewRoboVideoAfterSetup (Landroidx/compose/ui/test/junit4/ComposeTestRule;Ljava/io/File;Lcom/github/takahirom/roborazzi/RoboVideoOptions;Lcom/github/takahirom/roborazzi/RoborazziOptions;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
+}
+
+public class com/github/takahirom/roborazzi/RoboVideoShadowProvider : org/robolectric/internal/ShadowProvider {
+	public fun <init> ()V
+	public fun getProvidedPackageNames ()[Ljava/lang/String;
+	public fun getShadowPickerMap ()Ljava/util/Map;
+	public fun getShadows ()Ljava/util/Collection;
+	public fun reset ()V
+	public fun reset (Lorg/robolectric/internal/ClassTracker;)V
+}
+
+public final class com/github/takahirom/roborazzi/RoboVideoShadowProvider$Picker : org/robolectric/shadows/GraphicsShadowPicker {
+	public fun <init> ()V
 }
 
 public final class com/github/takahirom/roborazzi/RobolectricDeviceQualifiers {

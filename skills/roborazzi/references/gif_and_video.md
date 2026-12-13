@@ -246,29 +246,26 @@ frame by frame, like a screenshot:
   overwrite the golden with the new video when it changed.
 - If the block throws while comparing or verifying, nothing is written and the exception is
   rethrown.
-- **Animations that run on the RenderThread make videos differ between runs, so verifying them
-  fails on Robolectric 4.17 or later.** For example, ripples (including the one a Material `Button`
-  shows when clicked), `AnimatedVectorDrawable`, and `AnimatedImageDrawable` (animated GIF or
-  WebP) animate on the RenderThread, which follows the host's real time instead of Robolectric's
-  clock ([robolectric/robolectric#11973](https://github.com/robolectric/robolectric/issues/11973)).
-  How far they have progressed in each frame then depends on how fast the test runs. Animations
-  driven by the Compose clock, such as `animate*AsState`, are not affected. A lenient
-  `compareOptions` does not always help: if such an animation is still running when the block
-  ends, the recording can end at a different frame, and a different frame count makes the video
-  changed. To keep ripples from making videos differ, turn them off in the recorded content. This
-  removes only the ripples; the other RenderThread animations still make videos differ.
-
-  ```kotlin
-  // Material3 1.3.0 or later. Before 1.4, this needs @OptIn(ExperimentalMaterial3Api::class).
-  import androidx.compose.material3.LocalRippleConfiguration
-
-  CompositionLocalProvider(LocalRippleConfiguration provides null) {
-    AnimatedBoxContent()
-  }
-  ```
-
-  Material (`androidx.compose.material`) has its own `LocalRippleConfiguration`, which only
-  affects Material components. If the content uses both libraries, provide `null` for both.
+- **Ripples follow Robolectric's clock while a video is recorded (experimental).** Ripples animate
+  on the RenderThread. On Robolectric 4.17 or later, the RenderThread follows the host's real time
+  instead of Robolectric's clock
+  ([robolectric/robolectric#11973](https://github.com/robolectric/robolectric/issues/11973)), so a
+  ripple (including the one a Material `Button` shows when clicked) would progress differently in
+  each run and verifying its video would fail. While recording, Roborazzi passes the frame time
+  from Robolectric's clock to the RenderThread instead, so the same recording gives the same video
+  in every run. Outside recordings, Robolectric's own behavior is kept.
+  - A ripple's sparkle pattern depends on Robolectric's current time. Recording the same
+    interaction at a different point in a test, for example after a recording or a `delay` added
+    before it, can give a different video.
+  - RenderThread animations that started before the recording jump ahead when it starts, so they
+    have usually finished by its first frame.
+  - If Roborazzi cannot do this with your Robolectric version or setup (for example, when a test
+    configures its own `HardwareRenderer` shadow), the recording fails before it writes anything.
+    The message names the Gradle property `roborazzi.video.syncRenderThreadClock`; set it to
+    `false` to record with Robolectric's own behavior, as described in the
+    [Gradle properties](https://takahirom.github.io/roborazzi/gradle-properties-options.html) page.
+  - Recordings that don't use the RenderThread are not affected: below SDK 29,
+    `GraphicsMode.Mode.LEGACY`, and `robolectric.pixelCopyRenderMode=software`.
 - Prefer `.png` for videos you verify. APNG is lossless. A GIF picks a 256-color palette for each
   frame from that frame's pixels. The encoding is deterministic, so the same frame always gives the
   same output. However, when part of a frame really changes, its palette changes too, and the
