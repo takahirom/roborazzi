@@ -167,6 +167,7 @@ class ComposeWallpaperOptionTest {
     assertEquals(defaultColor, currentAccentColor())
   }
 
+  // API < 31 has no dynamic color system resources; wallpaper() must be a safe no-op.
   @Config(sdk = [30])
   @Test fun wallpaperOnApi30IsNoOpWithoutCrash() {
     var resolvedDuringCapture: Int? = -1
@@ -187,6 +188,68 @@ class ComposeWallpaperOptionTest {
     }
 
     assertEquals(null, resolvedDuringCapture)
+  }
+
+  // API 34 introduces semantic system color tokens (Api34DynamicColorMapper, e.g. system_primary_container_light).
+  @Config(sdk = [34])
+  @Test fun redWallpaperOnApi34UsesSpec2025PrimaryContainerColor() {
+    var primaryContainer = 0
+    captureRoboImage(
+      file = temporaryFolder.newFile("wallpaper-api34-${captureIndex++}.png"),
+      roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record),
+      roborazziComposeOptions = RoborazziComposeOptions {
+        size(20, 20)
+        wallpaper(Wallpapers.RED_DOMINATED_EXAMPLE)
+      },
+    ) {
+      primaryContainer = LocalContext.current.resources.getColor(
+        android.R.color.system_primary_container_light,
+        null,
+      )
+      Layout(content = {}) { _, constraints ->
+        layout(constraints.minWidth, constraints.minHeight) {}
+      }
+    }
+
+    assertEquals(
+      "#FAAB94",
+      String.format("#%06X", primaryContainer and 0xFFFFFF),
+    )
+  }
+
+  // API 35 introduces the system_error_* tonal palette (Api35DynamicColorMapper).
+  @Config(sdk = [35])
+  @Test fun wallpaperOnApi35AppliesErrorTonalPaletteAndRestores() {
+    val defaultErrorColor = RuntimeEnvironment.getApplication().resources.getColor(
+      android.R.color.system_error_500,
+      null,
+    )
+    var capturedErrorColor = 0
+    captureRoboImage(
+      file = temporaryFolder.newFile("wallpaper-api35-${captureIndex++}.png"),
+      roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record),
+      roborazziComposeOptions = RoborazziComposeOptions {
+        size(20, 20)
+        wallpaper(Wallpapers.RED_DOMINATED_EXAMPLE)
+      },
+    ) {
+      capturedErrorColor = LocalContext.current.resources.getColor(
+        android.R.color.system_error_500,
+        null,
+      )
+      Layout(content = {}) { _, constraints ->
+        layout(constraints.minWidth, constraints.minHeight) {}
+      }
+    }
+
+    assertNotEquals(defaultErrorColor, capturedErrorColor)
+    assertEquals(
+      defaultErrorColor,
+      RuntimeEnvironment.getApplication().resources.getColor(
+        android.R.color.system_error_500,
+        null,
+      ),
+    )
   }
 
   private fun capture(

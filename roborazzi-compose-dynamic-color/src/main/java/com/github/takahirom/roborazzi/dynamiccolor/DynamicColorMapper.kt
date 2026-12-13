@@ -1,9 +1,9 @@
 package com.github.takahirom.roborazzi.dynamiccolor
 
 import android.os.Build
+import com.materialkolor.dynamiccolor.DynamicScheme
 import com.materialkolor.hct.Hct
 import com.materialkolor.palettes.TonalPalette
-import com.materialkolor.scheme.DynamicScheme
 import com.materialkolor.scheme.SchemeTonalSpot
 
 internal interface DynamicColorMapper {

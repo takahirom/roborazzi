@@ -2,7 +2,7 @@ package com.github.takahirom.roborazzi.dynamiccolor
 
 import android.annotation.SuppressLint
 import android.os.Build
-import com.materialkolor.scheme.DynamicScheme
+import com.materialkolor.dynamiccolor.DynamicScheme
 
 /**
  * Maps Android 15 (API 35+) error tonal palette system color resources (`system_error_*`).

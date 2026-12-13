@@ -2,7 +2,7 @@ package com.github.takahirom.roborazzi.dynamiccolor
 
 import android.annotation.SuppressLint
 import android.os.Build
-import com.materialkolor.scheme.DynamicScheme
+import com.materialkolor.dynamiccolor.DynamicScheme
 
 /**
  * Maps Android 12 (API 31+) tonal palette system color resources (`system_accent1..3`,
