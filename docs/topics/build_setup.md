@@ -108,6 +108,7 @@ apply plugin: "io.github.takahirom.roborazzi"
 |-----------------|--------------------------------------------------------------------------------------|
 | Core functions  | `testImplementation("io.github.takahirom.roborazzi:roborazzi:[version]")`            |
 | Jetpack Compose | `testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:[version]")`    |
+| Jetpack Compose Dynamic Color (experimental) | `testImplementation("io.github.takahirom.roborazzi:roborazzi-compose-dynamic-color:[version]")` |
 | JUnit rules     | `testImplementation("io.github.takahirom.roborazzi:roborazzi-junit-rule:[version]")` |
 
 ## Run tasks
