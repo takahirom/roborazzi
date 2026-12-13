@@ -1241,6 +1241,29 @@ frame by frame, like a screenshot:
   overwrite the golden with the new video when it changed.
 - If the block throws while comparing or verifying, nothing is written and the exception is
   rethrown.
+- **Animations that run on the RenderThread make videos differ between runs, so verifying them
+  fails on Robolectric 4.17 or later.** For example, ripples (including the one a Material `Button`
+  shows when clicked), `AnimatedVectorDrawable`, and `AnimatedImageDrawable` (animated GIF or
+  WebP) animate on the RenderThread, which follows the host's real time instead of Robolectric's
+  clock ([robolectric/robolectric#11973](https://github.com/robolectric/robolectric/issues/11973)).
+  How far they have progressed in each frame then depends on how fast the test runs. Animations
+  driven by the Compose clock, such as `animate*AsState`, are not affected. A lenient
+  `compareOptions` does not always help: if such an animation is still running when the block
+  ends, the recording can end at a different frame, and a different frame count makes the video
+  changed. To keep ripples from making videos differ, turn them off in the recorded content. This
+  removes only the ripples; the other RenderThread animations still make videos differ.
+
+  ```kotlin
+  // Material3 1.3.0 or later. Before 1.4, this needs @OptIn(ExperimentalMaterial3Api::class).
+  import androidx.compose.material3.LocalRippleConfiguration
+
+  CompositionLocalProvider(LocalRippleConfiguration provides null) {
+    AnimatedBoxContent()
+  }
+  ```
+
+  Material (`androidx.compose.material`) has its own `LocalRippleConfiguration`, which only
+  affects Material components. If the content uses both libraries, provide `null` for both.
 - Prefer `.png` for videos you verify. APNG is lossless. A GIF picks a 256-color palette for each
   frame from that frame's pixels. The encoding is deterministic, so the same frame always gives the
   same output. However, when part of a frame really changes, its palette changes too, and the
