@@ -22,6 +22,7 @@ pluginManagement {
 dependencyResolutionManagement {
   repositoriesMode.set(RepositoriesMode.PREFER_PROJECT)
   repositories {
+    mavenLocal { content { includeVersionByRegex("org\\.robolectric", ".*", ".*-master-SNAPSHOT") } } // EXP
     google()
     maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
   }

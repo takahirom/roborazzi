@@ -94,3 +94,45 @@ dependencies {
   // Prototype: touch-robot gesture recording for recordRoboVideo
   testImplementation "me.saket.touchrobot:touchrobot-core:0.1.0"
 }
+// EXP: pass experiment knobs to the test JVM
+afterEvaluate {
+  tasks.withType(Test).configureEach {
+    inputs.property("expRun", project.findProperty("expRun") ?: "")
+    systemProperty "exp.delay", project.findProperty("expDelay") ?: ""
+    systemProperty "exp.trace", project.findProperty("expTrace") ?: ""
+    systemProperty "exp.ns", project.findProperty("expNs") ?: "false"
+    systemProperty "exp.headroomNanos", project.findProperty("expHeadroom") ?: "0"
+    systemProperty "exp.spy", project.findProperty("expSpy") ?: "false"
+    systemProperty "exp.spyNoMap", project.findProperty("expSpyNoMap") ?: "false"
+    systemProperty "exp.vsyncOff", project.findProperty("expVsyncOff") ?: "false"
+    systemProperty "exp.noReset", project.findProperty("expNoReset") ?: "false"
+    systemProperty "exp.fixedOffset", project.findProperty("expFixedOffset") ?: "false"
+    systemProperty "exp.breakNative", project.findProperty("expBreakNative") ?: "false"
+    systemProperty "exp.traceFrames", project.findProperty("expTraceFrames") ?: "false"
+    systemProperty "exp.breakShape", project.findProperty("expBreakShape") ?: "false"
+    systemProperty "exp.runAfterRec", project.findProperty("expRunAfterRec") ?: "false"
+    systemProperty "exp.virtual", project.findProperty("expVirtual") ?: "false"
+    if (project.findProperty("expLooperMode")) systemProperty "robolectric.looperMode", project.findProperty("expLooperMode")
+    systemProperty "exp.gate", project.findProperty("expGate") ?: "false"
+    systemProperty "exp.out", project.findProperty("expOut") ?: ""
+    systemProperty "exp.log", project.findProperty("expLog") ?: "${buildDir}/exp/precomp.log"
+  }
+}
+
+// EXP: run the already compiled tests with Robolectric -PexpRlRuntime=<version> on the classpath
+def expRlRuntime = project.findProperty("expRlRuntime")
+if (expRlRuntime) {
+  afterEvaluate {
+    def base = tasks.named("testDebugUnitTest").get()
+    def old = configurations.detachedConfiguration(dependencies.create("org.robolectric:robolectric:${expRlRuntime}"))
+    def isRobolectric = { File f -> (f.path.contains("/org.robolectric/") || f.path.contains("/.m2/repository/org/robolectric/")) && !f.name.startsWith("android-all") && !f.name.startsWith("nativeruntime-dist-compat") }
+    tasks.register("expTest", Test) {
+      testClassesDirs = base.testClassesDirs
+      classpath = base.classpath.filter { !isRobolectric(it) } + old.filter { isRobolectric(it) }
+      jvmArgs base.jvmArgs
+      systemProperties base.systemProperties
+      maxHeapSize = base.maxHeapSize
+      doFirst { println "EXP robolectric jars: " + classpath.files.findAll { isRobolectric(it) }.collect { it.name }.sort().join(",") }
+    }
+  }
+}
