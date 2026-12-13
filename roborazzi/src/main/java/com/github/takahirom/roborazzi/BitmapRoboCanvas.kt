@@ -80,7 +80,10 @@ internal class BitmapRoboCanvas private constructor(private val bitmap: Bitmap) 
   companion object {
     /** Copies [source] as ARGB_8888, so the caller may recycle it. */
     fun copyOf(source: Bitmap): BitmapRoboCanvas =
-      BitmapRoboCanvas(source.copy(Bitmap.Config.ARGB_8888, false))
+      BitmapRoboCanvas(
+        source.copy(Bitmap.Config.ARGB_8888, false)
+          ?: throw IllegalStateException("Roborazzi could not copy the bitmap (config=${source.config})")
+      )
 
     fun empty(width: Int, height: Int): BitmapRoboCanvas =
       BitmapRoboCanvas(Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888))
