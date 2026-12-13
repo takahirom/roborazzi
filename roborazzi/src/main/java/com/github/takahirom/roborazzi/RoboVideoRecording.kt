@@ -244,6 +244,7 @@ private fun recordVideo(
   block: RoboVideoRecorderScope.() -> Unit,
   rootComponentForFrame: () -> RoboComponent,
 ) {
+  requireAwtRuntime("Recording a video")
   recordRoboVideoToFile(
     file = file,
     videoOptions = videoOptions,
@@ -253,8 +254,7 @@ private fun recordVideo(
       capture(
         rootComponent = rootComponentForFrame(),
         roborazziOptions = roborazziOptions,
-        onCanvas = onCanvas
-      )
+      ) { canvas -> onCanvas(canvas.requireAwtRoboCanvas("Recording a video")) }
     },
     block = block,
   )
