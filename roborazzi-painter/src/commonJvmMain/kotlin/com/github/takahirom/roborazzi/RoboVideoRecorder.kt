@@ -53,8 +53,8 @@ fun recordRoboVideoToFile(
     // Fail before running the block, like a still image does.
     validateGoldenFileNameOrThrow(file.absolutePath)
   }
-  val canvases = mutableListOf<AwtRoboCanvas>()
-  val captureFrameIntoList = { captureFrame { canvas -> canvases.add(canvas) } }
+  val frames = RoboVideoFrames(roborazziOptions.recordOptions.resizeScale)
+  val captureFrameIntoList = { captureFrame { canvas -> frames.add(canvas) } }
   val result = runCatching {
     clock.withManualClock {
       // Runs with the clock paused and before the first frame, so what it installs (e.g. the
@@ -67,7 +67,7 @@ fun recordRoboVideoToFile(
         captureFrame = captureFrameIntoList
       )
       scope.block()
-      recordUntilSettled(clock, videoOptions, canvases, captureFrameIntoList)
+      recordUntilSettled(clock, videoOptions, frames, captureFrameIntoList)
     }
   }
   try {
@@ -83,15 +83,15 @@ fun recordRoboVideoToFile(
       // suppressed exception and always rethrow the original first-class failure. Skip the save
       // entirely when no frame was captured (e.g. the very first capture failed) so a failed
       // recording never leaves an empty, invalid animation file behind.
-      if (canvases.isNotEmpty()) {
-        runCatching { saveAnimatedImage(file, canvases, videoOptions, roborazziOptions) }
+      if (frames.isNotEmpty()) {
+        runCatching { saveAnimatedImage(file, frames, videoOptions, roborazziOptions) }
           .exceptionOrNull()?.let { failure.addSuppressed(it) }
       }
       throw failure
     }
     if (!comparing) {
       // The block succeeded, so a save failure is a real failure and should surface normally.
-      saveAnimatedImage(file, canvases, videoOptions, roborazziOptions)
+      saveAnimatedImage(file, frames, videoOptions, roborazziOptions)
       // Report it from here rather than from each entry point, so every API (Android, Desktop and
       // previews) keeps the video through the Gradle plugin's cleanupOldScreenshots.
       reportRecordedVideo(file.absolutePath, roborazziOptions)
@@ -100,12 +100,11 @@ fun recordRoboVideoToFile(
     // Encode the actual video in the golden's format once: comparing the decoded result (instead
     // of the in-memory frames) makes a lossy GIF compare equal to a GIF golden of the same frames.
     val actualBytes = ByteArrayOutputStream().use { output ->
-      encodeAnimatedImage(file, output, canvases, videoOptions, roborazziOptions)
+      encodeAnimatedImage(file, output, frames, videoOptions, roborazziOptions)
       output.toByteArray()
     }
     // The encoded bytes are all that is compared and written from here on.
-    canvases.forEach { it.release() }
-    canvases.clear()
+    frames.close()
     compareRecordedVideo(
       goldenFile = file,
       actualBytes = actualBytes,
@@ -115,15 +114,14 @@ fun recordRoboVideoToFile(
     )
   } finally {
     // Release canvases even if saving throws so failures don't leak AwtRoboCanvas instances.
-    canvases.forEach { it.release() }
-    canvases.clear()
+    frames.close()
   }
 }
 
 private fun recordUntilSettled(
   clock: RoboVideoClock,
   videoOptions: RoboVideoOptions,
-  canvases: MutableList<AwtRoboCanvas>,
+  frames: RoboVideoFrames,
   captureFrame: () -> Unit,
 ) {
   var settleElapsedMillis = 0L
@@ -138,8 +136,8 @@ private fun recordUntilSettled(
     clock.advanceBy(stepMillis)
     captureFrame()
     settleElapsedMillis += stepMillis
-    val lastCanvas = canvases.getOrNull(canvases.size - 1) ?: return
-    val previousCanvas = canvases.getOrNull(canvases.size - 2) ?: return
+    val lastCanvas = frames.recentCanvas(0) ?: return
+    val previousCanvas = frames.recentCanvas(1) ?: return
     // Whether the UI has stopped moving is a different question from whether the video matches its
     // golden, so it ignores the user's compareOptions: loosening the comparison threshold must not
     // make recordings stop earlier and change their frame count.
@@ -157,7 +155,7 @@ private fun recordUntilSettled(
     unchangedMillis += stepMillis
     if (unchangedMillis > SETTLE_QUIET_MILLIS) {
       // The UI has settled; drop the trailing frames identical to the last changed one.
-      repeat(unchangedFrames) { canvases.removeAt(canvases.size - 1).release() }
+      repeat(unchangedFrames) { frames.removeLast() }
       return
     }
   }
@@ -175,7 +173,7 @@ private const val SETTLE_QUIET_MILLIS = 3 * 16L
 @OptIn(ExperimentalRoborazziApi::class, InternalRoborazziApi::class)
 private fun saveAnimatedImage(
   file: File,
-  canvases: List<AwtRoboCanvas>,
+  frames: RoboVideoFrames,
   videoOptions: RoboVideoOptions,
   roborazziOptions: RoborazziOptions,
 ) {
@@ -183,16 +181,16 @@ private fun saveAnimatedImage(
   // The encoders flush but do not close a stream passed to start(), so close it here (after
   // finish()) to avoid leaking the file handle.
   file.outputStream().use { outputStream ->
-    encodeAnimatedImage(file, outputStream, canvases, videoOptions, roborazziOptions)
+    encodeAnimatedImage(file, outputStream, frames, videoOptions, roborazziOptions)
   }
 }
 
-/** Encodes [canvases] to [output] in the format [file]'s extension selects. */
+/** Encodes [frames] to [output] in the format [file]'s extension selects. */
 @OptIn(ExperimentalRoborazziApi::class, InternalRoborazziApi::class)
 private fun encodeAnimatedImage(
   file: File,
   output: OutputStream,
-  canvases: List<AwtRoboCanvas>,
+  frames: RoboVideoFrames,
   videoOptions: RoboVideoOptions,
   roborazziOptions: RoborazziOptions,
 ) {
@@ -206,15 +204,15 @@ private fun encodeAnimatedImage(
   // single timeline (see RoboVideoOptions.frameStepMillis). A delay() that is not a multiple of
   // the step ends with a shorter step whose frame still plays for a full step.
   encoder.setFrameDelayMillis(videoOptions.frameStepMillis)
-  if (canvases.isNotEmpty()) {
+  if (frames.isNotEmpty()) {
     val resizeScale = roborazziOptions.recordOptions.resizeScale
     encoder.setSize(
-      canvases.maxOf { scaledDimension(it.croppedWidth, resizeScale) },
-      canvases.maxOf { scaledDimension(it.croppedHeight, resizeScale) }
+      frames.maxCroppedWidth { scaledDimension(it, resizeScale) },
+      frames.maxCroppedHeight { scaledDimension(it, resizeScale) }
     )
     encoder.setBackground(videoOptions.backgroundColor)
-    canvases.forEach { canvas ->
-      encoder.addFrame(canvas, resizeScale)
+    frames.forEachFrame { canvas, frameResizeScale ->
+      encoder.addFrame(canvas, frameResizeScale)
     }
   }
   encoder.finish()
