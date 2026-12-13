@@ -31,8 +31,15 @@ import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.UntrackedTask
 import org.gradle.work.DisableCachingByDefault
 import java.io.File
+import java.io.IOException
+import java.nio.file.FileVisitResult
 import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.NoSuchFileException
+import java.nio.file.Path
+import java.nio.file.SimpleFileVisitor
 import java.nio.file.StandardCopyOption
+import java.nio.file.attribute.BasicFileAttributes
 import javax.inject.Inject
 
 /**
@@ -83,10 +90,10 @@ abstract class PackageRoborazziAndroidTestReferenceImagesTask @Inject constructo
  * project, as a record does for a unit test. AGP pulls them with the rest of
  * `additionalTestOutputDir`.
  *
- * It copies only when the run recorded (`roborazzi.test.record`), because only a record writes
- * reference images; a compare or a verify replaces each reference image on the device with the copy
- * in the test APK, which may be older than the project's. A reference image is copied when its
- * content differs from the project's.
+ * It copies only when the run recorded (`recordRoborazzi<AndroidTest>` or `roborazzi.test.record`),
+ * because only a record writes reference images; a compare or a verify replaces each reference image
+ * on the device with the copy in the test APK, which may be older than the project's. A reference
+ * image is copied when its content differs from the project's.
  */
 @ExperimentalRoborazziApi
 @UntrackedTask(because = "It writes the reference images into the project, which the project also edits")
@@ -120,9 +127,21 @@ abstract class CopyRoborazziAndroidTestReferenceImagesTask @Inject constructor(
   @get:Internal
   val projectPath: Property<String> = objects.property(String::class.java)
 
+  /** Whether the build runs the connected test task. */
+  @get:Input
+  val connectedTestInGraph: Property<Boolean> = objects.property(Boolean::class.java)
+
+  @get:Internal
+  internal val connectedTestRun: Property<AndroidTestRunService> = objects.property(AndroidTestRunService::class.java)
+
   @TaskAction
   fun copyReferenceImages() {
     if (!recording.get()) return
+    if (connectedTestInGraph.get() && !connectedTestRun.get().executed) {
+      // Skipped, for example by onlyIf: the pulled output is from an earlier run.
+      logger.warn("Roborazzi: the connected test did not run, so no reference image is copied into ${referenceImageDir.get().asFile}")
+      return
+    }
     if (!additionalTestOutputEnabled.get()) {
       logger.warn("Roborazzi: android.enableAdditionalTestOutput is false, so no reference image is copied into ${referenceImageDir.get().asFile}")
       return
@@ -165,11 +184,18 @@ internal fun requireSeparateOutputDirs(separateOutputDirs: Boolean, projectPath:
   )
 }
 
+/** Whether a connected test task ran its actions in this build. */
+internal abstract class AndroidTestRunService : BuildService<BuildServiceParameters.None> {
+  @Volatile
+  var executed: Boolean = false
+}
+
 internal fun registerAndroidTestGoldenTasks(
   project: Project,
   androidTest: AndroidTest,
   outputDir: Provider<Directory>,
   separateOutputDirs: Provider<Boolean>,
+  recording: Provider<Boolean>,
 ) {
   val variantSlug = androidTest.name.replaceFirstChar { it.uppercaseChar() }
   // Next to <output dir>/<variant>, where the unit test tasks keep the screenshots of each variant
@@ -192,6 +218,14 @@ internal fun registerAndroidTestGoldenTasks(
   }
   androidTest.sources.assets?.addGeneratedSourceDirectory(packageTask) { it.outputDir }
 
+  val connectedTaskName = "connected$variantSlug"
+  val connectedTestRunService = project.gradle.sharedServices.registerIfAbsent(
+    "roborazzi-androidTestRun-${project.path}-$variantSlug",
+    AndroidTestRunService::class.java
+  ) {}
+  val connectedTestInGraph = project.objects.property(Boolean::class.java).convention(false)
+  val connectedTaskPath = "${project.path.removeSuffix(":")}:$connectedTaskName"
+  project.gradle.taskGraph.whenReady { graph -> connectedTestInGraph.set(graph.hasTask(connectedTaskPath)) }
   val copyTask = project.tasks.register(
     "copyRoborazzi${variantSlug}ReferenceImages",
     CopyRoborazziAndroidTestReferenceImagesTask::class.java
@@ -199,18 +233,30 @@ internal fun registerAndroidTestGoldenTasks(
     task.description = "Copies the reference images connected$variantSlug recorded into <roborazzi output dir>/${androidTest.name}."
     task.additionalTestOutputDir.convention(project.layout.buildDirectory.dir(androidTestAdditionalOutputPath(androidTest.name)))
     task.referenceImageDir.set(referenceImageDir)
-    task.recording.set(project.providers.gradleProperty("roborazzi.test.record").map(String::toBoolean).orElse(false))
+    task.recording.set(recording)
     task.additionalTestOutputEnabled.set(
       project.providers.gradleProperty("android.enableAdditionalTestOutput").map(String::toBoolean).orElse(true)
     )
     task.separateOutputDirs.set(separateOutputDirs)
     task.projectPath.set(project.path)
+    task.connectedTestInGraph.set(connectedTestInGraph)
+    task.connectedTestRun.set(connectedTestRunService)
     task.usesService(referenceImageDirService)
+    task.usesService(connectedTestRunService)
   }
-  val connectedTaskName = "connected$variantSlug"
+  val pulledOutputDir = project.layout.buildDirectory.dir(androidTestAdditionalOutputPath(androidTest.name))
   // The connected task is registered after the variant callbacks, so it is matched by name.
   project.tasks.configureEach { task ->
-    if (task.name == connectedTaskName) task.finalizedBy(copyTask)
+    if (task.name == connectedTaskName) {
+      task.finalizedBy(copyTask)
+      task.usesService(connectedTestRunService)
+      task.doFirst {
+        // AGP clears an earlier run's output only once its own action starts, so a failure before
+        // that would leave the earlier run's reference images to be copied as this run's.
+        clearPulledRoborazziOutput(pulledOutputDir.get().asFile)
+        connectedTestRunService.get().executed = true
+      }
+    }
   }
 }
 
@@ -306,6 +352,55 @@ private fun replaceAtomically(source: File, target: File) {
   } finally {
     temp.delete()
   }
+}
+
+/**
+ * Deletes the Roborazzi output pulled from each device into [additionalTestOutputDir]. A link is
+ * deleted, not followed, so nothing outside that directory goes. Throws when something stays.
+ */
+internal fun clearPulledRoborazziOutput(additionalTestOutputDir: File) {
+  try {
+    // A missing directory means nothing was pulled; any other failure to read it is an error.
+    val deviceDirs = try {
+      Files.newDirectoryStream(additionalTestOutputDir.toPath()).use { it.toList() }
+    } catch (e: NoSuchFileException) {
+      return
+    }
+    deviceDirs
+      .filter { readAttributesOrNull(it)?.isDirectory == true }
+      .map { it.resolve("roborazzi") }
+      .filter { readAttributesOrNull(it) != null }
+      .forEach(::deleteWithoutFollowingLinks)
+  } catch (e: IOException) {
+    throw GradleException(
+      "Roborazzi: could not delete the output an earlier connected test pulled into $additionalTestOutputDir",
+      e
+    )
+  }
+}
+
+/** The attributes of [path] itself, not of what a link points to, or null when it does not exist. */
+private fun readAttributesOrNull(path: Path): BasicFileAttributes? =
+  try {
+    Files.readAttributes(path, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+  } catch (e: NoSuchFileException) {
+    null
+  }
+
+private fun deleteWithoutFollowingLinks(root: Path) {
+  // walkFileTree follows no link: it visits a link as a file.
+  Files.walkFileTree(root, object : SimpleFileVisitor<Path>() {
+    override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
+      Files.delete(file)
+      return FileVisitResult.CONTINUE
+    }
+
+    override fun postVisitDirectory(dir: Path, exc: IOException?): FileVisitResult {
+      if (exc != null) throw exc
+      Files.delete(dir)
+      return FileVisitResult.CONTINUE
+    }
+  })
 }
 
 /** AGP's default for the connected test task's additional output; AGP 8 and 9 both use it. */
