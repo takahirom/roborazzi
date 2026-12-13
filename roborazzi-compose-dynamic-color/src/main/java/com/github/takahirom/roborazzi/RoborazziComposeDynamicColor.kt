@@ -2,6 +2,9 @@ package com.github.takahirom.roborazzi
 
 import android.os.Build
 import com.github.takahirom.roborazzi.dynamiccolor.DynamicColorRegistry
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowResources
 
 /**
  * Applies dynamic Material You system colors (`android.R.color.system_*`) for the given
@@ -32,7 +35,17 @@ class RoborazziComposeWallpaperOption(private val wallpaper: Int) :
 
   override fun configure(configBuilder: RoborazziComposeSetupOption.ConfigBuilder) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-    DynamicColorRegistry.setSeedColor(seedColorForWallpaper(wallpaper))
+    val seedColor = seedColorForWallpaper(wallpaper)
+    if (seedColor != null) {
+      val resourcesShadow = Shadow.extract<Any>(RuntimeEnvironment.getApplication().resources)
+      check(resourcesShadow.javaClass != ShadowResources::class.java) {
+        "wallpaper($wallpaper) requires @Config(shadows = [RoborazziShadowDynamicColorResources::class, " +
+          "RoborazziShadowDynamicColorResources.Theme::class]) on your Robolectric test class " +
+          "(or a custom @Implements(Resources::class) shadow delegating to " +
+          "RoborazziShadowDynamicColorResources.resolveDynamicColor)."
+      }
+    }
+    DynamicColorRegistry.setSeedColor(seedColor)
   }
 
   override fun beforeCapture() = Unit
