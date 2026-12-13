@@ -3,6 +3,7 @@ package com.github.takahirom.roborazzi
 import android.app.Activity
 import android.content.res.Resources
 import android.util.TypedValue
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Wallpapers
@@ -167,6 +168,30 @@ class ComposeWallpaperOptionTest {
     assertEquals(defaultColor, currentAccentColor())
   }
 
+  @Test fun setupFailureRestoresDefaultSystemColors() {
+    val defaultColor = currentAccentColor()
+    val failure = ExpectedFailure()
+
+    assertFailure(failure) {
+      capture(Wallpapers.RED_DOMINATED_EXAMPLE, failingSetupOption(failure))
+    }
+
+    assertEquals(defaultColor, currentAccentColor())
+    assertEquals(defaultColor, captureAccentColor(wallpaper = null))
+  }
+
+  @Test fun scenarioCreationFailureRestoresDefaultSystemColors() {
+    val defaultColor = currentAccentColor()
+    val failure = ExpectedFailure()
+
+    assertFailure(failure) {
+      capture(Wallpapers.RED_DOMINATED_EXAMPLE, failingScenarioCreatorOption(failure))
+    }
+
+    assertEquals(defaultColor, currentAccentColor())
+    assertEquals(defaultColor, captureAccentColor(wallpaper = null))
+  }
+
   // API < 31 has no dynamic color system resources; wallpaper() must be a safe no-op.
   @Config(sdk = [30])
   @Test fun wallpaperOnApi30IsNoOpWithoutCrash() {
@@ -252,9 +277,17 @@ class ComposeWallpaperOptionTest {
     )
   }
 
+  private fun captureAccentColor(wallpaper: Int?): Int {
+    var capturedColor = 0
+    capture(wallpaper = wallpaper) { color, _ ->
+      capturedColor = color
+    }
+    return capturedColor
+  }
+
   private fun capture(
     wallpaper: Int?,
-    extraOptions: Array<RoborazziComposeOption> = emptyArray(),
+    vararg extraOptions: RoborazziComposeOption,
     onColorsRead: (contextColor: Int, systemColor: Int) -> Unit = { _, _ -> },
   ) {
     captureRoboImage(
@@ -297,6 +330,21 @@ class ComposeWallpaperOptionTest {
 
   private var captureIndex = 0
   private class ExpectedFailure : RuntimeException()
+
+  private fun failingSetupOption(failure: Throwable) = object : RoborazziComposeSetupOption {
+    override fun configure(configBuilder: RoborazziComposeSetupOption.ConfigBuilder) {
+      throw failure
+    }
+  }
+
+  private fun failingScenarioCreatorOption(failure: Throwable) =
+    object : RoborazziComposeActivityScenarioCreatorOption {
+      override fun createScenario(
+        chain: () -> ActivityScenario<out ComponentActivity>,
+      ): ActivityScenario<out ComponentActivity> {
+        throw failure
+      }
+    }
 
   private fun assertFailure(expected: ExpectedFailure, block: () -> Unit) {
     try {
