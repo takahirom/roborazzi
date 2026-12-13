@@ -72,6 +72,7 @@ dependencies {
 
 // replaced by dependency substitution
   testImplementation("io.github.takahirom.roborazzi:roborazzi-compose-preview-scanner-support:0.1.0")
+  testImplementation("io.github.takahirom.roborazzi:roborazzi-compose-dynamic-color:0.1.0")
   testImplementation(libs.junit)
   testImplementation(libs.robolectric)
   testImplementation(libs.composable.preview.scanner)
