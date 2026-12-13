@@ -781,10 +781,6 @@ internal fun capture(
   }
 }
 
-
-/**
- * GIFs and videos draw with AWT, which an Android runtime does not have.
- */
 /**
  * Fails before any capture starts, so the error is not thrown later from a callback posted to
  * the main looper, where it would crash the process on an Android runtime.
@@ -796,6 +792,9 @@ internal fun requireAwtRuntime(feature: String) {
   }
 }
 
+/**
+ * GIFs and videos draw with AWT, which an Android runtime does not have.
+ */
 internal fun RoboCanvas.requireAwtRoboCanvas(feature: String): AwtRoboCanvas =
   this as? AwtRoboCanvas ?: throw UnsupportedOperationException(
     "$feature is not supported on an Android runtime (device, emulator, apksim)"
