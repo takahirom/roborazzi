@@ -30,7 +30,7 @@ import java.io.File
 @OptIn(ExperimentalRoborazziApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = RobolectricDeviceQualifiers.NexusOne)
+@Config(sdk = [34, 35], qualifiers = RobolectricDeviceQualifiers.NexusOne)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class RenderThreadClockAfterOtherShadowTest {
   @get:Rule

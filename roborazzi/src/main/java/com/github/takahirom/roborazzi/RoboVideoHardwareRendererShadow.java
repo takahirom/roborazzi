@@ -270,7 +270,6 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
     throw unsupported("no frame drawn during the recording went through Roborazzi's HardwareRenderer shadow");
   }
 
-  /** End of a recording. Later frames keep host-rate time, shifted above the recorded VSYNCs. */
   /** Asks Robolectric whether it captures the window with HWUI, as its PixelCopy shadow does. */
   private static boolean robolectricCapturesThroughHwui(Callable<View> capturedWindow) {
     Method canTakeScreenshot;
@@ -292,6 +291,7 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
     }
   }
 
+  /** End of a recording. Later frames keep host-rate time, shifted above the recorded VSYNCs. */
   static synchronized void stopRecording() {
     if (!active) return;
     active = false;
@@ -323,7 +323,8 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
       if (recordingFrame) {
         // Robolectric's clock when the frame is synced, not the given VSYNC: Robolectric 4.17+ has
         // already moved that to host time. Robolectric's looper is paused while the frame is drawn,
-        // so this is the frame's time, the same every run.
+        // so this is the same every run. It can be up to a frame later than the frame's VSYNC when
+        // Choreographer runs a frame late.
         passed = robolectricUptimeNanos() + recordingOffset;
       } else if (HWUI[RECORDED] != 0) {
         passed = given + HWUI[SHIFT];
@@ -373,8 +374,8 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
         frameInfo[v] = given;
       }
     }
-    // Mapped = HWUI got the rewritten VSYNC. A dropped frame is not counted against it: HWUI also
-    // drops frames for reasons the rewrite cannot cause (no surface, nothing to draw), as stock does.
+    // Counts frames that HWUI got with the rewritten VSYNC, so checkRecordedFrame can tell that the
+    // recording went through this shadow.
     if (recordingFrame) {
       mappedWhileActive.incrementAndGet();
     }
