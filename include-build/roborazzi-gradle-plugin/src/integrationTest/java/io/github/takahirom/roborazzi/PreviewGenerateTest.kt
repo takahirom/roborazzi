@@ -311,17 +311,6 @@ class GeneratePreviewTestTest {
   @Test
   fun whenDynamicColorDependencyIsNotAddedShouldOmitDynamicColorShadows() {
     RoborazziGradleRootProject(testProjectDir).previewModule.apply {
-      // Remove wallpaper from the temp copy of the fixture so this test exercises a project
-      // with no wallpaper previews and no roborazzi-compose-dynamic-color dependency.
-      val previewsFile = testProjectDir.root.resolve(
-        "${PreviewModule.moduleName}/src/main/java/com/github/takahirom/preview/tests/Previews.kt"
-      )
-      previewsFile.writeText(
-        previewsFile.readText()
-          .replace("  wallpaper = Wallpapers.GREEN_DOMINATED_EXAMPLE,\n", "")
-          .replace("import androidx.compose.ui.tooling.preview.Wallpapers\n", "")
-      )
-
       record()
 
       checkHasImages()
