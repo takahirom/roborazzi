@@ -107,6 +107,26 @@ class RoborazziGradleProjectTest {
   }
 
   @Test
+  fun androidRuntimeExperimentalSupportAddsNoTaskWhileItIsOff() {
+    RoborazziGradleRootProject(testProjectDir).appModule.apply {
+      val output = tasksAll().output
+
+      assert(!output.contains("generateRoborazzi")) { output }
+    }
+  }
+
+  @Test
+  fun androidRuntimeExperimentalSupportReportsAfterTheConnectedTest() {
+    RoborazziGradleRootProject(testProjectDir).appModule.apply {
+      val output = connectedDebugAndroidTestDryRun(ANDROID_RUNTIME_EXPERIMENTAL_ENABLED).output
+
+      val connected = output.indexOf(":app:connectedDebugAndroidTest SKIPPED")
+      val report = output.indexOf(":app:generateRoborazziDebugAndroidTestReport SKIPPED")
+      assert(connected >= 0 && report > connected) { output }
+    }
+  }
+
+  @Test
   fun clear() {
     RoborazziGradleRootProject(testProjectDir).appModule.apply {
       record()
