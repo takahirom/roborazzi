@@ -308,7 +308,48 @@ class GeneratePreviewTestTest {
     }
   }
 
+  @Test
+  fun whenDynamicColorDependencyIsNotAddedShouldOmitDynamicColorShadows() {
+    RoborazziGradleRootProject(testProjectDir).previewModule.apply {
+      // Remove wallpaper from the temp copy of the fixture so this test exercises a project
+      // with no wallpaper previews and no roborazzi-compose-dynamic-color dependency.
+      val previewsFile = testProjectDir.root.resolve(
+        "${PreviewModule.moduleName}/src/main/java/com/github/takahirom/preview/tests/Previews.kt"
+      )
+      previewsFile.writeText(
+        previewsFile.readText()
+          .replace("  wallpaper = Wallpapers.GREEN_DOMINATED_EXAMPLE,\n", "")
+          .replace("import androidx.compose.ui.tooling.preview.Wallpapers\n", "")
+      )
 
+      record()
+
+      checkHasImages()
+      val generatedSource = readGeneratedTestClass("RoborazziPreviewParameterizedTests")
+      assert(!generatedSource.contains("RoborazziShadowDynamicColorResources")) {
+        "Expected generated test class not to reference RoborazziShadowDynamicColorResources when roborazzi-compose-dynamic-color is absent:\n$generatedSource"
+      }
+    }
+  }
+
+  @Test
+  fun whenDynamicColorDependencyIsAddedShouldRegisterDynamicColorShadows() {
+    RoborazziGradleRootProject(testProjectDir).previewModule.apply {
+      buildGradle.includeDynamicColorDependency = true
+
+      record()
+
+      checkHasImages()
+      val generatedSource = readGeneratedTestClass("RoborazziPreviewParameterizedTests")
+      assert(
+        generatedSource.contains(
+          "@Config(shadows = [RoborazziShadowDynamicColorResources::class, RoborazziShadowDynamicColorResources.Theme::class])"
+        )
+      ) {
+        "Expected generated test class to register dynamic color shadows when roborazzi-compose-dynamic-color is added:\n$generatedSource"
+      }
+    }
+  }
 }
 
 class PreviewModule(
@@ -325,6 +366,7 @@ class PreviewModule(
     private val PATH = moduleName + "/build.gradle.kts"
     var isKmp = false
     var includePreviewScannerSupportDependenciy = true
+    var includeDynamicColorDependency = false
     var composablePreviewScannerVersion = "0.10.0"
     var useKsp = false
     var generatedTestClassCount: Int? = null
@@ -494,6 +536,13 @@ class PreviewModule(
         } else {
           ""
         }
+        val dynamicColorDependency = if (includeDynamicColorDependency) {
+          """
+          testImplementation("io.github.takahirom.roborazzi:roborazzi-compose-dynamic-color:0.1.0")
+          """.trimIndent()
+        } else {
+          ""
+        }
         """
   plugins {
     id("com.android.application")
@@ -537,6 +586,7 @@ class PreviewModule(
 
     // replaced by dependency substitution
     $previewScannerSupportDependency
+    $dynamicColorDependency
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.compose.ui.test.junit4)
@@ -706,5 +756,15 @@ class PreviewModule(
     assert(generatedFile.exists()) {
       "Expected generated test class $className.kt to exist at ${generatedFile.absolutePath}"
     }
+  }
+
+  fun readGeneratedTestClass(className: String): String {
+    val generatedFile = testProjectDir.root.resolve(
+      "$moduleName/build/generated/roborazzi/preview-screenshot/debug/com/github/takahirom/roborazzi/$className.kt"
+    )
+    assert(generatedFile.exists()) {
+      "Expected generated test class $className.kt to exist at ${generatedFile.absolutePath}"
+    }
+    return generatedFile.readText()
   }
 }
