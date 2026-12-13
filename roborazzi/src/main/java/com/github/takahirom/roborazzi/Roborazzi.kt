@@ -281,7 +281,7 @@ fun Bitmap.captureRoboImage(
     throw IllegalStateException("AccessibilityLegend is not supported for Bitmap captureRoboImage()")
   }
   val image = this
-  val canvas = AwtRoboCanvas(
+  val canvas = if (isOnAndroidRuntime()) BitmapRoboCanvas.copyOf(image) else AwtRoboCanvas(
     bitmap = image,
     bufferedImageType = roborazziOptions.recordOptions.pixelBitConfig.toBufferedImageType()
   )
@@ -464,7 +464,7 @@ fun ViewInteraction.captureAndroidView(
     handler.postAtFrontOfQueue {
       this@captureAndroidView.perform(
         ImageCaptureViewAction(roborazziOptions) { canvas, _ ->
-          canvases.addIfChanged(canvas, roborazziOptions)
+          canvases.addIfChanged(canvas.requireAwtRoboCanvas("Capturing a GIF"), roborazziOptions)
         }
       )
     }
@@ -517,7 +517,7 @@ fun ViewInteraction.captureAndroidView(
     // If there is already a screen, we should take the screenshot first not to miss the frame.
     perform(
       ImageCaptureViewAction(roborazziOptions) { canvas, _ ->
-        canvases.addIfChanged(canvas, roborazziOptions)
+        canvases.addIfChanged(canvas.requireAwtRoboCanvas("Capturing a GIF"), roborazziOptions)
       }
     )
     perform(viewTreeListenerAction)
@@ -606,7 +606,7 @@ fun SemanticsNodeInteraction.captureComposeNode(
       ),
       roborazziOptions = roborazziOptions
     ) {
-      canvases.addIfChanged(it, roborazziOptions)
+      canvases.addIfChanged(it.requireAwtRoboCanvas("Capturing a GIF"), roborazziOptions)
     }
   }
   val handler = Handler(Looper.getMainLooper())
@@ -691,7 +691,7 @@ private fun saveAllImage(
 private class ImageCaptureViewAction(
   val roborazziOptions: RoborazziOptions,
   val goldenFile: File? = null,
-  val saveAction: (AwtRoboCanvas, UiTreeDumpWriteResult) -> Unit
+  val saveAction: (RoboCanvas, UiTreeDumpWriteResult) -> Unit
 ) :
   ViewAction {
   override fun getConstraints(): Matcher<View> {
@@ -732,14 +732,21 @@ private class ImageCaptureViewAction(
 }
 
 /**
- * Copies a privately captured root image into an AWT canvas and releases the source Bitmap.
+ * Copies a privately captured root image into a canvas and releases the source Bitmap.
+ * The canvas is an [AwtRoboCanvas] under Robolectric and a [BitmapRoboCanvas] on an Android runtime.
  * Dump captures keep their component images alive for the canvas's deferred drawing.
  */
 internal fun capture(
   rootComponent: RoboComponent,
   roborazziOptions: RoborazziOptions,
-  onCanvas: (AwtRoboCanvas) -> Unit
+  onCanvas: (RoboCanvas) -> Unit
 ) {
+  if (isOnAndroidRuntime() && roborazziOptions.captureType !is RoborazziOptions.CaptureType.Screenshot) {
+    throw UnsupportedOperationException(
+      "${roborazziOptions.captureType::class.simpleName} capture is not supported on an Android runtime " +
+        "(device, emulator, apksim). Use the default screenshot capture."
+    )
+  }
   when (roborazziOptions.captureType) {
     is Dump -> captureDump(
       rootComponent = rootComponent,
@@ -758,7 +765,7 @@ internal fun capture(
       val image = rootComponent.image
         ?: throw IllegalStateException("Unable to find the image of the target root component. Does the rendering element exist?")
       val canvas = try {
-        AwtRoboCanvas(
+        if (isOnAndroidRuntime()) BitmapRoboCanvas.copyOf(image) else AwtRoboCanvas(
           bitmap = image,
           bufferedImageType = roborazziOptions.recordOptions.pixelBitConfig.toBufferedImageType()
         )
@@ -772,6 +779,14 @@ internal fun capture(
   }
 }
 
+
+/**
+ * GIFs and videos draw with AWT, which an Android runtime does not have.
+ */
+internal fun RoboCanvas.requireAwtRoboCanvas(feature: String): AwtRoboCanvas =
+  this as? AwtRoboCanvas ?: throw UnsupportedOperationException(
+    "$feature is not supported on an Android runtime (device, emulator, apksim)"
+  )
 
 fun processOutputImageAndReportWithDefaults(
   canvas: RoboCanvas,
@@ -799,7 +814,7 @@ fun processOutputImageAndReportWithDefaults(
     roborazziOptions = roborazziOptions,
     reportActualImageWritten = reportActualImageWritten,
     emptyCanvasFactory = { width, height, filled, bufferedImageType ->
-      AwtRoboCanvas(
+      if (isOnAndroidRuntime()) BitmapRoboCanvas.empty(width, height) else AwtRoboCanvas(
         width = width,
         height = height,
         filled = filled,
@@ -807,10 +822,15 @@ fun processOutputImageAndReportWithDefaults(
       )
     },
     canvasFactoryFromFile = { file, bufferedImageType ->
-      AwtRoboCanvas.load(file, bufferedImageType, roborazziOptions.recordOptions.imageIoFormat)
+      if (isOnAndroidRuntime()) BitmapRoboCanvas.load(file)
+      else AwtRoboCanvas.load(file, bufferedImageType, roborazziOptions.recordOptions.imageIoFormat)
     },
     comparisonCanvasFactory = { goldenCanvas, actualCanvas, resizeScale, bufferedImageType ->
-      AwtRoboCanvas.generateCompareCanvas(
+      if (isOnAndroidRuntime()) BitmapRoboCanvas.generateCompareCanvas(
+        golden = goldenCanvas as BitmapRoboCanvas,
+        actual = actualCanvas as BitmapRoboCanvas,
+        actualResizeScale = resizeScale,
+      ) else AwtRoboCanvas.generateCompareCanvas(
         AwtRoboCanvas.Companion.ComparisonCanvasParameters.create(
           goldenCanvas = goldenCanvas as AwtRoboCanvas,
           newCanvas = actualCanvas as AwtRoboCanvas,

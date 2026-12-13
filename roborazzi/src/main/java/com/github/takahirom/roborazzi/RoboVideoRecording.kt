@@ -253,8 +253,7 @@ private fun recordVideo(
       capture(
         rootComponent = rootComponentForFrame(),
         roborazziOptions = roborazziOptions,
-        onCanvas = onCanvas
-      )
+      ) { canvas -> onCanvas(canvas.requireAwtRoboCanvas("Recording a video")) }
     },
     block = block,
   )
