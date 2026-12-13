@@ -104,6 +104,67 @@ fun ComposablePreview<AndroidPreviewInfo>.captureRoboImage(
 }
 
 /**
+ * The [ComposeTestRule] registered through [RoborazziComposeOptions.Builder.composeTestRule], or
+ * null when these options carry none.
+ */
+@ExperimentalRoborazziApi
+fun RoborazziComposeOptions.composeTestRuleOrNull(): ComposeTestRule? =
+  allOptions().filterIsInstance<RoborazziComposeTestRuleOption>().lastOrNull()?.rule
+
+/**
+ * Records this preview as a video (an animated image), the video counterpart of [captureRoboImage].
+ * The whole screen is recorded, see [recordScreenRoboVideo].
+ *
+ * The preview is rendered with [roborazziComposeOptions], and its Compose clock is driven through
+ * [composeRule]. Any rule of the running test works, for example `createEmptyComposeRule()`; it
+ * does not have to be the rule that launches the activity. By default it is the rule registered in
+ * [roborazziComposeOptions]. [block] runs with the Compose clock paused; call `delay()` in it to
+ * advance virtual time. The preview is composed inside the recording, so its entrance animations
+ * are captured. Recording continues after [block] until the UI settles.
+ *
+ * As in [captureRoboImage], the capture options of [roborazziComposeOptions] run before the first
+ * frame, so for example `manualAdvance` advances the clock before recording starts.
+ *
+ * Like [recordScreenRoboVideo], this is a no-op unless the Roborazzi task is recording.
+ */
+@ExperimentalRoborazziApi
+fun ComposablePreview<AndroidPreviewInfo>.recordRoboVideo(
+  filePath: String,
+  videoOptions: RoboVideoOptions = RoboVideoOptions(),
+  roborazziOptions: RoborazziOptions = provideRoborazziContext().options,
+  roborazziComposeOptions: RoborazziComposeOptions = this.toRoborazziComposeOptions(),
+  composeRule: ComposeTestRule? = roborazziComposeOptions.composeTestRuleOrNull(),
+  block: RoboVideoRecorderScope.() -> Unit = {},
+) {
+  if (!roborazziOptions.taskType.isRecording()) return
+  val rule = requireNotNull(composeRule) {
+    "recordRoboVideo needs a ComposeTestRule. Pass composeRule or add one to " +
+      "roborazziComposeOptions with composeTestRule(...)."
+  }
+  val composablePreview = this
+  @OptIn(InternalRoborazziApi::class)
+  runWithRoborazziComposeActivity(
+    roborazziComposeOptions = roborazziComposeOptions,
+    content = { composablePreview() },
+  ) { scenario, configuredContent ->
+    recordScreenRoboVideoAfterSetup(
+      composeRule = rule,
+      file = fileWithRecordFilePathStrategy(filePath),
+      videoOptions = videoOptions,
+      roborazziOptions = roborazziOptions,
+      // Installed while the clock is paused and before frame 0, so the first frame shows the
+      // preview and its entrance animations are recorded.
+      setup = {
+        scenario.setRoborazziContent(configuredContent)
+        rule.waitForIdle()
+        roborazziComposeOptions.beforeCapture()
+      },
+      block = block,
+    )
+  }
+}
+
+/**
  * The scale this preview is rendered at: its own [RoboComposePreviewOptions.renderScale] when it
  * declares one, otherwise [configuredScale] from the Gradle extension.
  *
@@ -348,6 +409,8 @@ data class RoborazziComposeTestRuleOption(
 ) :
   RoborazziComposeActivityScenarioCreatorOption,
   RoborazziComposeCaptureOption {
+  internal val rule: ComposeTestRule get() = composeTestRule
+
   /**
    * Kept for binary compatibility with the previous
    * `AndroidComposeTestRule<ActivityScenarioRule<out ComponentActivity>, *>` signature.
