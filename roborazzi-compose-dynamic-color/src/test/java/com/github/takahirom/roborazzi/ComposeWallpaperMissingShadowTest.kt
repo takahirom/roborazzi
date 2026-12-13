@@ -3,7 +3,7 @@ package com.github.takahirom.roborazzi
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.tooling.preview.Wallpapers
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
+import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -20,36 +20,27 @@ class ComposeWallpaperMissingShadowTest {
   @get:Rule val temporaryFolder = TemporaryFolder()
 
   @Test fun wallpaperWithoutDynamicColorShadowThrowsIllegalStateException() {
-    try {
-      captureRoboImage(
-        file = temporaryFolder.newFile("missing-shadow.png"),
-        roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record),
-        roborazziComposeOptions = RoborazziComposeOptions {
-          size(20, 20)
-          wallpaper(Wallpapers.RED_DOMINATED_EXAMPLE)
-        },
-      ) {
-        Layout(content = {}) { _, constraints ->
-          layout(constraints.minWidth, constraints.minHeight) {}
-        }
-      }
-      fail("Expected IllegalStateException when RoborazziShadowDynamicColorResources is not registered")
-    } catch (e: IllegalStateException) {
-      val message = e.message.orEmpty()
-      assertTrue(
-        "Expected RoborazziShadowDynamicColorResources in message, got: $message",
-        message.contains("RoborazziShadowDynamicColorResources"),
-      )
+    val error = assertThrows(IllegalStateException::class.java) {
+      captureWithWallpaper(Wallpapers.RED_DOMINATED_EXAMPLE)
     }
+
+    assertTrue(
+      "Expected RoborazziShadowDynamicColorResources in message, got: ${error.message}",
+      error.message.orEmpty().contains("RoborazziShadowDynamicColorResources"),
+    )
   }
 
   @Test fun wallpaperNoneWithoutDynamicColorShadowSucceeds() {
+    captureWithWallpaper(Wallpapers.NONE)
+  }
+
+  private fun captureWithWallpaper(wallpaper: Int) {
     captureRoboImage(
-      file = temporaryFolder.newFile("missing-shadow-none.png"),
+      file = temporaryFolder.newFile("missing-shadow-$wallpaper.png"),
       roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record),
       roborazziComposeOptions = RoborazziComposeOptions {
         size(20, 20)
-        wallpaper(Wallpapers.NONE)
+        wallpaper(wallpaper)
       },
     ) {
       Layout(content = {}) { _, constraints ->
