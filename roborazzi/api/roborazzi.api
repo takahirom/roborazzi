@@ -24,7 +24,6 @@ public final class com/github/takahirom/roborazzi/CaptureInternalResult {
 public class com/github/takahirom/roborazzi/RoboVideoHardwareRendererShadow : org/robolectric/shadows/ShadowNativeHardwareRenderer {
 	public fun <init> ()V
 	protected static fun nSyncAndDrawFrame (J[JI)I
-	protected fun syncAndDrawFrame (Ljava/lang/Object;)I
 }
 
 public final class com/github/takahirom/roborazzi/RoboVideoRecordingKt {

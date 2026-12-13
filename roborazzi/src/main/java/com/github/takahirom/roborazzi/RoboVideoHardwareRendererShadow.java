@@ -1,7 +1,5 @@
 package com.github.takahirom.roborazzi;
 
-import static org.robolectric.util.reflector.Reflector.reflector;
-
 import android.graphics.HardwareRenderer;
 import android.os.Build;
 import android.os.SystemClock;
@@ -12,18 +10,13 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.robolectric.RuntimeEnvironment;
-import org.robolectric.annotation.ClassName;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
-import org.robolectric.annotation.RealObject;
 import org.robolectric.shadow.api.Shadow;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowNativeHardwareRenderer;
 import org.robolectric.shadows.ShadowPausedSystemClock;
 import org.robolectric.shadows.ShadowView;
-import org.robolectric.util.reflector.Direct;
-import org.robolectric.util.reflector.ForType;
-import org.robolectric.util.reflector.WithType;
 
 /**
  * Robolectric's native HardwareRenderer shadow, except that while a video is recorded the VSYNC
@@ -46,6 +39,11 @@ import org.robolectric.util.reflector.WithType;
  *       4.17, whose VSYNC is Robolectric time, HWUI no longer snaps to host time (it is ahead), so
  *       animation follows Robolectric's clock.
  * </ul>
+ *
+ * <p>Only the static nSyncAndDrawFrame is replaced. Robolectric can leave a HardwareRenderer
+ * subclass (ThreadedRenderer) with the shadow of an earlier test after a test configures another
+ * HardwareRenderer shadow; an instance method here would then fail with a ClassCastException in
+ * tests that never record, and a static method is not affected.
  *
  * <p>Used only through {@link RoboVideoShadowProvider}, which picks Robolectric's own shadow when
  * this class does not recognise it, or when {@link #ENABLED_PROPERTY} is {@code false}.
@@ -74,29 +72,11 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
   private static final int SHIFT = 1;
   private static final int RECORDED = 2;
 
-  @RealObject private HardwareRenderer real;
-
   // Per sandbox: a recording belongs to one test, and resetAfterTest() ends it with the test.
   private static volatile boolean active;
   private static long recordingOffset;
-  private static final AtomicInteger eligibleWhileActive = new AtomicInteger();
   private static final AtomicInteger mappedWhileActive = new AtomicInteger();
-  private static final ThreadLocal<Pending> pending = new ThreadLocal<>();
   private static Support support;
-
-  private static final class Pending {
-    final long[] array;
-    final HardwareRenderer renderer;
-    final long robolectricVsync;
-    /** Set by nSyncAndDrawFrame once the rewritten VSYNC reached HWUI. */
-    boolean mapped;
-
-    Pending(long[] array, HardwareRenderer renderer, long robolectricVsync) {
-      this.array = array;
-      this.renderer = renderer;
-      this.robolectricVsync = robolectricVsync;
-    }
-  }
 
   private static long[] hwuiState() {
     // Each sandbox loads its own copy of Roborazzi, but they share the loaders above it. Use the copy
@@ -126,21 +106,20 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
 
   /** What this Robolectric offers. missing is null when everything is there. */
   static final class Support {
-    final Method parentSync; // Robolectric 4.17+; null on older versions, where the real method is stock
     final Method uptimeNanos; // null before Robolectric 4.15
     final Method nativeBinding; // used when the stock shadow does not handle nSyncAndDrawFrame
     /** The stock shadow's own nSyncAndDrawFrame when it applies to this SDK; this class hides it. */
     final Method parentNative;
-    final Field frameInfoField;
+    /** HardwareRenderer.nForceDrawNextFrame, used from SDK 35, where HWUI implements it. */
+    final Method forceDrawNextFrame;
     final int vsyncIndex;
     final String missing;
 
-    Support(Method parentSync, Method uptimeNanos, Method nativeBinding, Method parentNative, Field frameInfoField, int vsyncIndex, String missing) {
-      this.parentSync = parentSync;
+    Support(Method uptimeNanos, Method nativeBinding, Method parentNative, Method forceDrawNextFrame, int vsyncIndex, String missing) {
       this.uptimeNanos = uptimeNanos;
       this.nativeBinding = nativeBinding;
       this.parentNative = parentNative;
-      this.frameInfoField = frameInfoField;
+      this.forceDrawNextFrame = forceDrawNextFrame;
       this.vsyncIndex = vsyncIndex;
       this.missing = missing;
     }
@@ -156,11 +135,7 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
    */
   static boolean shapeSupported() {
     try {
-      Support s = support();
-      // Robolectric 4.17+ has syncAndDrawFrame(FrameInfo) in this shape; before 4.17 it has neither
-      // method. Anything else is a shape this class does not know.
-      return s.missing == null
-          && (s.parentSync != null || !hasMethodNamed("syncAndDrawFrame", "adjustFrameInfoTimes"));
+      return support().missing == null;
     } catch (Throwable t) {
       return false;
     }
@@ -176,20 +151,6 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
         && RuntimeEnvironment.getApiLevel() >= Build.VERSION_CODES.Q
         && ShadowView.useRealGraphics()
         && "hardware".equalsIgnoreCase(System.getProperty("robolectric.pixelCopyRenderMode", "hardware"));
-  }
-
-  /** 4.17+: the stock shadow's syncAndDrawFrame(FrameInfo). */
-  private static Method findParentSync(Class<?> frameInfoClass) {
-    for (Method m : ShadowNativeHardwareRenderer.class.getDeclaredMethods()) {
-      if (m.getName().equals("syncAndDrawFrame")
-          && m.getParameterCount() == 1
-          && m.getParameterTypes()[0].isAssignableFrom(frameInfoClass)
-          && m.getReturnType() == int.class) {
-        m.setAccessible(true);
-        return m;
-      }
-    }
-    return null;
   }
 
   /**
@@ -219,32 +180,25 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
     }
   }
 
-  /** Before 4.17 the stock shadow has none of these; any of them in another shape is unknown. */
-  private static boolean hasMethodNamed(String... names) {
-    for (Method m : ShadowNativeHardwareRenderer.class.getDeclaredMethods()) {
-      for (String n : names) {
-        if (m.getName().equals(n)) return true;
-      }
-    }
-    return false;
-  }
-
   static synchronized Support support() {
     if (support != null) return support;
     StringBuilder missing = new StringBuilder();
-    Method parentSync = null, uptime = null, binding = null;
-    Field fi = null;
+    Method uptime = null, binding = null, force = null;
     int vsync = -1;
     try {
-      Class<?> frameInfoClass = Class.forName("android.graphics.FrameInfo");
-      fi = frameInfoClass.getDeclaredField("frameInfo");
-      fi.setAccessible(true);
-      Field v = frameInfoClass.getDeclaredField("VSYNC");
+      Field v = Class.forName("android.graphics.FrameInfo").getDeclaredField("VSYNC");
       v.setAccessible(true);
       vsync = v.getInt(null);
-      parentSync = findParentSync(frameInfoClass);
     } catch (ReflectiveOperationException e) {
-      missing.append("android.graphics.FrameInfo fields: ").append(e).append("; ");
+      missing.append("android.graphics.FrameInfo.VSYNC: ").append(e).append("; ");
+    }
+    if (RuntimeEnvironment.getApiLevel() >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+      try {
+        force = HardwareRenderer.class.getDeclaredMethod("nForceDrawNextFrame", long.class);
+        force.setAccessible(true);
+      } catch (NoSuchMethodException e) {
+        missing.append("HardwareRenderer.nForceDrawNextFrame; ");
+      }
     }
     try {
       uptime = ShadowPausedSystemClock.class.getDeclaredMethod("uptimeNanos");
@@ -262,7 +216,7 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
         missing.append("neither the stock nSyncAndDrawFrame nor HardwareRenderer.$$robo$$nSyncAndDrawFrame$nativeBinding; ");
       }
     }
-    support = new Support(parentSync, uptime, binding, parentNative, fi, vsync, missing.length() == 0 ? null : missing.toString());
+    support = new Support(uptime, binding, parentNative, force, vsync, missing.length() == 0 ? null : missing.toString());
     return support;
   }
 
@@ -299,28 +253,21 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
       recordingOffset = ceilMs(floor - uptime);
       HWUI[RECORDED] = 1;
     }
-    eligibleWhileActive.set(0);
     mappedWhileActive.set(0);
     active = true;
   }
 
   /**
-   * Called for each captured frame before it is kept. A frame whose rewrite did not take effect
-   * already failed in syncAndDrawFrame; this catches recordings where no frame went through this
-   * shadow at all. Frame 0 is checked first, so such a recording fails before any frame is kept.
+   * Called for each captured frame before it is kept, to catch recordings where no frame went
+   * through this shadow. Frame 0 is checked first, so such a recording fails before any frame is
+   * kept.
    */
   static void checkRecordedFrame(Callable<View> capturedWindow) {
-    int eligible = eligibleWhileActive.get();
-    int mapped = mappedWhileActive.get();
-    if (eligible == 0) {
-      // Robolectric draws this frame without HWUI (e.g. before 4.14, software is its default), so no
-      // RenderThread animation is in it.
-      if (!robolectricCapturesThroughHwui(capturedWindow)) return;
-      throw unsupported("no frame drawn during the recording went through Roborazzi's HardwareRenderer shadow");
-    }
-    if (mapped != eligible) {
-      throw unsupported("the recording drew " + eligible + " frames but the VSYNC rewrite took effect on " + mapped + " of them");
-    }
+    if (mappedWhileActive.get() != 0) return;
+    // Robolectric draws this frame without HWUI (e.g. before 4.14, software is its default), so no
+    // RenderThread animation is in it.
+    if (!robolectricCapturesThroughHwui(capturedWindow)) return;
+    throw unsupported("no frame drawn during the recording went through Roborazzi's HardwareRenderer shadow");
   }
 
   /** End of a recording. Later frames keep host-rate time, shifted above the recorded VSYNCs. */
@@ -359,53 +306,6 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
   }
 
   @Implementation
-  protected int syncAndDrawFrame(@ClassName("android.graphics.FrameInfo") Object frameInfo) {
-    Support s = support();
-    if (!active || s.missing != null) {
-      return original(s, frameInfo);
-    }
-    long[] f;
-    try {
-      f = (long[]) s.frameInfoField.get(frameInfo);
-    } catch (IllegalAccessException e) {
-      throw new IllegalStateException(e);
-    }
-    long rv = f[s.vsyncIndex];
-    if (rv <= 0 || rv == Long.MAX_VALUE) {
-      return original(s, frameInfo);
-    }
-    eligibleWhileActive.incrementAndGet();
-    Pending p = new Pending(f, real, rv);
-    pending.set(p);
-    int result;
-    try {
-      result = original(s, frameInfo);
-    } finally {
-      pending.remove();
-    }
-    if (!p.mapped) {
-      // Fail at this frame, before it is captured: frame 0 is drawn first, so a Robolectric where
-      // the rewrite never works leaves no recording behind.
-      throw unsupported("a frame was drawn without the VSYNC rewrite (sync result " + result + ")");
-    }
-    return result;
-  }
-
-  /** Robolectric's own implementation: the parent shadow's method on 4.17+, else the real one. */
-  private int original(Support s, Object frameInfo) {
-    if (s.parentSync == null) {
-      return reflector(DirectRef.class, real).syncAndDrawFrame(frameInfo);
-    }
-    try {
-      return (int) s.parentSync.invoke(this, frameInfo);
-    } catch (InvocationTargetException e) {
-      throw sneaky(e.getCause());
-    } catch (IllegalAccessException e) {
-      throw new IllegalStateException(e);
-    }
-  }
-
-  @Implementation
   protected static int nSyncAndDrawFrame(long nativeProxy, long[] frameInfo, int size) {
     Support s = support();
     if (s.missing != null || s.vsyncIndex < 0 || s.vsyncIndex >= frameInfo.length) {
@@ -416,13 +316,15 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
     if (given <= 0 || given == Long.MAX_VALUE) {
       return callNative(nativeProxy, frameInfo, size);
     }
-    Pending p = pending.get();
-    boolean recordingFrame = active && p != null && p.array == frameInfo;
+    boolean recordingFrame = active;
     long passed;
     boolean force = false;
     synchronized (HWUI) {
       if (recordingFrame) {
-        passed = p.robolectricVsync + recordingOffset;
+        // Robolectric's clock when the frame is synced, not the given VSYNC: Robolectric 4.17+ has
+        // already moved that to host time. Robolectric's looper is paused while the frame is drawn,
+        // so this is the frame's time, the same every run.
+        passed = robolectricUptimeNanos() + recordingOffset;
       } else if (HWUI[RECORDED] != 0) {
         passed = given + HWUI[SHIFT];
       } else {
@@ -458,7 +360,7 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
       }
     }
     if (force) {
-      reflector(InstanceRef.class, p.renderer).forceDrawNextFrame();
+      forceDrawNextFrame(s, nativeProxy);
     }
     int result;
     if (passed == given) {
@@ -474,7 +376,6 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
     // Mapped = HWUI got the rewritten VSYNC. A dropped frame is not counted against it: HWUI also
     // drops frames for reasons the rewrite cannot cause (no surface, nothing to draw), as stock does.
     if (recordingFrame) {
-      p.mapped = true;
       mappedWhileActive.incrementAndGet();
     }
     return result;
@@ -487,6 +388,16 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
     if (target == null) throw new IllegalStateException("No nSyncAndDrawFrame to call: " + s.missing);
     try {
       return (int) target.invoke(null, nativeProxy, frameInfo, size);
+    } catch (InvocationTargetException e) {
+      throw sneaky(e.getCause());
+    } catch (IllegalAccessException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
+  private static void forceDrawNextFrame(Support s, long nativeProxy) {
+    try {
+      s.forceDrawNextFrame.invoke(null, nativeProxy);
     } catch (InvocationTargetException e) {
       throw sneaky(e.getCause());
     } catch (IllegalAccessException e) {
@@ -512,16 +423,5 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
     if (t instanceof RuntimeException) throw (RuntimeException) t;
     if (t instanceof Error) throw (Error) t;
     throw new IllegalStateException(t);
-  }
-
-  @ForType(HardwareRenderer.class)
-  interface InstanceRef {
-    void forceDrawNextFrame();
-  }
-
-  @ForType(HardwareRenderer.class)
-  interface DirectRef {
-    @Direct
-    int syncAndDrawFrame(@WithType("android.graphics.FrameInfo") Object frameInfo);
   }
 }
