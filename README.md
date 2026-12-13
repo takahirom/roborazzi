@@ -1264,7 +1264,9 @@ frame by frame, like a screenshot:
     configures its own `HardwareRenderer` shadow, or runs in `LooperMode.Mode.LEGACY`), the
     recording fails at its first frame, before it writes anything. The message names the Gradle
     property `roborazzi.video.syncRenderThreadClock`; set it to `false` to record with Robolectric's
-    own behavior. Without the Roborazzi Gradle plugin, set it as a system property of the test JVM.
+    own behavior. When the tests don't run through the Roborazzi Gradle plugin (no plugin, or an
+    IDE that starts JUnit directly), set it as a system property of the test JVM, for example
+    `-Droborazzi.video.syncRenderThreadClock=false`.
     See the [Gradle properties](https://takahirom.github.io/roborazzi/gradle-properties-options.html) page.
   - Recordings that don't use the RenderThread are not affected: below SDK 29,
     `GraphicsMode.Mode.LEGACY`, and `robolectric.pixelCopyRenderMode=software`.
