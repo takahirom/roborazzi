@@ -176,14 +176,16 @@ abstract class RoborazziPlugin : Plugin<Project> {
     val compareVariants = project.tasks.register("compareRoborazzi")
     val recordVariants = project.tasks.register("recordRoborazzi")
     val verifyAndRecordVariants = project.tasks.register("verifyAndRecordRoborazzi")
-    project.tasks.register(
-      "generateRoborazziReport",
-      GenerateRoborazziReportTask::class.java
-    ) { task ->
-      task.group = VERIFICATION_GROUP
-      task.description =
-        "Builds the Roborazzi HTML report from result JSON files, such as those of tests on an Android runtime."
-      task.reportDir.convention(project.layout.buildDirectory.dir("reports/roborazzi-generated"))
+    if (isAndroidRuntimeExperimentalEnabled(project)) {
+      project.tasks.register(
+        "generateRoborazziReport",
+        GenerateRoborazziReportTask::class.java
+      ) { task ->
+        task.group = VERIFICATION_GROUP
+        task.description =
+          "Builds the Roborazzi HTML report from result JSON files, such as those of tests on an Android runtime."
+        task.reportDir.convention(project.layout.buildDirectory.dir("reports/roborazzi-generated"))
+      }
     }
 
     // For fixing unexpected skip test
