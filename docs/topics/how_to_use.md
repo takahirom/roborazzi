@@ -129,7 +129,24 @@ bitmap.captureRoboImage()
 
 </td></tr>
 
+<tr><td>
+Experimental🧪<br/>
+✅ An image taken outside Roborazzi, such as a screenshot pulled from a device
+</td><td>
+
+```kotlin
+ImageIO.read(File("screenshot.png"))
+  .captureRoboImage("src/test/screenshots/home.png")
+```
+
+</td></tr>
+
 </table>
+
+An image taken outside Roborazzi goes through the same record, compare, and verify tasks as any other screenshot.
+It works on the host JVM, in a JVM or Robolectric test, and needs only `roborazzi-painter`.
+It does not work in a test that runs on a device, because Android has no `java.awt`.
+When the image file is made outside the test, declare it as an input of the test task, such as with `inputs.file(...)`, so that Gradle runs the test again when the file changes.
 
 ## Device configuration
 

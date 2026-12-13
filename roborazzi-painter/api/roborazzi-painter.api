@@ -148,6 +148,12 @@ public final class com/github/takahirom/roborazzi/BitmapToBufferedImageConverter
 	public final fun convert (Landroid/graphics/Bitmap;)Ljava/awt/image/BufferedImage;
 }
 
+public final class com/github/takahirom/roborazzi/BufferedImageCaptureKt {
+	public static final fun captureRoboImage (Ljava/awt/image/BufferedImage;Ljava/io/File;Lcom/github/takahirom/roborazzi/RoborazziOptions;)V
+	public static final fun captureRoboImage (Ljava/awt/image/BufferedImage;Ljava/lang/String;Lcom/github/takahirom/roborazzi/RoborazziOptions;)V
+	public static synthetic fun captureRoboImage$default (Ljava/awt/image/BufferedImage;Ljava/lang/String;Lcom/github/takahirom/roborazzi/RoborazziOptions;ILjava/lang/Object;)V
+}
+
 public abstract interface class com/github/takahirom/roborazzi/RoboVideoClock {
 	public abstract fun advanceBy (J)V
 	public abstract fun withManualClock (Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
