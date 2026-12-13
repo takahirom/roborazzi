@@ -178,17 +178,19 @@ class ComposeVideoRecordingTest {
       }
   }
 
+  // Records without a ripple: see AnimatedBoxContent for why. RenderThreadAnimationVideoTest checks
+  // that a ripple is recorded the same in every run.
   @Test
   fun recordingTheSameInteractionGivesTheSameBytes() {
-    val recordings = recordTheSameInteraction(times = 3, rippleEnabled = false)
+    val recordings = recordTheSameInteraction(times = 3)
     recordings.drop(1).forEach { assertArrayEquals(recordings.first(), it) }
   }
 
-  private fun recordTheSameInteraction(times: Int, rippleEnabled: Boolean): List<ByteArray> {
+  private fun recordTheSameInteraction(times: Int): List<ByteArray> {
     var round by mutableStateOf(0)
     composeTestRule.setContent {
       // A new key resets the content, so every recording starts from the same state.
-      key(round) { AnimatedBoxContent(rippleEnabled = rippleEnabled) }
+      key(round) { AnimatedBoxContent() }
     }
     return (0 until times).map { index ->
       round = index
@@ -224,8 +226,12 @@ internal fun RoboVideoRecorderScope.clickTwice(composeTestRule: ComposeContentTe
 internal fun AnimatedBoxContent(rippleEnabled: Boolean = false) {
   var expanded by remember { mutableStateOf(false) }
   val boxSize by animateDpAsState(if (expanded) 200.dp else 50.dp, tween(300), label = "size")
-  // A ripple's sparkle depends on Robolectric's current time, so recordings of a ripple made at
-  // different points of a test differ. Turning it off lets one test record the same video twice.
+  // The ripple is off by default. Roborazzi makes the ripple follow Robolectric's clock, so a
+  // ripple is recorded the same in every run, but its sparkle depends on Robolectric's current
+  // time. Two recordings made at different points of one test start at different times and
+  // differ, so the tests here that record twice in one test turn the ripple off.
+  // RenderThreadAnimationVideoTest records the ripple in separate tests and checks that it is the
+  // same.
   val rippleConfiguration = if (rippleEnabled) LocalRippleConfiguration.current else null
   CompositionLocalProvider(LocalRippleConfiguration provides rippleConfiguration) {
     Column(Modifier.testTag("root")) {
