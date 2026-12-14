@@ -167,6 +167,26 @@ fun recordVideo() {
 }
 ```
 
+Tests that use `runComposeUiTest { }` instead of a `ComposeTestRule` call the same functions on
+`ComposeUiTest`. `node` selects what to record (the root by default), and `setup` runs before the
+first frame, so content set there has its entrance animations (the animations that start when it
+appears) recorded:
+
+```kotlin
+@OptIn(ExperimentalRoborazziApi::class, ExperimentalTestApi::class)
+@Test
+fun recordVideoWithRunComposeUiTest() = runComposeUiTest {
+  recordRoboVideo(
+    filePath = "build/outputs/roborazzi/video.gif",
+    node = { onNodeWithTag("root") },
+    setup = { setContent { AnimatedBoxContent() } },
+  ) {
+    onNodeWithTag("toggle").performClick()
+    delay(300)
+  }
+}
+```
+
 - `RoboVideoOptions`: `fps` (default `10`), `settleTimeoutMillis` (additional virtual time to
   keep recording while the UI is still changing after the block ends; default `3000`; an
   infinite animation never settles, so it is recorded until this timeout), and
@@ -202,6 +222,33 @@ recordScreenRoboVideo(
 ) {
   composeTestRule.onNodeWithTag("toggle").performClick()
   delay(300)
+}
+```
+
+To record an Activity with `runComposeUiTest`-style tests, use `runAndroidComposeUiTest<MyActivity>`
+and `recordScreenRoboVideo()`. It also records classic Views next to Compose, and Espresso
+clicks work in the block. The Activity is launched before your test body runs, so an entrance
+animation has already finished by the first frame. View animators such as `ObjectAnimator` are not
+recorded step by step: with Robolectric's default (not paused) Choreographer, each frame advances
+the clock and runs right away, so they jump to their end value at the next frame. This also
+happens outside a recording and with a `ComposeTestRule`. To record an entrance animation, start
+without an Activity and launch it in `setup`:
+
+```kotlin
+@OptIn(ExperimentalRoborazziApi::class, ExperimentalTestApi::class)
+@Test
+fun recordActivityEntrance() = runEmptyComposeUiTest {
+  var scenario: ActivityScenario<MyActivity>? = null
+  try {
+    recordScreenRoboVideo(
+      filePath = "build/outputs/roborazzi/entrance.gif",
+      setup = { scenario = ActivityScenario.launch(MyActivity::class.java) },
+    ) {
+      delay(500)
+    }
+  } finally {
+    scenario?.close()
+  }
 }
 ```
 
