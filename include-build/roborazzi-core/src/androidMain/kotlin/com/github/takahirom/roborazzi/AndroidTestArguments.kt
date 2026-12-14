@@ -1,6 +1,8 @@
 package com.github.takahirom.roborazzi
 
 import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import java.io.FileNotFoundException
 
 internal actual fun androidTestAdditionalOutputDirectory(): String? =
   androidTestArgument("additionalTestOutputDir")?.takeIf(String::isNotBlank)?.trimEnd('/')
@@ -21,4 +23,24 @@ internal actual fun androidTestArgument(key: String): String? {
   }
   if (arguments.getString(ROBORAZZI_ANDROID_RUNTIME_EXPERIMENTAL_ENABLED) != "true") return null
   return arguments.getString(key)
+}
+
+internal actual fun restoreAndroidTestGolden(goldenFilePath: String) {
+  val outputDirectory = androidTestOutputDirectory() ?: return
+  val assetPath = androidTestGoldenAssetPath(goldenFilePath, outputDirectory) ?: return
+  // The test APK's own context: the goldens are in its assets, not in the app's.
+  val assets = InstrumentationRegistry.getInstrumentation().context.assets
+  val goldenFile = File(goldenFilePath)
+  val input = try {
+    assets.open(assetPath)
+  } catch (e: FileNotFoundException) {
+    // The project has no golden for this capture, so it is new.
+    goldenFile.delete()
+    return
+  }
+  // A failure to write the golden is not a missing golden, so it is not caught.
+  input.use {
+    goldenFile.parentFile?.mkdirs()
+    goldenFile.outputStream().use(input::copyTo)
+  }
 }

@@ -175,10 +175,7 @@ internal fun registerAndroidTestReportTask(project: Project, androidTestName: St
   ) { task ->
     task.group = VERIFICATION_GROUP
     task.description = "Builds the Roborazzi HTML report from the results of connected${variantSlug}."
-    // AGP's default for the connected test task's additional output; AGP 8 and 9 both use it.
-    task.additionalTestOutputDir.convention(
-      project.layout.buildDirectory.dir("outputs/connected_android_test_additional_output/$androidTestName/connected")
-    )
+    task.additionalTestOutputDir.convention(project.layout.buildDirectory.dir(androidTestAdditionalOutputPath(androidTestName)))
     task.reportDir.convention(project.layout.buildDirectory.dir("reports/roborazzi/$androidTestName"))
   }
   val connectedTaskName = "connected$variantSlug"
