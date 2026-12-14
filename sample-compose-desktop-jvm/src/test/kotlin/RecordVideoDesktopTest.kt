@@ -117,6 +117,28 @@ class RecordVideoDesktopTest {
   }
 
   @Test
+  fun onAdvanceTimeIsCalledBeforeEachStepOfTheMainClock() {
+    // The main clock time and the step at each call of the hook.
+    val calls = mutableListOf<Pair<Long, Long>>()
+    runDesktopComposeUiTest {
+      recordRoboVideo(
+        file = File(createTempDirectory().toFile(), "on_advance_time.gif"),
+        videoOptions = RoboVideoOptions(
+          fps = 10,
+          settleTimeoutMillis = 500,
+          onAdvanceTime = { stepMillis -> calls += mainClock.currentTime to stepMillis },
+        ),
+        roborazziOptions = record,
+        node = { onNodeWithTag("preview") },
+        setup = { setContent { PulsingBox() } },
+      )
+    }
+    assertEquals(List(5) { 100L }, calls.map { (_, stepMillis) -> stepMillis })
+    val advancedBetweenCalls = calls.zipWithNext { (time, _), (nextTime, _) -> nextTime - time }
+    assertEquals(listOf(100L, 100L, 100L, 100L), advancedBetweenCalls)
+  }
+
+  @Test
   fun settlingAtShortFrameStepsRecordsTheWholeAnimation() {
     val file = File(createTempDirectory().toFile(), "short-steps.gif")
     runDesktopComposeUiTest {

@@ -202,7 +202,8 @@ still there.
   keep recording while the UI is still changing after the block ends; default `3000`; an
   infinite animation never settles, so it is recorded until this timeout), and
   `backgroundColor` (ARGB fill for the fixed recording viewport when frames have different
-  sizes; default white).
+  sizes; default white), and `onAdvanceTime` (called with each step before the recording
+  advances virtual time; see below).
 - **Output format is chosen by the file extension:** `.gif` produces a GIF (256 colors; the
   default), `.png` a lossless, full-color APNG (Animated PNG) -- prefer `.png` when color
   fidelity matters. Only these animated-image formats are supported for now; the "video" name
@@ -282,6 +283,36 @@ recordScreenRoboVideo(
   delay(1000)
 }
 ```
+
+### Advance your app's clocks with the recording
+
+The recording advances the Compose main clock and the Robolectric main Looper, but not clocks it
+doesn't know about, such as the `TestCoroutineScheduler` behind your app's coroutines. Work your
+app schedules with `delay` then doesn't run during the recording, and after it the app lags behind
+the UI by the recorded time. `onAdvanceTime` is called with each step before the recording advances
+virtual time, in `delay()` and while it waits for the UI to settle, so you can advance those clocks
+by the same amount:
+
+```kotlin
+recordScreenRoboVideo(
+  composeRule = composeTestRule,
+  filePath = "build/outputs/roborazzi/video.gif",
+  videoOptions = RoboVideoOptions(
+    onAdvanceTime = { stepMillis ->
+      appDispatcher.scheduler.advanceTimeBy(stepMillis)
+      appDispatcher.scheduler.runCurrent()
+    },
+  ),
+) {
+  composeTestRule.onNodeWithTag("toggle").performClick()
+  delay(300)
+}
+```
+
+If your Compose rule was created with the same dispatcher (`createComposeRule(appDispatcher)`),
+advancing it in the hook also advances the Compose main clock, and the recording advances the main
+clock only by the rest of the step. Don't idle the main Looper or call `waitForIdle` in the hook.
+An exception thrown from it fails the recording.
 
 ### Compare and verify videos
 

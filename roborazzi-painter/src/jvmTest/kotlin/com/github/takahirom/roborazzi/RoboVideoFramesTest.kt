@@ -133,6 +133,63 @@ class RoboVideoFramesTest {
     )
   }
 
+  @Test
+  fun onAdvanceTimeReceivesEveryStepBeforeTheClockMoves() {
+    val events = mutableListOf<String>()
+    var frameIndex = 0
+    recordRoboVideoToFile(
+      file = File(tempDir, "hooked.png"),
+      videoOptions = RoboVideoOptions(
+        fps = 10,
+        settleTimeoutMillis = 1000,
+        onAdvanceTime = { stepMillis -> events += "hook $stepMillis" },
+      ),
+      roborazziOptions = recordOptions(resizeScale = 1.0),
+      clock = object : RoboVideoClock {
+        override fun <T> withManualClock(body: () -> T): T = body()
+        override fun advanceBy(stepMillis: Long) {
+          events += "clock $stepMillis"
+          frameIndex++
+        }
+      },
+      captureFrame = { onCanvas ->
+        onCanvas(frameCanvas(frameIndex.coerceAtMost(FRAME_COUNT - 1), BufferedImage.TYPE_INT_ARGB))
+      },
+    ) {
+      // 250ms ends with a shorter 50ms step.
+      delay(250)
+    }
+
+    // Every step of the block and of the settle phase goes to the hook first, then to the clock.
+    val steps = events.chunked(2).map { (hook, clock) ->
+      assertEquals(hook.replace("hook", "clock"), clock, "events=$events")
+      hook.removePrefix("hook ").toLong()
+    }
+    assertEquals(listOf(100L, 100L, 50L), steps.take(3), "events=$events")
+    assertEquals(true, steps.size > 3, "the settle phase also calls the hook: events=$events")
+  }
+
+  @Test
+  fun aFailingOnAdvanceTimeFailsTheRecording() {
+    val failure = assertFailsWith<IllegalStateException> {
+      recordRoboVideoToFile(
+        file = File(tempDir, "hook-failed.png"),
+        videoOptions = RoboVideoOptions(
+          fps = 10,
+          settleTimeoutMillis = 0,
+          onAdvanceTime = { error("hook failed") },
+        ),
+        roborazziOptions = recordOptions(resizeScale = 1.0),
+        clock = clockAdvancing {},
+        captureFrame = { onCanvas -> onCanvas(frameCanvas(0, BufferedImage.TYPE_INT_ARGB)) },
+      ) {
+        delay(100)
+      }
+    }
+
+    assertEquals("hook failed", failure.message)
+  }
+
   private fun recordOptions(resizeScale: Double) = RoborazziOptions(
     taskType = RoborazziTaskType.Record,
     recordOptions = RoborazziOptions.RecordOptions(resizeScale = resizeScale),

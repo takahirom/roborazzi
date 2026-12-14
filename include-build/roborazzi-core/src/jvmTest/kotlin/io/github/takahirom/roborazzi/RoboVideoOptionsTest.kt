@@ -35,4 +35,16 @@ class RoboVideoOptionsTest {
     }
     assertEquals("durationMillis must be > 0 but was 0", error.message)
   }
+
+  @Test
+  fun optionsWithTheSameValuesAreEqualWithoutAHook() {
+    assertEquals(RoboVideoOptions(), RoboVideoOptions())
+    assertEquals(RoboVideoOptions(fps = 20), RoboVideoOptions(fps = 20))
+    // Callers compiled against 1.82.0 and earlier use the constructor without onAdvanceTime.
+    val fromOldConstructor = RoboVideoOptions::class.java
+      .getConstructor(Int::class.java, Long::class.java, Int::class.java)
+      .newInstance(10, 3_000L, 0xFFFFFFFF.toInt())
+    assertEquals(RoboVideoOptions(), fromOldConstructor)
+    assertEquals(RoboVideoOptions().hashCode(), fromOldConstructor.hashCode())
+  }
 }
