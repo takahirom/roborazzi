@@ -23,6 +23,39 @@ interface RoboVideoClock {
    * next captured frame reflects the new time.
    */
   fun advanceBy(stepMillis: Long)
+
+  /**
+   * Calls [onAdvanceTime] with [stepMillis], then advances virtual time by [stepMillis] like
+   * [advanceBy]. A clock whose time [onAdvanceTime] can move itself (the Compose main clock when the
+   * hook advances the scheduler behind it) overrides this to advance only by the rest of the step,
+   * so the step is not applied twice.
+   */
+  fun advanceBy(stepMillis: Long, onAdvanceTime: (stepMillis: Long) -> Unit) {
+    onAdvanceTime(stepMillis)
+    advanceBy(stepMillis)
+  }
+}
+
+/**
+ * Calls [onAdvanceTime] with [stepMillis] and returns how much of the step is left for the clock
+ * to advance: the step minus what [onAdvanceTime] already advanced the clock that
+ * [currentTimeMillis] reads. A hook may advance the scheduler behind the Compose main clock, and
+ * advancing the clock by the whole step again would apply the step twice.
+ */
+@InternalRoborazziApi
+fun callOnAdvanceTime(
+  stepMillis: Long,
+  onAdvanceTime: (stepMillis: Long) -> Unit,
+  currentTimeMillis: () -> Long,
+): Long {
+  val timeBefore = currentTimeMillis()
+  onAdvanceTime(stepMillis)
+  val advancedByHook = currentTimeMillis() - timeBefore
+  check(advancedByHook in 0..stepMillis) {
+    "onAdvanceTime advanced the Compose main clock by ${advancedByHook}ms, but the step was " +
+      "${stepMillis}ms. Advance the clocks in onAdvanceTime by at most the step it receives."
+  }
+  return stepMillis - advancedByHook
 }
 
 /**
@@ -65,7 +98,7 @@ fun recordRoboVideoToFile(
       captureFrameIntoList()
       val scope = RoboVideoRecorderScope(
         frameStepMillis = videoOptions.frameStepMillis,
-        advanceClock = clock::advanceBy,
+        advanceClock = { stepMillis -> clock.advanceBy(stepMillis, videoOptions.onAdvanceTime) },
         captureFrame = captureFrameIntoList
       )
       scope.block()
@@ -135,7 +168,7 @@ private fun recordUntilSettled(
     // the settle phase never advances virtual time past settleTimeoutMillis.
     val stepMillis =
       minOf(videoOptions.frameStepMillis, videoOptions.settleTimeoutMillis - settleElapsedMillis)
-    clock.advanceBy(stepMillis)
+    clock.advanceBy(stepMillis, videoOptions.onAdvanceTime)
     captureFrame()
     settleElapsedMillis += stepMillis
     val lastCanvas = frames.recentCanvas(0) ?: return
