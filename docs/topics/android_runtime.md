@@ -1,4 +1,4 @@
-# Run on an Android runtime (experimental)
+# Run on an Android runtime, including apksim (experimental)
 
 > **Experimental**
 > This support is new and incomplete. The API and behaviour may change.
@@ -8,46 +8,124 @@ Roborazzi normally runs in JVM unit tests with Robolectric. It can also run in i
 (`androidTest`) on an Android runtime: an emulator, a real device, or apksim. The same
 `captureRoboImage` calls record, compare, and verify screenshots there.
 
+apksim runs an app in a process on the host, with Android's own runtime (ART) and framework, and
+no emulator. It is the reason for this support. See [With apksim](#with-apksim).
+
 ## Set up
 
-Turn the experimental support on in `gradle.properties`:
+1. Apply the Roborazzi plugin to the app module, as for unit tests (see
+   [Build setup](build_setup.md)):
 
-```properties
-roborazzi.androidRuntime.experimental.enabled=true
+   ```kotlin
+   plugins {
+     id("io.github.takahirom.roborazzi")
+   }
+
+   roborazzi {
+     // Experimental
+     separateOutputDirs.set(true)
+   }
+   ```
+
+   The reference images of connected tests are kept next to the screenshots of unit tests, so each
+   unit test task must keep its screenshots in its own directory: adding the reference images to the
+   test APK or copying them into the project fails without `separateOutputDirs`. The screenshots of
+   unit tests then move from `build/outputs/roborazzi` to a directory for each variant, such as
+   `build/outputs/roborazzi/debug`: move the ones you keep there, or record them again.
+
+2. Turn the experimental support on in `gradle.properties`:
+
+   ```properties
+   roborazzi.androidRuntime.experimental.enabled=true
+   ```
+
+   While it is off (the default), the plugin adds no task and changes nothing in the build.
+
+3. Add Roborazzi and AndroidX Test to the instrumented test dependencies. The tests run with
+   `AndroidJUnitRunner`, which a new Android Studio project already sets:
+
+   ```kotlin
+   android {
+     defaultConfig {
+       testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+     }
+   }
+   ```
+
+   ```kotlin
+   dependencies {
+     androidTestImplementation("androidx.test.ext:junit:[version]")
+     androidTestImplementation("io.github.takahirom.roborazzi:roborazzi:[version]")
+     // For Compose
+     androidTestImplementation("io.github.takahirom.roborazzi:roborazzi-compose:[version]")
+     androidTestImplementation("androidx.compose.ui:ui-test-junit4:[version]")
+   }
+   ```
+
+4. Write a test that calls `captureRoboImage` (see [Write a test](#write-a-test)).
+
+5. Connect a device, start an emulator, or start apksim (see [With apksim](#with-apksim)), and record
+   the reference images:
+
+   ```bash
+   ./gradlew :app:recordRoborazziDebugAndroidTest
+   ```
+
+   The task runs `connectedDebugAndroidTest` itself; you do not run it separately. The reference images are
+   copied into `app/build/outputs/roborazzi/debugAndroidTest` (see [Reference images](#reference-images)).
+
+6. Verify against the reference images, for example on CI. As for unit tests, keep the reference images between runs,
+   for example as a CI artifact (see [GitHub Actions](github_actions.md)), or set the output
+   directory and commit them:
+
+   ```bash
+   ./gradlew :app:verifyRoborazziDebugAndroidTest
+   ```
+
+## With apksim
+
+apksim is a hidden feature of the `android` CLI at the time of writing: it may change or go away,
+and its version follows the CLI's.
+
+1. Use AGP 9.5 or later. AGP 9.5.3 is verified; 9.0 to 9.4 are not. For AGP 8, see below.
+
+2. Start apksim with an adb daemon, and leave it running:
+
+   ```bash
+   ANDROID_CLI_APKSIM=1 android apksim -- adbd --port 5621 --headless
+   ```
+
+   The first run downloads apksim. It then shows up in `adb devices` as `127.0.0.1:5621`.
+
+3. With AGP 9.5 or later, run the Roborazzi tasks against it:
+
+   ```bash
+   ANDROID_SERIAL=127.0.0.1:5621 ./gradlew :app:recordRoborazziDebugAndroidTest
+   ```
+
+<details>
+<summary>With AGP 8</summary>
+
+AGP 8 sends the device shell commands that apksim does not accept, so `connectedAndroidTest` runs no
+tests there ("Starting 0 tests"), with or without Roborazzi. Run the tests outside Gradle instead, as
+described in [Without connected tests](#without-connected-tests). First add the directory setup it shows
+to the test, as the test APK must be built with it; then, once apksim runs (step 2), build and install
+the app and test APKs yourself:
+
+```bash
+./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+export ANDROID_SERIAL=127.0.0.1:5621
+adb install -r -t app/build/outputs/apk/debug/app-debug.apk
+adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 ```
 
-While it is off (the default), the plugin adds no task and changes nothing in the build.
+Then run the tests with `am instrument` and build the report as described there. Pass `-e roborazzi.test.record true` instead of
+`-e roborazzi.test.compare true` on the first run, as there are no reference images yet.
 
-The reference images of connected tests are kept next to the screenshots of unit tests, so each unit
-test task must keep its screenshots in its own directory. Turn on `separateOutputDirs` in each module
-whose connected tests use reference images; adding them to the test APK or copying them into the project
-fails without it:
+</details>
 
-```kotlin
-roborazzi {
-  // Experimental
-  separateOutputDirs.set(true)
-}
-```
-
-The screenshots of unit tests then move from `build/outputs/roborazzi` to a directory for each variant,
-such as `build/outputs/roborazzi/debug`: move the ones you keep there, or record them again. See
-[Build setup](build_setup.md).
-
-Add Roborazzi to the instrumented test dependencies:
-
-```kotlin
-dependencies {
-  androidTestImplementation("io.github.takahirom.roborazzi:roborazzi:<version>")
-  // For Compose
-  androidTestImplementation("io.github.takahirom.roborazzi:roborazzi-compose:<version>")
-}
-```
-
-To run connected tests on apksim, use AGP 9.5 or later. AGP 8 sends the device shell commands that
-apksim does not accept, so `connectedAndroidTest` runs no tests there ("Starting 0 tests"); with AGP 8,
-run the tests with `am instrument` and build the report as described in
-[Without connected tests](#without-connected-tests). AGP 9.5.3 is verified; 9.0 to 9.4 are not.
+Screenshots taken on apksim do not match those Robolectric takes, so the reference images of unit tests
+cannot be reused; the reference images of instrumented tests are kept apart from them anyway.
 
 ## Write a test
 
@@ -55,9 +133,11 @@ With the support on, Roborazzi writes images and result JSON files under the dir
 to connected tests as `additionalTestOutputDir`, and AGP pulls that directory to the host after the
 tests.
 
-Pass the task type as a Gradle property, as you would for a unit test:
-`-Proborazzi.test.record=true`, `-Proborazzi.test.compare=true`, or `-Proborazzi.test.verify=true`.
-The plugin passes it to the device as an instrumentation argument, so the test does not choose it.
+Choose the task type as you would for a unit test: run `recordRoborazziDebugAndroidTest`,
+`compareRoborazziDebugAndroidTest`, or `verifyRoborazziDebugAndroidTest`, or pass
+`-Proborazzi.test.record=true`, `-Proborazzi.test.compare=true`, or `-Proborazzi.test.verify=true` to
+the connected test task. The plugin passes it to the device as an instrumentation argument, so the
+test does not choose it.
 
 ```kotlin
 @RunWith(AndroidJUnit4::class)
@@ -93,21 +173,20 @@ Without a path, as in a unit test, the file name comes from the test class and m
 
 ## Reference images
 
-As for unit tests, reference images are kept in Roborazzi's output directory, `build/outputs/roborazzi` by
-default, in a directory for each connected test, next to the directory of each unit test variant:
-`app/build/outputs/roborazzi/debugAndroidTest` for `connectedDebugAndroidTest`, next to
-`app/build/outputs/roborazzi/debug` for `testDebugUnitTest`. To keep them elsewhere, for example to commit them, set the output
-directory; with `roborazzi { outputDir.set(file("src/screenshots")) }` they are in
-`app/src/screenshots/debugAndroidTest`. See [Build setup](build_setup.md).
+Reference images are kept in Roborazzi's output directory, `build/outputs/roborazzi` by default, in a
+directory for each connected test, as the screenshots of unit tests are in one for each variant with
+`separateOutputDirs`: `app/build/outputs/roborazzi/debugAndroidTest` for `connectedDebugAndroidTest`,
+next to `app/build/outputs/roborazzi/debug` for `testDebugUnitTest`. To keep them elsewhere, for example
+to commit them, set the output directory, as for unit tests (see [Build setup](build_setup.md)).
 
-- A record (`-Proborazzi.test.record=true`, also with verify or compare) copies the reference images the
+- A record (`recordRoborazziDebugAndroidTest`, or `-Proborazzi.test.record=true`, also with verify
+  or compare) copies the reference images the
   tests wrote back into that directory, after the connected test task
   (`copyRoborazziDebugAndroidTestReferenceImages`). Only reference images whose content changed are written. A
   compare or a verify alone copies nothing back.
 - Each build of the test APK packages that directory into its assets
   (`packageRoborazziDebugAndroidTestReferenceImages`). A compare or a verify compares each capture with the
-  reference image there; a capture with no reference image there is added, unless it is blank:
-  as on the JVM, it is compared with a blank image, so it is unchanged. So the reference images must be in the directory
+  reference image there, so the reference images must be in the directory
   before the test APK is built: on CI, download them before running the connected test, as in
   [GitHub Actions](github_actions.md).
 - `clearRoborazzi*` and `roborazzi.cleanupOldScreenshots` leave the directory alone; they act on the
@@ -124,24 +203,45 @@ and is not copied into the output directory.
   directory or file whose name starts with `.` or ends with `~`. A compare or a verify does not find such a reference image, so the
   record warns about it; rename it.
 - With `android.enableAdditionalTestOutput=false`, AGP pulls nothing, so nothing is copied back.
+- When the connected test task is skipped, for example by `onlyIf`, nothing is copied back.
 
 ## Run the tests and see the report
 
 ```bash
 # Record reference images
-./gradlew :app:connectedDebugAndroidTest -Proborazzi.test.record=true
+./gradlew :app:recordRoborazziDebugAndroidTest
 # Compare with them, or verify against them
-./gradlew :app:connectedDebugAndroidTest -Proborazzi.test.compare=true
-./gradlew :app:connectedDebugAndroidTest -Proborazzi.test.verify=true
+./gradlew :app:compareRoborazziDebugAndroidTest
+./gradlew :app:verifyRoborazziDebugAndroidTest
 ```
 
-Without any of these properties, captures do nothing: the tests pass, and nothing is recorded or
-reported.
+Each of these tasks runs `connectedDebugAndroidTest`. Each variant that has connected tests, by
+default the debug build type of each flavor, has its own, such as `recordRoborazziFreeDebugAndroidTest`.
+The tasks for unit tests, such as `recordRoborazziDebug` and `recordRoborazzi`, do not run connected
+tests.
 
-The properties also apply when they are in `gradle.properties`, while the experimental support is
-on. With `roborazzi.test.record=true` there, a plain connected test run records, and
-`-Proborazzi.test.verify=true` verifies and records, which overwrites a reference image that differs. Remove
-it, or override it with `-Proborazzi.test.record=false`.
+The properties do the same with the connected test task:
+
+```bash
+./gradlew :app:connectedDebugAndroidTest -Proborazzi.test.record=true
+```
+
+Without a task, a property, or a `roborazzi.test.*` instrumentation argument, such as one set in
+`testInstrumentationRunnerArguments`, captures do nothing: the tests pass, and nothing is recorded or
+reported. With such an argument, a plain connected test run takes that task type, and the reference
+images are copied back when it records.
+
+As for unit tests, a task decides the task type over the properties: with
+`roborazzi.test.record=true` in `gradle.properties`, `verifyRoborazziDebugAndroidTest` only verifies.
+The properties apply when no task is run, including when they are in `gradle.properties`, while the
+experimental support is on. With `roborazzi.test.record=true` there, a plain connected test run
+records, and `-Proborazzi.test.verify=true` verifies and records, which overwrites a reference image that
+differs. Remove it, override it with `-Proborazzi.test.record=false`, or use the tasks.
+
+An instrumentation argument passed through AGP,
+`-Pandroid.testInstrumentationRunnerArguments.roborazzi.test.record=true`, reaches the device over
+the task type, as AGP gives the command line precedence; the reference images are copied back then too, even
+with `verifyRoborazziDebugAndroidTest`.
 
 After the connected test task, even when tests fail, `generateRoborazziDebugAndroidTestReport` builds
 the report at `app/build/reports/roborazzi/debugAndroidTest/index.html`. Each variant has its own
@@ -217,9 +317,10 @@ Compared with Roborazzi in unit tests, these are the main gaps:
   [Reference images](#reference-images). When
   several devices record the same reference image, the one from the last device is kept, with a warning, so
   record on one device.
-- **The Gradle tasks do nothing for connected tests.** `recordRoborazzi*`, `compareRoborazzi*`,
-  `verifyRoborazzi*`, `verifyAndRecordRoborazzi*`, and `clearRoborazzi*` act on unit tests only. Use
-  the `roborazzi.test.*` properties with the connected test task instead.
+- **Some Gradle tasks are for unit tests only.** Connected tests have record, compare, and verify
+  tasks, such as `recordRoborazziDebugAndroidTest`, but no `verifyAndRecordRoborazzi*` or
+  `clearRoborazzi*` task, and the tasks for all variants, such as `recordRoborazzi`, run unit tests
+  only.
 - **Only the task type reaches the device.** Of the `roborazzi.*` Gradle properties, only
   `roborazzi.test.record`, `roborazzi.test.compare`, and `roborazzi.test.verify` are passed on. Others,
   such as `roborazzi.record.resizeScale` or `roborazzi.record.filePathStrategy`, are not.

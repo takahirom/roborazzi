@@ -20,6 +20,74 @@ class CopyPulledGoldensTest {
   private val deviceOutputDir = "/sdcard/Android/media/app/additional_test_output/${RoborazziReportConst.ANDROID_TEST_OUTPUT_DIR_PATH}"
 
   @Test
+  fun clearingThePulledOutputDeletesTheRoborazziOutputOfEachDevice() {
+    val pulledDir = tmpDir.newFolder("connected")
+    pull(pulledDir, "droidsim - 17", "home/top.png", byteArrayOf(1))
+    val otherToolOutput = File(pulledDir, "droidsim - 17/other/out.txt").apply { parentFile.mkdirs(); writeText("x") }
+
+    clearPulledRoborazziOutput(pulledDir)
+
+    assertFalse(File(pulledDir, "droidsim - 17/roborazzi").exists())
+    assertTrue(otherToolOutput.exists())
+  }
+
+  @Test
+  fun clearingThePulledOutputDeletesALinkButNotWhatItPointsTo() {
+    // Windows needs a privilege to create a link.
+    org.junit.Assume.assumeFalse(System.getProperty("os.name").startsWith("Windows"))
+    val pulledDir = tmpDir.newFolder("connected")
+    val referenceImage = File(tmpDir.newFolder("goldens"), "top.png").apply { writeBytes(byteArrayOf(1)) }
+    val roborazziDir = File(pulledDir, "droidsim - 17/roborazzi").apply { mkdirs() }
+    val link = java.nio.file.Files.createSymbolicLink(File(roborazziDir, "outputs").toPath(), referenceImage.parentFile.toPath())
+    val deviceLink = java.nio.file.Files.createSymbolicLink(File(pulledDir, "linked device").toPath(), File(pulledDir, "droidsim - 17").toPath())
+
+    clearPulledRoborazziOutput(pulledDir)
+
+    assertTrue(referenceImage.exists())
+    assertFalse(java.nio.file.Files.exists(link, java.nio.file.LinkOption.NOFOLLOW_LINKS))
+    assertTrue(java.nio.file.Files.isSymbolicLink(deviceLink))
+  }
+
+  @Test
+  fun clearingThePulledOutputFailsWhenItCannotDeleteIt() {
+    // A read-only directory keeps its files only from a user other than root, and not on Windows.
+    org.junit.Assume.assumeFalse(System.getProperty("os.name").startsWith("Windows"))
+    org.junit.Assume.assumeFalse(System.getProperty("user.name") == "root")
+    val pulledDir = tmpDir.newFolder("connected")
+    pull(pulledDir, "droidsim - 17", "top.png", byteArrayOf(1))
+    val outputs = File(pulledDir, "droidsim - 17/roborazzi/outputs")
+    outputs.setWritable(false)
+    try {
+      kotlin.test.assertFailsWith<org.gradle.api.GradleException> { clearPulledRoborazziOutput(pulledDir) }
+    } finally {
+      outputs.setWritable(true)
+    }
+  }
+
+  @Test
+  fun clearingThePulledOutputFailsWhenItCannotListIt() {
+    org.junit.Assume.assumeFalse(System.getProperty("os.name").startsWith("Windows"))
+    org.junit.Assume.assumeFalse(System.getProperty("user.name") == "root")
+    val pulledDir = tmpDir.newFolder("connected")
+    pull(pulledDir, "droidsim - 17", "top.png", byteArrayOf(1))
+    for (dir in listOf(pulledDir, File(pulledDir, "droidsim - 17"))) {
+      dir.setReadable(false)
+      dir.setExecutable(false)
+      try {
+        kotlin.test.assertFailsWith<org.gradle.api.GradleException>(dir.path) { clearPulledRoborazziOutput(pulledDir) }
+      } finally {
+        dir.setReadable(true)
+        dir.setExecutable(true)
+      }
+    }
+  }
+
+  @Test
+  fun clearingThePulledOutputDoesNothingWhenNothingWasPulled() {
+    clearPulledRoborazziOutput(File(tmpDir.root, "connected"))
+  }
+
+  @Test
   fun copiesARecordedGoldenIntoTheProjectWithItsPath() {
     val pulledDir = tmpDir.newFolder("connected")
     pull(pulledDir, "droidsim - 17", "home/top.png", byteArrayOf(1))

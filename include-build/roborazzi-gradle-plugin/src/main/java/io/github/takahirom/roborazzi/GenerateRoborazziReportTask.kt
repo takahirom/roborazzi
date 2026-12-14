@@ -156,13 +156,34 @@ private val ANDROID_TEST_TASK_TYPE_PROPERTIES = listOf(
 )
 
 /**
- * The instrumentation arguments that carry the Gradle properties a connected test needs to the
- * device, where Gradle properties do not reach: the switch itself and the task type, so that
- * `-Proborazzi.test.record=true` works there as it does for a unit test.
+ * The instrumentation arguments that carry what a connected test needs to the device, where Gradle
+ * properties do not reach: the switch itself and the task type, so that
+ * `-Proborazzi.test.record=true` or `recordRoborazziDebugAndroidTest` works there as it does for a
+ * unit test.
  */
-internal fun androidTestInstrumentationArguments(gradleProperties: Map<String, Any?>): Map<String, String> =
-  mapOf(ROBORAZZI_ANDROID_RUNTIME_EXPERIMENTAL_ENABLED to "true") +
-    ANDROID_TEST_TASK_TYPE_PROPERTIES.mapNotNull { key -> gradleProperties[key]?.let { key to it.toString() } }
+internal fun androidTestInstrumentationArguments(
+  gradleProperties: Map<String, Any?>,
+  tasksRun: AndroidTestRoborazziTasksRun = AndroidTestRoborazziTasksRun.NONE,
+): Map<String, String> =
+  mapOf(ROBORAZZI_ANDROID_RUNTIME_EXPERIMENTAL_ENABLED to "true") + androidTestTaskType(gradleProperties, tasksRun)
+
+/**
+ * The task type of a connected test. As for a unit test, a Roborazzi task the build runs decides
+ * it, and the `roborazzi.test.*` properties apply only when the build runs none.
+ */
+internal fun androidTestTaskType(
+  gradleProperties: Map<String, Any?>,
+  tasksRun: AndroidTestRoborazziTasksRun,
+): Map<String, String> =
+  if (tasksRun.any) {
+    mapOf(
+      "roborazzi.test.record" to tasksRun.record.toString(),
+      "roborazzi.test.compare" to tasksRun.compare.toString(),
+      "roborazzi.test.verify" to tasksRun.verify.toString(),
+    )
+  } else {
+    ANDROID_TEST_TASK_TYPE_PROPERTIES.mapNotNull { key -> gradleProperties[key]?.let { key to it.toString() } }.toMap()
+  }
 
 /** Not decided yet; off keeps every existing build unchanged. */
 private const val ANDROID_RUNTIME_EXPERIMENTAL_ENABLED_BY_DEFAULT = false
