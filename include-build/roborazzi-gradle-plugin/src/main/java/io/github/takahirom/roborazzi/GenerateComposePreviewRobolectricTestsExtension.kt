@@ -166,6 +166,7 @@ abstract class GenerateComposePreviewRobolectricTestsTask : DefaultTask() {
   abstract val annotationFilter: Property<AnnotationFilter>
 
   @get:Input
+  @ExperimentalRoborazziApi
   abstract val enableDynamicColor: Property<Boolean>
 
   @TaskAction
