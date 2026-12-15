@@ -21,9 +21,11 @@ import java.io.File
  * The Compose main clock is paused while recording. [setup] runs with the clock paused and before
  * the first frame, so install the content there (`setContent { ... }`) to record its entrance
  * animations. Frame 0 is captured right after [setup] without advancing the clock, so it shows
- * only what [setup] does synchronously (such as the first composition of `setContent`); a state
- * changed in [setup] shows from frame 1. [block] runs next; call `delay()` in it to advance
- * virtual time. Recording then continues until the UI settles (see
+ * only what [setup] does synchronously (such as the first composition of `setContent`). A state
+ * change that needs a recomposition (content already composed, before or in [setup], reads the
+ * state) shows from frame 1; a state written in [setup] before `setContent` is read by the first
+ * composition and shows in frame 0. [block] runs next; call `delay()` in it to advance virtual
+ * time. Recording then continues until the UI settles (see
  * [RoboVideoOptions.settleTimeoutMillis]). [node] is resolved again for every frame.
  *
  * ```kotlin
@@ -101,7 +103,8 @@ fun ComposeUiTest.recordRoboVideo(
  *
  * [setup] works as in [ComposeUiTest.recordRoboVideo]: it runs with the clock paused and before
  * the first frame, so content installed there has its entrance animations recorded. Frame 0 shows
- * only what [setup] does synchronously; a state changed in [setup] shows from frame 1.
+ * only what [setup] does synchronously, so a state change that needs a recomposition shows from
+ * frame 1.
  *
  * To record an Activity, call this in `runAndroidComposeUiTest<MyActivity> { }`. That Activity is
  * launched before the test body runs, so its entrance animation has finished by frame 0. To record

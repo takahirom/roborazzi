@@ -242,8 +242,8 @@ class ComposeUiTestVideoRecordingTest {
 
   /**
    * Characterizes the shared recording loop (the ComposeTestRule overloads and Desktop use it
-   * too): frame 0 is captured right after setup without a clock step, so a state written in setup
-   * shows from frame 1.
+   * too): frame 0 is captured right after setup without a clock step, so a state change that needs
+   * a recomposition shows from frame 1.
    */
   @Test
   fun stateWrittenInSetupShowsFromTheSecondFrame() {
@@ -256,6 +256,55 @@ class ComposeUiTestVideoRecordingTest {
         videoOptions = RoboVideoOptions(fps = 10, settleTimeoutMillis = 0),
         roborazziOptions = record,
         setup = { color = Color.Blue },
+      ) { delay(100) }
+    }
+    val colors = gifFrames(file).map { frame ->
+      val (r, _, b) = frame.rgbAt(frame.width / 2, frame.height / 2)
+      if (r > 0xF0 && b < 0x10) "red" else if (b > 0xF0 && r < 0x10) "blue" else "other"
+    }
+    assertEquals(listOf("red", "blue"), colors)
+  }
+
+  /**
+   * A state written in setup before setContent is read by the first composition, so frame 0
+   * already shows it.
+   */
+  @Test
+  fun stateWrittenInSetupBeforeSetContentShowsFromTheFirstFrame() {
+    val file = temporaryFolder.newFile("setup_state_before_content.gif")
+    var color by mutableStateOf(Color.Red)
+    runComposeUiTest {
+      recordRoboVideo(
+        file = file,
+        videoOptions = RoboVideoOptions(fps = 10, settleTimeoutMillis = 0),
+        roborazziOptions = record,
+        setup = {
+          color = Color.Blue
+          setContent { Box(Modifier.size(50.dp).background(color)) }
+        },
+      ) { delay(100) }
+    }
+    val colors = gifFrames(file).map { frame ->
+      val (r, _, b) = frame.rgbAt(frame.width / 2, frame.height / 2)
+      if (r > 0xF0 && b < 0x10) "red" else if (b > 0xF0 && r < 0x10) "blue" else "other"
+    }
+    assertEquals(listOf("blue", "blue"), colors)
+  }
+
+  /** A state written in setup after setContent is applied by recomposition, from frame 1. */
+  @Test
+  fun stateWrittenInSetupAfterSetContentShowsFromTheSecondFrame() {
+    val file = temporaryFolder.newFile("setup_state_after_content.gif")
+    var color by mutableStateOf(Color.Red)
+    runComposeUiTest {
+      recordRoboVideo(
+        file = file,
+        videoOptions = RoboVideoOptions(fps = 10, settleTimeoutMillis = 0),
+        roborazziOptions = record,
+        setup = {
+          setContent { Box(Modifier.size(50.dp).background(color)) }
+          color = Color.Blue
+        },
       ) { delay(100) }
     }
     val colors = gifFrames(file).map { frame ->
