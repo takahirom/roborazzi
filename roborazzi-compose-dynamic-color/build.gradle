@@ -15,7 +15,9 @@ android.namespace 'com.github.takahirom.roborazzi.compose.dynamiccolor'
 dependencies {
   api project(':roborazzi')
   api project(':roborazzi-compose')
-  implementation libs.material.color.utilities
+  implementation(libs.material.color.utilities) {
+    exclude group: "dev.drewhamilton.poko"
+  }
 
   compileOnly libs.androidx.compose.runtime
   compileOnly libs.robolectric
