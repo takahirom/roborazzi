@@ -355,6 +355,42 @@ class ComposeUiTestVideoRecordingTest {
   }
 
   @Test
+  fun onAdvanceTimeRunsAfterEachFrameAndBeforeTheMainClockMoves() {
+    // What happened, in order, with the main clock time relative to the start of the recording.
+    val events = mutableListOf<String>()
+    runComposeUiTest {
+      setContent { Box(Modifier.size(50.dp).background(Color.Red)) }
+      val startMillis = mainClock.currentTime
+      recordRoboVideo(
+        file = temporaryFolder.newFile("on_advance_time_order.gif"),
+        videoOptions = RoboVideoOptions(
+          fps = 10,
+          settleTimeoutMillis = 0,
+          onAdvanceTime = { stepMillis ->
+            events += "hook ${mainClock.currentTime - startMillis} step $stepMillis"
+          },
+        ),
+        roborazziOptions = record,
+        // node is resolved once for every frame.
+        node = {
+          events += "capture ${mainClock.currentTime - startMillis}"
+          onRoot()
+        },
+      ) { delay(200) }
+    }
+    assertEquals(
+      listOf(
+        "capture 0",
+        "hook 0 step 100",
+        "capture 100",
+        "hook 100 step 100",
+        "capture 200",
+      ),
+      events,
+    )
+  }
+
+  @Test
   fun filePathOverloadWritesTheSameVideoAsTheFileOverload() {
     val viaFile = temporaryFolder.newFile("file.gif")
     val viaPath = File(temporaryFolder.root, "path.gif")
