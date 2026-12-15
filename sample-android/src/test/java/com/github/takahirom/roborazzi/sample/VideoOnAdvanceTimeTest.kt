@@ -78,6 +78,7 @@ class VideoOnAdvanceTimeTest {
     composeTestRule.setContent { Text("content", Modifier.testTag("root")) }
     // The main clock time and the step at each call of the hook.
     val calls = mutableListOf<Pair<Long, Long>>()
+    val startMillis = composeTestRule.mainClock.currentTime
 
     composeTestRule.onNodeWithTag("root").recordRoboVideo(
       composeRule = composeTestRule,
@@ -97,6 +98,8 @@ class VideoOnAdvanceTimeTest {
 
     val advancedBetweenCalls = calls.zipWithNext { (time, _), (nextTime, _) -> nextTime - time }
     assertEquals(listOf(100L, 100L, 100L, 100L), advancedBetweenCalls)
+    // The last step too: the five 100ms steps advance the main clock by 500ms in total.
+    assertEquals(500L, composeTestRule.mainClock.currentTime - startMillis)
   }
 
   @Test
