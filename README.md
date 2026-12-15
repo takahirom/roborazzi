@@ -1290,12 +1290,15 @@ virtual time, in `delay()` and while it waits for the UI to settle, so you can a
 by the same amount:
 
 ```kotlin
+val appDispatcher = StandardTestDispatcher() // the dispatcher you inject into your app
+
 recordScreenRoboVideo(
   composeRule = composeTestRule,
   filePath = "build/outputs/roborazzi/video.gif",
   videoOptions = RoboVideoOptions(
     onAdvanceTime = { stepMillis ->
       appDispatcher.scheduler.advanceTimeBy(stepMillis)
+      // advanceTimeBy doesn't run work due exactly at the new time
       appDispatcher.scheduler.runCurrent()
     },
   ),
