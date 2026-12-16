@@ -183,6 +183,21 @@ dependencies {
 
 When `roborazzi-compose-dynamic-color` is on the unit-test compile classpath, the Gradle plugin automatically adds `@Config(shadows = [RoborazziShadowDynamicColorResources::class, RoborazziShadowDynamicColorResources.Theme::class])` to generated preview test classes. Projects that do not add this dependency see no change; if a preview sets `wallpaper` without it, that preview's test fails with a message pointing you to add `roborazzi-compose-dynamic-color`.
 
+To match Android Studio / Layoutlib preview colors in generated tests, set `"sdk" to "[34]"` (or higher) in `robolectricConfig`:
+
+```kotlin
+roborazzi {
+  generateComposePreviewRobolectricTests {
+    enable = true
+    robolectricConfig = mapOf(
+      "sdk" to "[34]",
+    )
+  }
+}
+```
+
+The plugin's default is `sdk = [33]`. Below API 34, Compose's `dynamicLightColorScheme` / `dynamicDarkColorScheme` uses Android 12–13 tonal palettes rather than API 34+ Material 3 semantic tokens, so colors will differ from Android Studio (which renders with API 34+ semantics).
+
 You can also use `wallpaper(...)` directly in manual `captureRoboImage` tests by registering the Robolectric shadows on your test class:
 
 ```kotlin
@@ -261,7 +276,7 @@ If your test already registers a custom `@Implements(Resources::class)` shadow (
 Similarly, if you have a custom `@Implements(Resources.Theme::class)` shadow, subclass `RoborazziShadowDynamicColorResources.Theme` and delegate to `super.resolveAttribute(...)` (or call `RoborazziShadowDynamicColorResources.resolveDynamicColor(outValue.resourceId)`).
 
 Notes:
-- **Android SDK**: Dynamic colors require Robolectric `sdk = [31]` or higher (API < 31 is a no-op). Use `sdk = [34]` or higher for Material 3 semantic tokens (`SPEC_2025`, matching Android Studio / Layoutlib previews).
+- **Android SDK**: Dynamic colors require Robolectric `sdk = [31]` or higher (API < 31 is a no-op). The plugin's default is `sdk = [33]`, where Compose uses tonal palettes (matching Android 13) rather than Material 3 semantic tokens (`SPEC_2025`). Set `"sdk" to "[34]"` (or higher) in `robolectricConfig` (or `@Config(sdk = [34])` in manual tests) to match Android Studio / Layoutlib previews.
 - **Kotlin stdlib**: `roborazzi-compose-dynamic-color` depends on `com.materialkolor:material-color-utilities-jvm:6.1.0`, which brings in `kotlin-stdlib` `2.4.21` (unlike `roborazzi-compose`, which keeps the pinned `kotlin-stdlib` `2.0.21`).
 
 ### Compose Multiplatform previews
