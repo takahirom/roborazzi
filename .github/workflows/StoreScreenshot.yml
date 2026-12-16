@@ -45,57 +45,9 @@ jobs:
         with:
           gradle-version: wrapper
 
-      # Robolectric downloads android-all jars into ~/.m2 at test runtime, which
-      # setup-gradle does not cache. Restore them so each run does not fetch them
-      # again. The jars do not depend on the OS, so every job shares one entry,
-      # keyed only by the Robolectric versions; the Actions cache is near its
-      # 10GB limit. Only the main run of test.yaml's `test` job saves it, as it
-      # runs the tests of every module and so fetches every jar the others need.
-      - name: Compute Robolectric cache key
-        id: robolectric-key
-        run: echo "key=robolectric-$(grep -E '^robolectric(-android-all)? = ' gradle/libs.versions.toml | shasum -a 256 | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      - name: Set up Robolectric SDK cache
+        uses: ./.github/actions/setup-robolectric-cache
 
-      - name: Restore Robolectric jars
-        id: robolectric-cache
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ~/.m2/repository/org/robolectric
-          key: ${{ steps.robolectric-key.outputs.key }}
-          restore-keys: |
-            robolectric-
-
-      # Preload the SDKs used by RenderThread tests when the shared jar cache
-      # does not have them. Keep retries outside the Robolectric test JVM.
-      - name: Prefetch RenderThread Robolectric SDK jars
-        timeout-minutes: 8
-        continue-on-error: true
-        shell: bash
-        run: |
-          set -euo pipefail
-          mirror=https://maven-central.storage-download.googleapis.com/maven2
-          group_path=org/robolectric/android-all-instrumented
-          for version in \
-            9-robolectric-4913185-2-i7 \
-            12-robolectric-7732740-i7 \
-            14-robolectric-10818077-i7; do
-            artifact="android-all-instrumented-$version.jar"
-            cache_dir="$HOME/.m2/repository/$group_path/$version"
-            [ ! -s "$cache_dir/$artifact" ] || continue
-            mkdir -p "$cache_dir"
-            tmp=$(mktemp -d "$cache_dir/.prefetch.XXXXXX")
-            trap 'rm -rf "$tmp"' EXIT
-            url="$mirror/$group_path/$version/$artifact"
-            curl --fail --silent --show-error --location --retry 3 --retry-all-errors \
-              --connect-timeout 15 --max-time 120 --retry-max-time 150 \
-              "$url.sha512" -o "$tmp/$artifact.sha512"
-            curl --fail --silent --show-error --location --retry 3 --retry-all-errors \
-              --connect-timeout 15 --max-time 120 --retry-max-time 150 \
-              "$url" -o "$tmp/$artifact"
-            (cd "$tmp" && printf '%s  %s\n' "$(cat "$artifact.sha512")" "$artifact" | shasum -a 512 --check --strict)
-            mv "$tmp/$artifact" "$cache_dir/$artifact"
-            rm -r "$tmp"
-            trap - EXIT
-          done
 
       - name: record include-build
         id: record-include-build
