@@ -64,6 +64,39 @@ jobs:
           restore-keys: |
             robolectric-
 
+      # Preload the SDKs used by RenderThread tests when the shared jar cache
+      # does not have them. Keep retries outside the Robolectric test JVM.
+      - name: Prefetch RenderThread Robolectric SDK jars
+        timeout-minutes: 8
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          mirror=https://maven-central.storage-download.googleapis.com/maven2
+          group_path=org/robolectric/android-all-instrumented
+          for version in \
+            9-robolectric-4913185-2-i7 \
+            12-robolectric-7732740-i7 \
+            14-robolectric-10818077-i7; do
+            artifact="android-all-instrumented-$version.jar"
+            cache_dir="$HOME/.m2/repository/$group_path/$version"
+            [ ! -s "$cache_dir/$artifact" ] || continue
+            mkdir -p "$cache_dir"
+            tmp=$(mktemp -d "$cache_dir/.prefetch.XXXXXX")
+            trap 'rm -rf "$tmp"' EXIT
+            url="$mirror/$group_path/$version/$artifact"
+            curl --fail --silent --show-error --location --retry 3 --retry-all-errors \
+              --connect-timeout 15 --max-time 120 --retry-max-time 150 \
+              "$url.sha512" -o "$tmp/$artifact.sha512"
+            curl --fail --silent --show-error --location --retry 3 --retry-all-errors \
+              --connect-timeout 15 --max-time 120 --retry-max-time 150 \
+              "$url" -o "$tmp/$artifact"
+            (cd "$tmp" && printf '%s  %s\n' "$(cat "$artifact.sha512")" "$artifact" | shasum -a 512 --check --strict)
+            mv "$tmp/$artifact" "$cache_dir/$artifact"
+            rm -r "$tmp"
+            trap - EXIT
+          done
+
       - name: record include-build
         id: record-include-build
         continue-on-error: true
