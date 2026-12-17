@@ -1183,6 +1183,10 @@ fun recordVideoWithRunComposeUiTest() = runComposeUiTest {
 }
 ```
 
+Like the `ComposeTestRule` functions, these functions do nothing when no Roborazzi task is enabled
+(for example, in a plain `test` run): neither `setup` nor the block runs. Content set in `setup` is
+then not there, so don't assert on it after the recording.
+
 - `RoboVideoOptions`: `fps` (default `10`), `settleTimeoutMillis` (additional virtual time to
   keep recording while the UI is still changing after the block ends; default `3000`; an
   infinite animation never settles, so it is recorded until this timeout), and
