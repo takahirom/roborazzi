@@ -6,7 +6,6 @@ import com.github.takahirom.roborazzi.dynamiccolor.DynamicColorRegistry
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.annotation.RealObject
-import org.robolectric.annotation.Resetter
 import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowResources
 import org.robolectric.util.ReflectionHelpers.ClassParameter
@@ -130,11 +129,5 @@ open class RoborazziShadowDynamicColorResources : ShadowResources() {
      * subclassing [RoborazziShadowDynamicColorResources] is not possible.
      */
     fun resolveDynamicColor(resId: Int): Int? = DynamicColorRegistry.getColor(resId)
-
-    @Resetter
-    @JvmStatic
-    fun resetDynamicColors() {
-      DynamicColorRegistry.reset()
-    }
   }
 }

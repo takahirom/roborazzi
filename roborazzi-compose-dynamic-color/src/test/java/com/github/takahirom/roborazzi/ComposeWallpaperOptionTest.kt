@@ -21,7 +21,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-@OptIn(ExperimentalRoborazziApi::class)
+@OptIn(ExperimentalRoborazziApi::class, InternalRoborazziApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(
   sdk = [33],
@@ -190,6 +190,26 @@ class ComposeWallpaperOptionTest {
 
     assertEquals(defaultColor, currentAccentColor())
     assertEquals(defaultColor, captureAccentColor(wallpaper = null))
+  }
+
+  // Generated preview tests apply the setup in the rule and again in captureRoboImage().
+  // Closing the inner setup must bring back the outer wallpaper, not the defaults.
+  @Test fun nestedSetupRestoresOuterWallpaperColors() {
+    val defaultColor = currentAccentColor()
+    val outer = RoborazziComposeOptions { wallpaper(Wallpapers.RED_DOMINATED_EXAMPLE) }
+    var outerColor = 0
+    var innerColor = 0
+    var colorAfterInner = 0
+    outer.withSetup {
+      outerColor = currentAccentColor()
+      innerColor = captureAccentColor(wallpaper = Wallpapers.BLUE_DOMINATED_EXAMPLE)
+      colorAfterInner = currentAccentColor()
+    }
+
+    assertNotEquals(defaultColor, outerColor)
+    assertNotEquals(outerColor, innerColor)
+    assertEquals(outerColor, colorAfterInner)
+    assertEquals(defaultColor, currentAccentColor())
   }
 
   // API < 31 has no dynamic color system resources; wallpaper() must be a safe no-op.

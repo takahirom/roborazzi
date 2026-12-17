@@ -66,7 +66,6 @@ fun createRoborazziPreviewConfigurationRule(
       override fun evaluate() {
         val qualifiers = RuntimeEnvironment.getQualifiers()
         val fontScale = RuntimeEnvironment.getFontScale()
-        var previewOptions: RoborazziComposeOptions? = null
         try {
           // A blank device is relative to the original @Config, not a density already scaled
           // by this rule. Reuse this baseline when capture reapplies the preview settings.
@@ -74,22 +73,17 @@ fun createRoborazziPreviewConfigurationRule(
             android.content.res.Resources.getSystem().configuration
           )
           RenderScaleVerification.expect(declaredScale())
-          previewOptions = testParameter.preview.toRoborazziComposeOptions(
+          val previewOptions = testParameter.preview.toRoborazziComposeOptions(
             testParameter.preview.effectiveRenderScale(tester.options().renderScale),
             testParameter.renderScaleBaseConfiguration
           )
-          previewOptions.applySetup()
-          base.evaluate()
+          previewOptions.withSetup { base.evaluate() }
         } finally {
           testParameter.renderScaleBaseConfiguration = null
           RenderScaleVerification.clearExpectation()
-          try {
-            previewOptions?.afterCapture()
-          } finally {
-            RuntimeEnvironment.setQualifiers(qualifiers)
-            if (RuntimeEnvironment.getFontScale() != fontScale) {
-              RuntimeEnvironment.setFontScale(fontScale)
-            }
+          RuntimeEnvironment.setQualifiers(qualifiers)
+          if (RuntimeEnvironment.getFontScale() != fontScale) {
+            RuntimeEnvironment.setFontScale(fontScale)
           }
         }
       }

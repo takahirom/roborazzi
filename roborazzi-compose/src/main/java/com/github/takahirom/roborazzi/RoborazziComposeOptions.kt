@@ -25,9 +25,46 @@ interface RoborazziComposeOption
 interface RoborazziComposeSetupOption : RoborazziComposeOption {
   class ConfigBuilder {
     private val qualifiers = mutableListOf<String>()
+    private val cleanups = mutableListOf<() -> Unit>()
 
     fun addRobolectricQualifier(qualifier: String) {
       qualifiers.add(qualifier)
+    }
+
+    /**
+     * Registers [cleanup] to undo a change made in [RoborazziComposeSetupOption.configure], such
+     * as global state outside Robolectric.
+     *
+     * Cleanups run once, when the setup scope ends (after the capture or recording and after its
+     * Activity is closed), in reverse order of registration. They also run when a later option
+     * or the capture fails. They do not run after each capture; use
+     * [RoborazziComposeCaptureOption.afterCapture] for that.
+     *
+     * Only Roborazzi's own capture and preview test paths run cleanups. Calling
+     * [RoborazziComposeOptions.applySetup] or [RoborazziComposeOptions.configured] directly
+     * drops them.
+     */
+    @ExperimentalRoborazziApi
+    fun addCleanup(cleanup: () -> Unit) {
+      cleanups.add(cleanup)
+    }
+
+    /**
+     * Runs the cleanups in reverse order. A failing cleanup does not skip the rest; its failure is
+     * added to [primary] if there is one, or thrown after all cleanups ran.
+     */
+    internal fun runCleanups(primary: Throwable?) {
+      var firstFailure: Throwable? = null
+      cleanups.asReversed().forEach { cleanup ->
+        try {
+          cleanup()
+        } catch (t: Throwable) {
+          val target = primary ?: firstFailure
+          if (target == null) firstFailure = t else target.addSuppressed(t)
+        }
+      }
+      cleanups.clear()
+      firstFailure?.let { throw it }
     }
 
     internal fun applyToRobolectric() {
@@ -110,6 +147,12 @@ class RoborazziComposeOptions private constructor(
     }()
   }
 
+  /**
+   * Applies all options for [activityScenario] and returns the configured [content].
+   *
+   * Like [applySetup], this drops cleanups registered with
+   * [RoborazziComposeSetupOption.ConfigBuilder.addCleanup].
+   */
   @ExperimentalRoborazziApi
   @OptIn(InternalRoborazziApi::class)
   fun configured(
@@ -135,12 +178,40 @@ class RoborazziComposeOptions private constructor(
     }
   }
 
-  /** Applies environment settings without requiring an ActivityScenario. */
+  /**
+   * Applies environment settings without requiring an ActivityScenario.
+   *
+   * Cleanups registered with [RoborazziComposeSetupOption.ConfigBuilder.addCleanup] are dropped.
+   * Use [withSetup] to run them.
+   */
   @InternalRoborazziApi
   fun applySetup() {
     val configBuilder = RoborazziComposeSetupOption.ConfigBuilder()
     setupOptions.forEach { it.configure(configBuilder) }
     configBuilder.applyToRobolectric()
+  }
+
+  /**
+   * Applies the setup options, runs [block], and then runs the cleanups the options registered
+   * with [RoborazziComposeSetupOption.ConfigBuilder.addCleanup], in reverse order. The cleanups
+   * also run when an option's `configure()` or [block] throws.
+   *
+   * Qualifiers and font scale are not restored here; the caller restores them.
+   */
+  @InternalRoborazziApi
+  fun <T> withSetup(block: () -> T): T {
+    val configBuilder = RoborazziComposeSetupOption.ConfigBuilder()
+    var failure: Throwable? = null
+    try {
+      setupOptions.forEach { it.configure(configBuilder) }
+      configBuilder.applyToRobolectric()
+      return block()
+    } catch (t: Throwable) {
+      failure = t
+      throw t
+    } finally {
+      configBuilder.runCleanups(failure)
+    }
   }
 
   fun beforeCapture() {

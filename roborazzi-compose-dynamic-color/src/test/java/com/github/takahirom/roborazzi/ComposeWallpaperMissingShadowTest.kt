@@ -2,6 +2,8 @@ package com.github.takahirom.roborazzi
 
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.tooling.preview.Wallpapers
+import com.github.takahirom.roborazzi.dynamiccolor.DynamicColorRegistry
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Rule
@@ -28,6 +30,7 @@ class ComposeWallpaperMissingShadowTest {
       "Expected RoborazziShadowDynamicColorResources in message, got: ${error.message}",
       error.message.orEmpty().contains("RoborazziShadowDynamicColorResources"),
     )
+    assertFalse(DynamicColorRegistry.isActive())
   }
 
   @Test fun wallpaperNoneWithoutDynamicColorShadowSucceeds() {

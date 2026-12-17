@@ -23,8 +23,7 @@ fun RoborazziComposeOptions.Builder.wallpaper(wallpaper: Int): RoborazziComposeO
 
 @ExperimentalRoborazziApi
 class RoborazziComposeWallpaperOption(private val wallpaper: Int) :
-  RoborazziComposeSetupOption,
-  RoborazziComposeCaptureOption {
+  RoborazziComposeSetupOption {
   init {
     require(wallpaper == WALLPAPER_NONE || wallpaper in WALLPAPER_SEEDS) {
       "Unsupported wallpaper value: $wallpaper. Expected one of Wallpapers.NONE (-1), " +
@@ -36,16 +35,14 @@ class RoborazziComposeWallpaperOption(private val wallpaper: Int) :
   override fun configure(configBuilder: RoborazziComposeSetupOption.ConfigBuilder) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
     val seedColor = WALLPAPER_SEEDS[wallpaper]
+    // Restore instead of reset: setup can be nested (the preview rule and captureRoboImage()),
+    // and the inner cleanup must keep the outer colors.
+    val previous = DynamicColorRegistry.snapshot()
+    configBuilder.addCleanup { DynamicColorRegistry.restore(previous) }
     DynamicColorRegistry.setSeedColor(seedColor)
     if (seedColor != null) {
       ensureDynamicColorShadowActive(wallpaper)
     }
-  }
-
-  override fun beforeCapture() = Unit
-
-  override fun afterCapture() {
-    DynamicColorRegistry.reset()
   }
 
   override fun equals(other: Any?): Boolean {
@@ -72,7 +69,6 @@ private fun ensureDynamicColorShadowActive(wallpaper: Int) {
     }
   }
 
-  DynamicColorRegistry.reset()
   val message = if (isStockShadow) {
     "wallpaper($wallpaper) requires @Config(shadows = [RoborazziShadowDynamicColorResources::class, " +
       "RoborazziShadowDynamicColorResources.Theme::class]) on your Robolectric test class " +
