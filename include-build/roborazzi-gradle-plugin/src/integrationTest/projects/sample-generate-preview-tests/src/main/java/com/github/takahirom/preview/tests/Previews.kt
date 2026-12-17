@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.Wallpapers
 import androidx.compose.ui.unit.dp
 
 @Preview
@@ -99,7 +98,6 @@ fun PreviewWithProperties1() {
   backgroundColor = 0xFF0000FF,
   uiMode = Configuration.UI_MODE_NIGHT_YES,
   device = Devices.NEXUS_5,
-  wallpaper = Wallpapers.GREEN_DOMINATED_EXAMPLE,
 )
 @Composable
 fun PreviewWithProperties2() {

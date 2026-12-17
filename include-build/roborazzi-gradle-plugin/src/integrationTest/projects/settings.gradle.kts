@@ -30,6 +30,7 @@ includeBuild(roborazziRootPath) {
   dependencySubstitution {
     substitute(module("io.github.takahirom.roborazzi:roborazzi")).using(project(":roborazzi"))
     substitute(module("io.github.takahirom.roborazzi:roborazzi-compose")).using(project(":roborazzi-compose"))
+    substitute(module("io.github.takahirom.roborazzi:roborazzi-compose-dynamic-color")).using(project(":roborazzi-compose-dynamic-color"))
     substitute(module("io.github.takahirom.roborazzi:roborazzi-compose-preview-scanner-support")).using(project(":roborazzi-compose-preview-scanner-support"))
     substitute(module("io.github.takahirom.roborazzi:roborazzi-compose-desktop")).using(project(":roborazzi-compose-desktop"))
     substitute(module("io.github.takahirom.roborazzi:roborazzi-compose-desktop-preview-scanner-support")).using(project(":roborazzi-compose-desktop-preview-scanner-support"))

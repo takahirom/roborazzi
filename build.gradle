@@ -147,11 +147,14 @@ allprojects {
   // We disable KGP's auto-added kotlin-stdlib dependency
   // (kotlin.stdlib.default.dependency=false) so we can pin the published
   // stdlib version. Re-add it ourselves at the pinned version on Android
-  // and JVM Kotlin modules.
-  ["org.jetbrains.kotlin.android", "org.jetbrains.kotlin.jvm"].each { pluginId ->
-    plugins.withId(pluginId) {
-      dependencies {
-        api libs.kotlin.stdlib
+  // and JVM Kotlin modules, except roborazzi-compose-dynamic-color which
+  // depends on MaterialKolor 6.x (requiring a newer kotlin-stdlib).
+  if (project.name != "roborazzi-compose-dynamic-color") {
+    ["org.jetbrains.kotlin.android", "org.jetbrains.kotlin.jvm"].each { pluginId ->
+      plugins.withId(pluginId) {
+        dependencies {
+          api libs.kotlin.stdlib
+        }
       }
     }
   }
@@ -202,6 +205,7 @@ allprojects {
     resolutionStrategy {
       dependencySubstitution {
         substitute(module("io.github.takahirom.roborazzi:roborazzi-compose-preview-scanner-support")).using(project(":roborazzi-compose-preview-scanner-support"))
+        substitute(module("io.github.takahirom.roborazzi:roborazzi-compose-dynamic-color")).using(project(":roborazzi-compose-dynamic-color"))
       }
     }
   }

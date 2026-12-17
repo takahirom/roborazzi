@@ -199,6 +199,7 @@ apply plugin: "io.github.takahirom.roborazzi"
 |-----------------|--------------------------------------------------------------------------------------|
 | Core functions  | `testImplementation("io.github.takahirom.roborazzi:roborazzi:[version]")`            |
 | Jetpack Compose | `testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:[version]")`    |
+| Jetpack Compose Dynamic Color (experimental) | `testImplementation("io.github.takahirom.roborazzi:roborazzi-compose-dynamic-color:[version]")` |
 | JUnit rules     | `testImplementation("io.github.takahirom.roborazzi:roborazzi-junit-rule:[version]")` |
 
 ## Run tasks
@@ -1463,6 +1464,114 @@ To filter by your own annotations, pass their fully qualified class names
 annotationFilter = AnnotationFilter.Exclude("com.example.MyExcludeAnnotation")
 annotationFilter = AnnotationFilter.Include("com.example.MyIncludeAnnotation")
 ```
+
+### Dynamic color / `@Preview(wallpaper = ...)` support (experimental)
+
+To render Material You dynamic colors for `@Preview(wallpaper = ...)` (such as `Wallpapers.RED_DOMINATED_EXAMPLE`, `GREEN_DOMINATED_EXAMPLE`, `BLUE_DOMINATED_EXAMPLE`, or `YELLOW_DOMINATED_EXAMPLE`), add the opt-in `roborazzi-compose-dynamic-color` dependency:
+
+```kotlin
+dependencies {
+  testImplementation("io.github.takahirom.roborazzi:roborazzi-compose-dynamic-color:[version]")
+}
+```
+
+When `roborazzi-compose-dynamic-color` is on the unit-test compile classpath, the Gradle plugin automatically adds `@Config(shadows = [RoborazziShadowDynamicColorResources::class, RoborazziShadowDynamicColorResources.Theme::class])` to generated preview test classes. Projects that do not add this dependency see no change; if a preview sets `wallpaper` without it, that preview's test fails with a message pointing you to add `roborazzi-compose-dynamic-color`.
+
+To match Android Studio / Layoutlib preview colors in generated tests, set `"sdk" to "[34]"` (or higher) in `robolectricConfig`:
+
+```kotlin
+roborazzi {
+  generateComposePreviewRobolectricTests {
+    enable = true
+    robolectricConfig = mapOf(
+      "sdk" to "[34]",
+    )
+  }
+}
+```
+
+The plugin's default is `sdk = [33]`. Below API 34, Compose's `dynamicLightColorScheme` / `dynamicDarkColorScheme` uses Android 12–13 tonal palettes rather than API 34+ Material 3 semantic tokens, so colors will differ from Android Studio (which renders with API 34+ semantics).
+
+You can also use `wallpaper(...)` directly in manual `captureRoboImage` tests by registering the Robolectric shadows on your test class:
+
+```kotlin
+@RunWith(RobolectricTestRunner::class)
+@Config(
+  sdk = [34],
+  shadows = [
+    RoborazziShadowDynamicColorResources::class,
+    RoborazziShadowDynamicColorResources.Theme::class,
+  ],
+)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class MyDynamicColorTest {
+  @OptIn(ExperimentalRoborazziApi::class)
+  @Test
+  fun redWallpaper() {
+    captureRoboImage(
+      roborazziComposeOptions = RoborazziComposeOptions {
+        wallpaper(Wallpapers.RED_DOMINATED_EXAMPLE)
+      },
+    ) {
+      MyAppTheme(dynamicColor = true) { /* ... */ }
+    }
+  }
+}
+```
+
+Include `RoborazziShadowDynamicColorResources.Theme::class` when your code resolves dynamic colors via `Resources.Theme.resolveAttribute` (for example, `MaterialColors.harmonizeWithPrimary`). If a test calls `wallpaper(...)` without registering `RoborazziShadowDynamicColorResources` (or when a custom `Resources` shadow overrides it without resolving dynamic colors), the test fails with an `IllegalStateException`.
+
+#### Using dynamic colors with a custom `Resources` or `Resources.Theme` shadow
+
+If your test already registers a custom `@Implements(Resources::class)` shadow (for example via `robolectricConfig["shadows"]`), Robolectric applies your shadow instead of `RoborazziShadowDynamicColorResources`. To support both, choose one of:
+
+1. **Subclass `RoborazziShadowDynamicColorResources` (recommended)** and delegate to `super` — this automatically inherits `getColor`, `getValue`, and resource-alias handling:
+   ```kotlin
+   @Implements(Resources::class)
+   class MyCustomResourcesShadow : RoborazziShadowDynamicColorResources() {
+     @Implementation
+     override fun getColor(id: Int, theme: Resources.Theme?): Int {
+       return myCustomColor(id) ?: super.getColor(id, theme)
+     }
+   }
+   ```
+2. **Delegate to `RoborazziShadowDynamicColorResources.resolveDynamicColor(resId)`** from your custom shadow if subclassing is not possible. Override both `getColor` and `getValue` (when `resolveRefs` is `true`, check `outValue.resourceId` first and fall back to `id`):
+   ```kotlin
+   @Implements(Resources::class)
+   class MyCustomResourcesShadow : ShadowResources() {
+     @RealObject
+     internal lateinit var realResources: Resources
+
+     @Implementation
+     fun getColor(id: Int, theme: Resources.Theme?): Int {
+       RoborazziShadowDynamicColorResources.resolveDynamicColor(id)?.let { return it }
+       // ... your custom behavior or Shadow.directlyOn(...)
+     }
+
+     @Implementation
+     fun getValue(id: Int, outValue: TypedValue, resolveRefs: Boolean) {
+       Shadow.directlyOn<Unit, Resources>(
+         realResources,
+         Resources::class.java,
+         "getValue",
+         ClassParameter(Int::class.javaPrimitiveType, id),
+         ClassParameter(TypedValue::class.java, outValue),
+         ClassParameter(Boolean::class.javaPrimitiveType, resolveRefs),
+       )
+       if (resolveRefs) {
+         val color = RoborazziShadowDynamicColorResources.resolveDynamicColor(outValue.resourceId)
+           ?: RoborazziShadowDynamicColorResources.resolveDynamicColor(id)
+         if (color != null) outValue.data = color
+       }
+     }
+   }
+   ```
+
+Similarly, if you have a custom `@Implements(Resources.Theme::class)` shadow, subclass `RoborazziShadowDynamicColorResources.Theme` and delegate to `super.resolveAttribute(...)` (or call `RoborazziShadowDynamicColorResources.resolveDynamicColor(outValue.resourceId)`).
+
+Notes:
+- **Android SDK**: Dynamic colors require Robolectric `sdk = [31]` or higher (API < 31 is a no-op). The plugin's default is `sdk = [33]`, where Compose uses tonal palettes (matching Android 13) rather than Material 3 semantic tokens (`SPEC_2025`). Set `"sdk" to "[34]"` (or higher) in `robolectricConfig` (or `@Config(sdk = [34])` in manual tests) to match Android Studio / Layoutlib previews.
+- **Kotlin stdlib**: `roborazzi-compose-dynamic-color` depends on `com.materialkolor:material-color-utilities-jvm:6.1.0`, which brings in `kotlin-stdlib` `2.4.21` (unlike `roborazzi-compose`, which keeps the pinned `kotlin-stdlib` `2.0.21`).
 
 ### Compose Multiplatform previews
 
