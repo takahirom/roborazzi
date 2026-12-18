@@ -214,7 +214,7 @@ class ComposeUiTestVideoRecordingTest {
     listOf(node, screen).forEach { file ->
       val frames = gifFrames(file)
       assertTrue(
-        "${file.name}: the entrance animation is recorded from its start",
+        "${file.name}: the recording runs while the entrance animation moves",
         frames.first().pixels.toList() != frames.last().pixels.toList()
       )
     }
