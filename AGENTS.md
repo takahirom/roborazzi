@@ -14,6 +14,12 @@ Roborazzi is a library, so anything public is hard to change later. That include
 
 Then run `./gradlew apiDump` (and `cd include-build && ./gradlew apiDump`), commit the `api/*.api` files, and read the diff. Every removed or changed line is a potential binary break. Restore it with a `@Deprecated(level = DeprecationLevel.HIDDEN)` bridge, or call it out in the PR.
 
+### Capture and record functions
+
+Make the thing to capture the receiver, and take the test environment as a parameter only when the function needs it: `node.captureRoboImage()`, or `node.recordRoboVideo(composeRule)` because a video drives the Compose clock. When the function needs the environment and the environment is already the implicit `this` (videos inside `runComposeUiTest { }`), make the environment the receiver instead, so callers don't pass `this`: `recordRoboVideo(node = { ... })` and `recordScreenRoboVideo()`. The iOS `captureRoboImage(composeUiTest, filePath)` takes a `ComposeUiTest` it doesn't use; don't copy that.
+
+Keep the same name, parameter names, and order on every platform (Android, desktop JVM, iOS) that has the function. Put new recording settings in `RoboVideoOptions`, not in new parameters. Don't change the shape of a released function only to make it consistent. If a new function needs a shape not listed here, such as a video without Compose, ask the maintainer first.
+
 ## Global state
 
 Don't add mutable state to an `object`, a companion object, or a top-level `var`. Global state is shared by every test in the JVM, so it is hard to tell who set it, when it is reset, and what leaks into the next test. An `object` that holds only constants and functions is fine.
