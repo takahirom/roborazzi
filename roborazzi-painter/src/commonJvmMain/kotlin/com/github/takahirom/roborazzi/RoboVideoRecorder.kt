@@ -57,8 +57,10 @@ fun recordRoboVideoToFile(
   val captureFrameIntoList = { captureFrame { canvas -> frames.add(canvas) } }
   val result = runCatching {
     clock.withManualClock {
-      // Runs with the clock paused and before the first frame, so what it installs (e.g. the
-      // content under test) is already visible in frame 0 and its entrance animations are recorded.
+      // Runs with the clock paused and before the first frame, so the entrance animations of the
+      // content it installs are recorded. Frame 0 is captured right after it without a clock step,
+      // so only its synchronous work (e.g. the first composition of setContent) is sure to be in
+      // frame 0; a state it changes may show only from frame 1 (on Android it does).
       setup()
       captureFrameIntoList()
       val scope = RoboVideoRecorderScope(
