@@ -13,7 +13,8 @@ import java.io.File
  * Records [node] (the whole root by default) of a [ComposeUiTest] (`runComposeUiTest { }`) as a
  * video (an animated image) with a fixed frame rate. This is the counterpart of the
  * `ComposeTestRule` [recordRoboVideo] for tests that don't use a JUnit4 rule, and has the same
- * parameters as the Desktop `ComposeUiTest.recordRoboVideo` (except that [block] has no default).
+ * parameters as the Desktop `ComposeUiTest.recordRoboVideo`. [block] can be omitted to record only
+ * what [setup] starts, such as entrance animations.
  *
  * The output format is chosen by the [filePath]/[file] extension: `.gif` produces a GIF (256
  * colors; the default) and `.png` produces a lossless, full-color APNG (Animated PNG).
@@ -57,7 +58,7 @@ fun ComposeUiTest.recordRoboVideo(
   roborazziOptions: RoborazziOptions = provideRoborazziContext().options,
   node: ComposeUiTest.() -> SemanticsNodeInteraction = { onRoot() },
   setup: ComposeUiTest.() -> Unit = {},
-  block: RoboVideoRecorderScope.() -> Unit,
+  block: RoboVideoRecorderScope.() -> Unit = {},
 ) {
   if (!roborazziOptions.taskType.isEnabled()) return
   recordRoboVideo(
@@ -78,7 +79,7 @@ fun ComposeUiTest.recordRoboVideo(
   roborazziOptions: RoborazziOptions = provideRoborazziContext().options,
   node: ComposeUiTest.() -> SemanticsNodeInteraction = { onRoot() },
   setup: ComposeUiTest.() -> Unit = {},
-  block: RoboVideoRecorderScope.() -> Unit,
+  block: RoboVideoRecorderScope.() -> Unit = {},
 ) {
   if (!roborazziOptions.taskType.isEnabled()) return
   val test = this
@@ -125,7 +126,7 @@ fun ComposeUiTest.recordScreenRoboVideo(
   videoOptions: RoboVideoOptions = RoboVideoOptions(),
   roborazziOptions: RoborazziOptions = provideRoborazziContext().options,
   setup: ComposeUiTest.() -> Unit = {},
-  block: RoboVideoRecorderScope.() -> Unit,
+  block: RoboVideoRecorderScope.() -> Unit = {},
 ) {
   if (!roborazziOptions.taskType.isEnabled()) return
   recordScreenRoboVideo(
@@ -144,7 +145,7 @@ fun ComposeUiTest.recordScreenRoboVideo(
   videoOptions: RoboVideoOptions = RoboVideoOptions(),
   roborazziOptions: RoborazziOptions = provideRoborazziContext().options,
   setup: ComposeUiTest.() -> Unit = {},
-  block: RoboVideoRecorderScope.() -> Unit,
+  block: RoboVideoRecorderScope.() -> Unit = {},
 ) {
   if (!roborazziOptions.taskType.isEnabled()) return
   val test = this

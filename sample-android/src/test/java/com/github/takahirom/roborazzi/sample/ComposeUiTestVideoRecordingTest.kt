@@ -190,6 +190,36 @@ class ComposeUiTestVideoRecordingTest {
     assertArrayEquals(a.readBytes(), b.readBytes())
   }
 
+  /** Like Desktop, block can be omitted: the recording then runs until the UI settles. */
+  @Test
+  fun recordingWithoutBlockRecordsTheEntranceAnimationStartedInSetup() {
+    val node = temporaryFolder.newFile("node.gif")
+    val screen = temporaryFolder.newFile("screen.gif")
+    runComposeUiTest {
+      recordRoboVideo(
+        file = node,
+        videoOptions = RoboVideoOptions(fps = 10),
+        roborazziOptions = record,
+        setup = { setContent { EntranceAnimationContent() } },
+      )
+    }
+    runComposeUiTest {
+      recordScreenRoboVideo(
+        file = screen,
+        videoOptions = RoboVideoOptions(fps = 10),
+        roborazziOptions = record,
+        setup = { setContent { EntranceAnimationContent() } },
+      )
+    }
+    listOf(node, screen).forEach { file ->
+      val frames = gifFrames(file)
+      assertTrue(
+        "${file.name}: the entrance animation is recorded from its start",
+        frames.first().pixels.toList() != frames.last().pixels.toList()
+      )
+    }
+  }
+
   @Test
   fun recordingWithoutFilePathIsNamedAfterTheTest() {
     val expected = File(
