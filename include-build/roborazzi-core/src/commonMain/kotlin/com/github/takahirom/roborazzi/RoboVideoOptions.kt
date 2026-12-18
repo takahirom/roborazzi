@@ -2,6 +2,9 @@ package com.github.takahirom.roborazzi
 
 import kotlin.math.roundToLong
 
+// One instance, so options without a hook are equal however they were created.
+private val NoOnAdvanceTime: (stepMillis: Long) -> Unit = {}
+
 /**
  * Options for [recordRoboVideo].
  *
@@ -20,6 +23,15 @@ import kotlin.math.roundToLong
  * that changes size have different dimensions; every frame is composited (anchored at the
  * top-left) onto a viewport of the maximum frame size filled with this color, so the output has
  * uniform dimensions with no undefined (black) margins. Defaults to white.
+ * @param onAdvanceTime Called with the step each time the recording is about to advance virtual
+ * time, in [RoboVideoRecorderScope.delay] and while waiting for the UI to settle. The steps add
+ * up to the time the recording advances. Use it to advance clocks the recording does not know
+ * about by the same amount, such as the `TestCoroutineScheduler` of your app's coroutines, so
+ * that work your app schedules with `delay` keeps up with the recorded UI. If the hook advances
+ * the scheduler that drives the Compose main clock (for example because your Compose rule was
+ * created with that dispatcher), the recording advances the main clock only by the rest of the
+ * step. Don't idle the main Looper or call `waitForIdle` in it. An exception thrown from it fails
+ * the recording.
  */
 @ExperimentalRoborazziApi
 @Poko
@@ -27,6 +39,7 @@ class RoboVideoOptions(
   val fps: Int = 10,
   val settleTimeoutMillis: Long = 3_000,
   val backgroundColor: Int = 0xFFFFFFFF.toInt(),
+  val onAdvanceTime: (stepMillis: Long) -> Unit = NoOnAdvanceTime,
 ) {
   init {
     require(fps in 1..100) { "fps must be in 1..100 but was $fps" }
@@ -38,6 +51,18 @@ class RoboVideoOptions(
   // Binary-compatibility bridges for callers compiled against 1.81.0, where this was a data
   // class. New options are added as constructor parameters, so copy() and componentN() are not
   // part of the source API.
+  @Deprecated("Binary compatibility only", level = DeprecationLevel.HIDDEN)
+  constructor(
+    fps: Int = 10,
+    settleTimeoutMillis: Long = 3_000,
+    backgroundColor: Int = 0xFFFFFFFF.toInt(),
+  ) : this(
+    fps = fps,
+    settleTimeoutMillis = settleTimeoutMillis,
+    backgroundColor = backgroundColor,
+    onAdvanceTime = NoOnAdvanceTime,
+  )
+
   @Deprecated("Binary compatibility only", level = DeprecationLevel.HIDDEN)
   operator fun component1(): Int = fps
 
@@ -56,6 +81,7 @@ class RoboVideoOptions(
     fps = fps,
     settleTimeoutMillis = settleTimeoutMillis,
     backgroundColor = backgroundColor,
+    onAdvanceTime = onAdvanceTime,
   )
 
   /**

@@ -117,6 +117,40 @@ class RecordVideoDesktopTest {
   }
 
   @Test
+  fun onAdvanceTimeRunsAfterEachFrameAndBeforeTheMainClockMoves() {
+    // What happened, in order, with the main clock time relative to the start of the recording.
+    val events = mutableListOf<String>()
+    runDesktopComposeUiTest {
+      var startMillis = 0L
+      recordRoboVideo(
+        file = File(createTempDirectory().toFile(), "on_advance_time.gif"),
+        videoOptions = RoboVideoOptions(
+          fps = 10,
+          settleTimeoutMillis = 500,
+          onAdvanceTime = { stepMillis ->
+            events += "hook ${mainClock.currentTime - startMillis} step $stepMillis"
+          },
+        ),
+        roborazziOptions = record,
+        // node is resolved once for every frame.
+        node = {
+          events += "capture ${mainClock.currentTime - startMillis}"
+          onNodeWithTag("preview")
+        },
+        setup = {
+          setContent { PulsingBox() }
+          startMillis = mainClock.currentTime
+        },
+      )
+    }
+    // The never-idle animation keeps the recording going until the 500ms settle timeout.
+    val expected = (0..4).flatMap { step ->
+      listOf("capture ${step * 100}", "hook ${step * 100} step 100")
+    } + "capture 500"
+    assertEquals(expected, events)
+  }
+
+  @Test
   fun settlingAtShortFrameStepsRecordsTheWholeAnimation() {
     val file = File(createTempDirectory().toFile(), "short-steps.gif")
     runDesktopComposeUiTest {

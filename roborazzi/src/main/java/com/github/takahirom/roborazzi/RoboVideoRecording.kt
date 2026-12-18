@@ -302,13 +302,19 @@ private class ComposeMainClockRoboVideoClock(
     }
   }
 
-  override fun advanceBy(stepMillis: Long) {
+  override fun advanceBy(stepMillis: Long) = advanceBy(stepMillis, onAdvanceTime = {})
+
+  override fun advanceBy(stepMillis: Long, onAdvanceTime: (stepMillis: Long) -> Unit) {
     // Apply state changes made since the last step (e.g. a state written in the block) first, so
     // the frames they schedule fall within this step rather than after it.
     waitForIdle()
+    val remainingMillis =
+      callOnAdvanceTime(stepMillis, onAdvanceTime, currentTimeMillis = { mainClock.currentTime })
     // Advance by exactly one frame step, as on Desktop. Without ignoreFrameDuration the clock
     // rounds each step up to a multiple of the 16ms frame duration (100ms becomes 112ms at 10fps).
-    mainClock.advanceTimeBy(stepMillis, ignoreFrameDuration = true)
+    // Also when nothing remains: advanceTimeBy runs the work due at the end of the step, which the
+    // scheduler's own advanceTimeBy in the hook leaves for runCurrent().
+    mainClock.advanceTimeBy(remainingMillis, ignoreFrameDuration = true)
     idleMainLooperFor(stepMillis)
     waitForIdle()
   }
