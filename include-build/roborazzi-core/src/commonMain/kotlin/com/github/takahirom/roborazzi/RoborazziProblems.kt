@@ -47,9 +47,25 @@ object RoborazziProblems {
   val ComposePreviewRenderScaleMismatch: RoborazziProblem =
     RoborazziProblem("composePreview.renderScaleMismatch", RoborazziProblemSeverity.Error)
 
+  /**
+   * Generated preview tests run without `isIncludeAndroidResources = true`, which can cause
+   * `ActivityNotFoundException`.
+   */
+  val ComposePreviewIncludeAndroidResources: RoborazziProblem =
+    RoborazziProblem("composePreview.includeAndroidResources", RoborazziProblemSeverity.Warning)
+
+  /**
+   * Generated preview tests run without `robolectric.pixelCopyRenderMode=hardware`, which lowers
+   * the fidelity of the images.
+   */
+  val ComposePreviewPixelCopyRenderMode: RoborazziProblem =
+    RoborazziProblem("composePreview.pixelCopyRenderMode", RoborazziProblemSeverity.Warning)
+
   /** Every problem, so that a typo in an ID is reported wherever the setting is read. */
   val all: List<RoborazziProblem> = listOf(
     ComposePreviewRenderScaleMismatch,
+    ComposePreviewIncludeAndroidResources,
+    ComposePreviewPixelCopyRenderMode,
   )
 
   /** The Gradle property that sets the severity of [problem], such as `roborazzi.problemSeverity.<id>`. */
