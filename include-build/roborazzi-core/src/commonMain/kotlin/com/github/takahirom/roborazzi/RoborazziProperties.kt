@@ -40,7 +40,7 @@ internal enum class PngWriterType(val propertyValue: String) {
  * in an opt-out is not silently ignored.
  */
 internal fun roborazziRecordPngWriter(): PngWriterType {
-  val value = getSystemProperty("roborazzi.record.image.png.writer", PngWriterType.ImageIo.propertyValue)
+  val value = getSystemProperty("roborazzi.record.image.png.writer", PngWriterType.Roborazzi.propertyValue)
   return PngWriterType.entries.firstOrNull { it.propertyValue.equals(value.trim(), ignoreCase = true) }
     ?: throw IllegalArgumentException(
       "Unknown roborazzi.record.image.png.writer=$value. " +
