@@ -28,6 +28,10 @@ import java.io.File
  * time. Recording then continues until the UI settles (see
  * [RoboVideoOptions.settleTimeoutMillis]). [node] is resolved again for every frame.
  *
+ * Content set with `setContent` before this function is recorded too, but the clock advances on
+ * its own until the UI is idle, so its entrance animations have finished by frame 0. Use that when
+ * only [block] matters, and [setup] when the video should show the content appearing.
+ *
  * ```kotlin
  * runComposeUiTest {
  *   recordRoboVideo(
