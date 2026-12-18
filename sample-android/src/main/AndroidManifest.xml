@@ -31,6 +31,12 @@
         android:value=""
         />
     </activity>
+    <!-- Screens compared against real TalkBack: see scripts/talkback-oracle/README.md -->
+    <activity
+      android:name=".a11ylegend.A11yLegendPatternActivity"
+      android:exported="true"
+      android:theme="@style/Theme.AppCompat.Light.NoActionBar"
+      />
   </application>
 
 </manifest>
