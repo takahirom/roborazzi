@@ -16,10 +16,7 @@ Then run `./gradlew apiDump` (and `cd include-build && ./gradlew apiDump`), comm
 
 ### Capture and record functions
 
-Before adding one, look at how the existing functions take what they need, and copy that shape:
-
-- **Images** don't drive a clock, so they take only the thing to capture: `node.captureRoboImage()`, `view.captureRoboImage()`, or top-level `captureScreenRoboImage()` for the whole screen. They work with a JUnit rule and inside `runComposeUiTest { }`. The iOS `captureRoboImage(composeUiTest, filePath)` is an exception: it takes a `ComposeUiTest` it doesn't use. Don't copy that.
-- **Compose videos** drive the Compose `mainClock`, so they also need the Compose test (the JUnit rule or `ComposeUiTest`). With a JUnit rule it is a parameter (`node.recordRoboVideo(composeRule)`). Inside `runComposeUiTest { }` it is the receiver, and the node is passed as `node = { ... }`.
+Make the thing to capture the receiver, and take the test environment as a parameter only when the function needs it: `node.captureRoboImage()`, or `node.recordRoboVideo(composeRule)` because a video drives the Compose clock. When the function needs the environment and the environment is already the implicit `this` (videos inside `runComposeUiTest { }`), make the environment the receiver instead, so callers don't pass `this`: `recordRoboVideo(node = { ... })` and `recordScreenRoboVideo()`. The iOS `captureRoboImage(composeUiTest, filePath)` takes a `ComposeUiTest` it doesn't use; don't copy that.
 
 Keep the same name, parameter names, and order on every platform (Android, desktop JVM, iOS) that has the function. Put new recording settings in `RoboVideoOptions`, not in new parameters. Don't change the shape of a released function only to make it consistent. If a new function needs a shape not listed here, such as a video without Compose, ask the maintainer first.
 
