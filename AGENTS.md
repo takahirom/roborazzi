@@ -16,9 +16,9 @@ Then run `./gradlew apiDump` (and `cd include-build && ./gradlew apiDump`), comm
 
 ### Capture and record functions
 
-Make the thing to capture the receiver, and take the test environment as a parameter only when the function needs it: `node.captureRoboImage()`, or `node.recordRoboVideo(composeRule)` because a video drives the Compose clock. When the function needs the environment and the environment is already the implicit `this` (videos inside `runComposeUiTest { }`), make the environment the receiver instead, so callers don't pass `this`: `recordRoboVideo(node = { ... })` and `recordScreenRoboVideo()`. The iOS `captureRoboImage(composeUiTest, filePath)` takes a `ComposeUiTest` it doesn't use; don't copy that.
+Make the thing to capture the receiver, and take the test environment as the first parameter only when the function needs it: `node.captureRoboImage()`, and `node.recordRoboVideo(composeRule)` because a video drives the Compose clock. When there is no thing to capture, such as the whole screen, use a top-level function: `captureScreenRoboImage()`, `recordScreenRoboVideo(composeRule)`. Don't make the environment the receiver, even where it is the implicit `this`: inside `runComposeUiTest { }` the call is `onRoot().recordRoboVideo(composeUiTest = this)`, so a user who starts from the node finds it. The iOS `captureRoboImage(composeUiTest, filePath)` takes a `ComposeUiTest` it doesn't use; don't copy that.
 
-Keep the same name, parameter names, and order on every platform (Android, desktop JVM, iOS) that has the function. Put new recording settings in `RoboVideoOptions`, not in new parameters. Don't change the shape of a released function only to make it consistent. If a new function needs a shape not listed here, such as a video without Compose, ask the maintainer first.
+Keep the same name, parameter names, and order on every platform (Android, desktop JVM, iOS) that has the function. Put new recording settings in `RoboVideoOptions`, not in new parameters. When a released function has to change shape, keep the old one as `@Deprecated` for at least one release. If a new function needs a shape not listed here, such as a video without Compose, ask the maintainer first.
 
 ## Global state
 
