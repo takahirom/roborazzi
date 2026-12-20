@@ -153,6 +153,7 @@ class RoboVideoFramesTest {
         }
       },
       captureFrame = { onCanvas ->
+        events += "capture"
         onCanvas(frameCanvas(frameIndex.coerceAtMost(FRAME_COUNT - 1), BufferedImage.TYPE_INT_ARGB))
       },
     ) {
@@ -160,8 +161,11 @@ class RoboVideoFramesTest {
       delay(250)
     }
 
-    // Every step of the block and of the settle phase goes to the hook first, then to the clock.
-    val steps = events.chunked(2).map { (hook, clock) ->
+    // A frame is captured, then every step of the block and of the settle phase goes to the hook
+    // first, then to the clock, and the next frame is captured.
+    assertEquals("capture", events.last(), "events=$events")
+    val steps = events.dropLast(1).chunked(3).map { (capture, hook, clock) ->
+      assertEquals("capture", capture, "events=$events")
       assertEquals(hook.replace("hook", "clock"), clock, "events=$events")
       hook.removePrefix("hook ").toLong()
     }

@@ -149,12 +149,14 @@ class RecordVideoDesktopTest {
 
   @Test
   fun onAdvanceTimeRunsAfterEachFrameAndBeforeTheMainClockMoves() {
-    // What happened, in order, with the main clock time relative to the start of the recording.
+    // The main clock time, relative to the start of the recording, at each hook call.
     val events = mutableListOf<String>()
+    val file = File(createTempDirectory().toFile(), "on_advance_time.gif")
     runDesktopComposeUiTest {
       var startMillis = 0L
-      recordRoboVideo(
-        file = File(createTempDirectory().toFile(), "on_advance_time.gif"),
+      onNodeWithTag("preview").recordRoboVideo(
+        composeUiTest = this,
+        file = file,
         videoOptions = RoboVideoOptions(
           fps = 10,
           settleTimeoutMillis = 500,
@@ -163,22 +165,20 @@ class RecordVideoDesktopTest {
           },
         ),
         roborazziOptions = record,
-        // node is resolved once for every frame.
-        node = {
-          events += "capture ${mainClock.currentTime - startMillis}"
-          onNodeWithTag("preview")
-        },
         setup = {
           setContent { PulsingBox() }
           startMillis = mainClock.currentTime
         },
       )
     }
-    // The never-idle animation keeps the recording going until the 500ms settle timeout.
-    val expected = (0..4).flatMap { step ->
-      listOf("capture ${step * 100}", "hook ${step * 100} step 100")
-    } + "capture 500"
-    assertEquals(expected, events)
+    // The never-idle animation keeps the recording going until the 500ms settle timeout. The clock
+    // has not moved yet when the hook runs, and a frame is captured at 0, 100, ..., 500.
+    assertEquals((0..4).map { step -> "hook ${step * 100} step 100" }, events)
+    val reader = ImageIO.getImageReadersByFormatName("gif").next()
+    ImageIO.createImageInputStream(file).use { input ->
+      reader.setInput(input)
+      assertEquals(6, reader.getNumImages(true))
+    }
   }
 
   @Test
