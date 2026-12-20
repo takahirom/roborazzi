@@ -3,18 +3,17 @@ package com.github.takahirom.roborazzi
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
-import androidx.compose.ui.test.onRoot
 import java.io.File
 
 // The ComposeUiTest overloads live in their own file so that this class does not refer to
 // ui-test-junit4 types (ComposeTestRule): a test that uses runComposeUiTest needs only ui-test.
 
 /**
- * Records [node] (the whole root by default) of a [ComposeUiTest] (`runComposeUiTest { }`) as a
- * video (an animated image) with a fixed frame rate. This is the counterpart of the
- * `ComposeTestRule` [recordRoboVideo] for tests that don't use a JUnit4 rule, and has the same
- * parameters as the Desktop `ComposeUiTest.recordRoboVideo`. [block] can be omitted to record only
- * what [setup] starts, such as entrance animations.
+ * Records this node as a video (an animated image) with a fixed frame rate, driving the clock of
+ * [composeUiTest] (`this` in `runComposeUiTest { }`). This is the counterpart of the
+ * `ComposeTestRule` [recordRoboVideo] for tests that don't use a JUnit4 rule: pass [composeUiTest]
+ * where that one takes the rule. [block] can be omitted to record only what [setup] starts, such as
+ * entrance animations.
  *
  * The output format is chosen by the [filePath]/[file] extension: `.gif` produces a GIF (256
  * colors; the default) and `.png` produces a lossless, full-color APNG (Animated PNG).
@@ -27,7 +26,8 @@ import java.io.File
  * state) shows from frame 1; a state written in [setup] before `setContent` is read by the first
  * composition and shows in frame 0. [block] runs next; call `delay()` in it to advance virtual
  * time. Recording then continues until the UI settles (see
- * [RoboVideoOptions.settleTimeoutMillis]). [node] is resolved again for every frame.
+ * [RoboVideoOptions.settleTimeoutMillis]). The node is looked up again for every frame, so it can
+ * be taken before [setup] installs the content: `onRoot()` records the whole root.
  *
  * Content set with `setContent` before this function is recorded too, but the clock advances on
  * its own until the UI is idle, so its entrance animations have finished by frame 0. Use that when
@@ -35,7 +35,8 @@ import java.io.File
  *
  * ```kotlin
  * runComposeUiTest {
- *   recordRoboVideo(
+ *   onRoot().recordRoboVideo(
+ *     composeUiTest = this,
  *     filePath = "build/outputs/roborazzi/video.gif",
  *     setup = { setContent { MyScreen() } },
  *   ) {
@@ -52,20 +53,20 @@ import java.io.File
  */
 @ExperimentalRoborazziApi
 @OptIn(ExperimentalTestApi::class)
-fun ComposeUiTest.recordRoboVideo(
+fun SemanticsNodeInteraction.recordRoboVideo(
+  composeUiTest: ComposeUiTest,
   filePath: String = DefaultFileNameGenerator.generateFilePath("gif"),
   videoOptions: RoboVideoOptions = RoboVideoOptions(),
   roborazziOptions: RoborazziOptions = provideRoborazziContext().options,
-  node: ComposeUiTest.() -> SemanticsNodeInteraction = { onRoot() },
   setup: ComposeUiTest.() -> Unit = {},
   block: RoboVideoRecorderScope.() -> Unit = {},
 ) {
   if (!roborazziOptions.taskType.isEnabled()) return
   recordRoboVideo(
+    composeUiTest = composeUiTest,
     file = fileWithRecordFilePathStrategy(filePath),
     videoOptions = videoOptions,
     roborazziOptions = roborazziOptions,
-    node = node,
     setup = setup,
     block = block,
   )
@@ -73,16 +74,17 @@ fun ComposeUiTest.recordRoboVideo(
 
 @ExperimentalRoborazziApi
 @OptIn(ExperimentalTestApi::class)
-fun ComposeUiTest.recordRoboVideo(
+fun SemanticsNodeInteraction.recordRoboVideo(
+  composeUiTest: ComposeUiTest,
   file: File,
   videoOptions: RoboVideoOptions = RoboVideoOptions(),
   roborazziOptions: RoborazziOptions = provideRoborazziContext().options,
-  node: ComposeUiTest.() -> SemanticsNodeInteraction = { onRoot() },
   setup: ComposeUiTest.() -> Unit = {},
   block: RoboVideoRecorderScope.() -> Unit = {},
 ) {
   if (!roborazziOptions.taskType.isEnabled()) return
-  val test = this
+  val test = composeUiTest
+  val node = this
   recordVideoWithComposeMainClock(
     mainClock = test.mainClock,
     waitForIdle = test::waitForIdle,
@@ -94,22 +96,22 @@ fun ComposeUiTest.recordRoboVideo(
   ) {
     // Re-fetch the node each frame so the capture reflects the current animation state.
     RoboComponent.Compose(
-      node = test.node().fetchSemanticsNode("roborazzi can't find component"),
+      node = node.fetchSemanticsNode("roborazzi can't find component"),
       roborazziOptions = roborazziOptions
     )
   }
 }
 
 /**
- * Records the whole screen (all window roots) of a [ComposeUiTest] as a video, the screen-level
- * counterpart of [ComposeUiTest.recordRoboVideo], like the `ComposeTestRule`
- * [recordScreenRoboVideo]. Every frame has the device size and includes dialogs and other windows
- * added while recording.
+ * Records the whole screen (all window roots) as a video, driving the clock of [composeUiTest]
+ * (`this` in `runComposeUiTest { }`). This is the screen-level counterpart of
+ * [SemanticsNodeInteraction.recordRoboVideo], like the `ComposeTestRule` [recordScreenRoboVideo].
+ * Every frame has the device size and includes dialogs and other windows added while recording.
  *
- * [setup] works as in [ComposeUiTest.recordRoboVideo]: it runs with the clock paused and before
- * the first frame, so content installed there has its entrance animations recorded. Frame 0 shows
- * only what [setup] does synchronously, so a state change that needs a recomposition shows from
- * frame 1.
+ * [setup] works as in [SemanticsNodeInteraction.recordRoboVideo]: it runs with the clock paused
+ * and before the first frame, so content installed there has its entrance animations recorded.
+ * Frame 0 shows only what [setup] does synchronously, so a state change that needs a recomposition
+ * shows from frame 1.
  *
  * To record an Activity, call this in `runAndroidComposeUiTest<MyActivity> { }`. That Activity is
  * launched before the test body runs, so its entrance animation has finished by frame 0. To record
@@ -121,7 +123,8 @@ fun ComposeUiTest.recordRoboVideo(
  */
 @ExperimentalRoborazziApi
 @OptIn(ExperimentalTestApi::class)
-fun ComposeUiTest.recordScreenRoboVideo(
+fun recordScreenRoboVideo(
+  composeUiTest: ComposeUiTest,
   filePath: String = DefaultFileNameGenerator.generateFilePath("gif"),
   videoOptions: RoboVideoOptions = RoboVideoOptions(),
   roborazziOptions: RoborazziOptions = provideRoborazziContext().options,
@@ -130,6 +133,7 @@ fun ComposeUiTest.recordScreenRoboVideo(
 ) {
   if (!roborazziOptions.taskType.isEnabled()) return
   recordScreenRoboVideo(
+    composeUiTest = composeUiTest,
     file = fileWithRecordFilePathStrategy(filePath),
     videoOptions = videoOptions,
     roborazziOptions = roborazziOptions,
@@ -140,7 +144,8 @@ fun ComposeUiTest.recordScreenRoboVideo(
 
 @ExperimentalRoborazziApi
 @OptIn(ExperimentalTestApi::class)
-fun ComposeUiTest.recordScreenRoboVideo(
+fun recordScreenRoboVideo(
+  composeUiTest: ComposeUiTest,
   file: File,
   videoOptions: RoboVideoOptions = RoboVideoOptions(),
   roborazziOptions: RoborazziOptions = provideRoborazziContext().options,
@@ -148,7 +153,7 @@ fun ComposeUiTest.recordScreenRoboVideo(
   block: RoboVideoRecorderScope.() -> Unit = {},
 ) {
   if (!roborazziOptions.taskType.isEnabled()) return
-  val test = this
+  val test = composeUiTest
   recordVideoWithComposeMainClock(
     mainClock = test.mainClock,
     waitForIdle = test::waitForIdle,

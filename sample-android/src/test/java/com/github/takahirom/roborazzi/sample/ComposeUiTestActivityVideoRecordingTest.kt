@@ -146,6 +146,7 @@ class ComposeUiTestActivityVideoRecordingTest {
       runAndroidComposeUiTest<ComponentActivity> {
         setContent { AnimatedBoxContent() }
         recordScreenRoboVideo(
+          composeUiTest = this,
           file = file,
           videoOptions = RoboVideoOptions(fps = 10),
           roborazziOptions = record,
@@ -174,6 +175,7 @@ class ComposeUiTestActivityVideoRecordingTest {
     val viaComposeUiTest = temporaryFolder.newFile("compose_ui_test.gif")
     runAndroidComposeUiTest<AnimatedComposeActivity> {
       recordScreenRoboVideo(
+        composeUiTest = this,
         file = viaComposeUiTest,
         videoOptions = RoboVideoOptions(fps = 10),
         roborazziOptions = record,
@@ -219,6 +221,7 @@ class ComposeUiTestActivityVideoRecordingTest {
     var scenario: ActivityScenario<EntranceAnimationActivity>? = null
     try {
       recordScreenRoboVideo(
+        composeUiTest = this,
         file = file,
         videoOptions = RoboVideoOptions(fps = 10),
         roborazziOptions = record,
@@ -248,6 +251,7 @@ class ComposeUiTestActivityVideoRecordingTest {
     val viaComposeUiTest = temporaryFolder.newFile("compose_ui_test.gif")
     runAndroidComposeUiTest<EntranceAnimationActivity> {
       recordScreenRoboVideo(
+        composeUiTest = this,
         file = viaComposeUiTest,
         videoOptions = RoboVideoOptions(fps = 10),
         roborazziOptions = record,
@@ -274,6 +278,7 @@ class ComposeUiTestActivityVideoRecordingTest {
     val file = temporaryFolder.newFile("mixed.gif")
     runAndroidComposeUiTest<ViewAndComposeActivity> {
       recordScreenRoboVideo(
+        composeUiTest = this,
         file = file,
         videoOptions = RoboVideoOptions(fps = 10),
         roborazziOptions = record,
@@ -297,6 +302,7 @@ class ComposeUiTestActivityVideoRecordingTest {
     val file = temporaryFolder.newFile("clicks.gif")
     runAndroidComposeUiTest<ViewAndComposeActivity> {
       recordScreenRoboVideo(
+        composeUiTest = this,
         file = file,
         videoOptions = RoboVideoOptions(fps = 10),
         roborazziOptions = record,

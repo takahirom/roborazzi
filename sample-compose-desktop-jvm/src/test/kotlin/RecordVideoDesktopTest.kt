@@ -70,11 +70,11 @@ class RecordVideoDesktopTest {
   fun recordsThePreviewBoundsFromTheFirstFrame() {
     val file = File(createTempDirectory().toFile(), "preview.gif")
     runDesktopComposeUiTest {
-      recordRoboVideo(
+      onNodeWithTag("preview").recordRoboVideo(
+        composeUiTest = this,
         file = file,
         videoOptions = RoboVideoOptions(settleTimeoutMillis = 1000),
         roborazziOptions = record,
-        node = { onNodeWithTag("preview") },
         setup = { setContent { FadingContent() } },
       )
     }
@@ -94,16 +94,47 @@ class RecordVideoDesktopTest {
     }
   }
 
+  /** The receiver form released in 1.82.0 is deprecated but records the same video. */
+  @Suppress("DEPRECATION")
+  @Test
+  fun theDeprecatedReceiverFormRecordsTheSameVideo() {
+    val directory = createTempDirectory().toFile()
+    val viaNode = File(directory, "node.gif")
+    val viaReceiver = File(directory, "receiver.gif")
+    runDesktopComposeUiTest {
+      onNodeWithTag("preview").recordRoboVideo(
+        composeUiTest = this,
+        file = viaNode,
+        videoOptions = RoboVideoOptions(settleTimeoutMillis = 1000),
+        roborazziOptions = record,
+        setup = { setContent { FadingContent() } },
+      )
+    }
+    runDesktopComposeUiTest {
+      recordRoboVideo(
+        file = viaReceiver,
+        videoOptions = RoboVideoOptions(settleTimeoutMillis = 1000),
+        roborazziOptions = record,
+        node = { onNodeWithTag("preview") },
+        setup = { setContent { FadingContent() } },
+      )
+    }
+    assertTrue(
+      viaNode.readBytes().contentEquals(viaReceiver.readBytes()),
+      "the deprecated form must record the same video",
+    )
+  }
+
   @Test
   fun anInfiniteAnimationIsRecordedUntilTheSettleTimeout() {
     val file = File(createTempDirectory().toFile(), "infinite.gif")
     // Must not wait for the never-idle animation: recording stops at the settle timeout.
     runDesktopComposeUiTest {
-      recordRoboVideo(
+      onNodeWithTag("preview").recordRoboVideo(
+        composeUiTest = this,
         file = file,
         videoOptions = RoboVideoOptions(fps = 10, settleTimeoutMillis = 500),
         roborazziOptions = record,
-        node = { onNodeWithTag("preview") },
         setup = { setContent { PulsingBox() } },
       )
     }
@@ -120,12 +151,12 @@ class RecordVideoDesktopTest {
   fun settlingAtShortFrameStepsRecordsTheWholeAnimation() {
     val file = File(createTempDirectory().toFile(), "short-steps.gif")
     runDesktopComposeUiTest {
-      recordRoboVideo(
+      onNodeWithTag("preview").recordRoboVideo(
+        composeUiTest = this,
         file = file,
         // 20ms steps are shorter than the three frames an animation takes to show its first change.
         videoOptions = RoboVideoOptions(fps = 50, settleTimeoutMillis = 1000),
         roborazziOptions = record,
-        node = { onNodeWithTag("preview") },
         setup = { setContent { FadingContent() } },
       )
     }
@@ -143,14 +174,14 @@ class RecordVideoDesktopTest {
     val directory = createTempDirectory().toFile()
     val golden = File(directory, "video.png")
     fun recordWith(taskType: RoborazziTaskType, staticColor: Color) = runDesktopComposeUiTest {
-      recordRoboVideo(
+      onNodeWithTag("preview").recordRoboVideo(
+        composeUiTest = this,
         file = golden,
         videoOptions = RoboVideoOptions(settleTimeoutMillis = 1000),
         roborazziOptions = RoborazziOptions(
           taskType = taskType,
           compareOptions = RoborazziOptions.CompareOptions(outputDirectoryPath = directory.path),
         ),
-        node = { onNodeWithTag("preview") },
         setup = { setContent { FadingContent(staticColor) } },
       )
     }

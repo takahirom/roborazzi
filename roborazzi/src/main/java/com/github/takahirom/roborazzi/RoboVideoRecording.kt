@@ -43,6 +43,8 @@ internal fun idleMainLooperFor(stepMillis: Long) {
  * Records this node as a video (an animated image) with a fixed frame rate, so that the
  * output plays back the UI in real time. This is useful for creating recordings of the UI's
  * evolution -- animations, transitions and other time-driven changes -- that designers can review.
+ * In `runComposeUiTest { }`, pass the test instead of a rule:
+ * `recordRoboVideo(composeUiTest = this)`.
  *
  * The output format is chosen by the [filePath]/[file] extension: `.gif` produces a GIF (256
  * colors; the default) and `.png` produces a lossless, full-color APNG (Animated PNG). Prefer
@@ -119,7 +121,8 @@ fun SemanticsNodeInteraction.recordRoboVideo(
  * Records the whole screen (all window roots) as a video (an animated image) with a fixed
  * frame rate, so that the output plays back the UI in real time. This is the screen-level
  * counterpart of [recordRoboVideo], mirroring how [captureScreenRoboImage] relates to
- * [captureRoboImage].
+ * [captureRoboImage]. In `runComposeUiTest { }`, pass the test instead of a rule:
+ * `recordScreenRoboVideo(composeUiTest = this)`.
  *
  * Prefer this over the node-scoped [recordRoboVideo] for two reasons:
  *

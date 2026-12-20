@@ -21,6 +21,7 @@ import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -103,11 +104,11 @@ class ComposeUiTestVideoRecordingTest {
     val b = temporaryFolder.newFile("b.gif")
     runComposeUiTest {
       setContent { AnimatedBoxContent() }
-      recordRoboVideo(
+      onNodeWithTag("root").recordRoboVideo(
+        composeUiTest = this,
         file = b,
         videoOptions = RoboVideoOptions(fps = 10),
         roborazziOptions = record,
-        node = { onNodeWithTag("root") },
       ) { clickToggleTwice(this@runComposeUiTest) }
     }
     assertTrue("the recording has several distinct frames", distinctFrames(b) > 1)
@@ -118,11 +119,11 @@ class ComposeUiTestVideoRecordingTest {
   @Test
   fun nodeRecordingWithSetupAsInTheDocs() = runComposeUiTest {
     val file = temporaryFolder.newFile("docs.gif")
-    recordRoboVideo(
+    onNodeWithTag("root").recordRoboVideo(
+      composeUiTest = this,
       file = file,
       videoOptions = RoboVideoOptions(fps = 10),
       roborazziOptions = record,
-      node = { onNodeWithTag("root") },
       setup = { setContent { AnimatedBoxContent() } },
     ) {
       onNodeWithTag("toggle").performClick()
@@ -147,6 +148,7 @@ class ComposeUiTestVideoRecordingTest {
     runComposeUiTest {
       setContent { AnimatedBoxContent() }
       recordScreenRoboVideo(
+        composeUiTest = this,
         file = b,
         videoOptions = RoboVideoOptions(fps = 10),
         roborazziOptions = record,
@@ -176,6 +178,7 @@ class ComposeUiTestVideoRecordingTest {
     val b = temporaryFolder.newFile("b.gif")
     runComposeUiTest {
       recordScreenRoboVideo(
+        composeUiTest = this,
         file = b,
         videoOptions = RoboVideoOptions(fps = 10),
         roborazziOptions = record,
@@ -196,7 +199,8 @@ class ComposeUiTestVideoRecordingTest {
     val node = temporaryFolder.newFile("node.gif")
     val screen = temporaryFolder.newFile("screen.gif")
     runComposeUiTest {
-      recordRoboVideo(
+      onRoot().recordRoboVideo(
+        composeUiTest = this,
         file = node,
         videoOptions = RoboVideoOptions(fps = 10),
         roborazziOptions = record,
@@ -205,6 +209,7 @@ class ComposeUiTestVideoRecordingTest {
     }
     runComposeUiTest {
       recordScreenRoboVideo(
+        composeUiTest = this,
         file = screen,
         videoOptions = RoboVideoOptions(fps = 10),
         roborazziOptions = record,
@@ -229,7 +234,8 @@ class ComposeUiTestVideoRecordingTest {
     expected.delete()
     runComposeUiTest {
       setContent { AnimatedBoxContent() }
-      recordRoboVideo(
+      onRoot().recordRoboVideo(
+        composeUiTest = this,
         videoOptions = RoboVideoOptions(fps = 10),
         roborazziOptions = record,
       ) { clickToggleTwice(this@runComposeUiTest) }
@@ -243,7 +249,8 @@ class ComposeUiTestVideoRecordingTest {
     val events = mutableListOf<String>()
     var autoAdvanceInSetup: Boolean? = null
     runComposeUiTest {
-      recordRoboVideo(
+      onRoot().recordRoboVideo(
+        composeUiTest = this,
         file = file,
         videoOptions = RoboVideoOptions(fps = 10, settleTimeoutMillis = 0),
         roborazziOptions = record,
@@ -281,7 +288,8 @@ class ComposeUiTestVideoRecordingTest {
     var color by mutableStateOf(Color.Red)
     runComposeUiTest {
       setContent { Box(Modifier.size(50.dp).background(color)) }
-      recordRoboVideo(
+      onRoot().recordRoboVideo(
+        composeUiTest = this,
         file = file,
         videoOptions = RoboVideoOptions(fps = 10, settleTimeoutMillis = 0),
         roborazziOptions = record,
@@ -304,7 +312,8 @@ class ComposeUiTestVideoRecordingTest {
     val file = temporaryFolder.newFile("setup_state_before_content.gif")
     var color by mutableStateOf(Color.Red)
     runComposeUiTest {
-      recordRoboVideo(
+      onRoot().recordRoboVideo(
+        composeUiTest = this,
         file = file,
         videoOptions = RoboVideoOptions(fps = 10, settleTimeoutMillis = 0),
         roborazziOptions = record,
@@ -327,7 +336,8 @@ class ComposeUiTestVideoRecordingTest {
     val file = temporaryFolder.newFile("setup_state_after_content.gif")
     var color by mutableStateOf(Color.Red)
     runComposeUiTest {
-      recordRoboVideo(
+      onRoot().recordRoboVideo(
+        composeUiTest = this,
         file = file,
         videoOptions = RoboVideoOptions(fps = 10, settleTimeoutMillis = 0),
         roborazziOptions = record,
@@ -351,18 +361,18 @@ class ComposeUiTestVideoRecordingTest {
     var round by mutableStateOf(0)
     runComposeUiTest {
       setContent { key(round) { AnimatedBoxContent() } }
-      recordRoboVideo(
+      onNodeWithTag("root").recordRoboVideo(
+        composeUiTest = this,
         file = viaFile,
         videoOptions = RoboVideoOptions(fps = 10),
         roborazziOptions = record,
-        node = { onNodeWithTag("root") },
       ) { clickToggleTwice(this@runComposeUiTest) }
       round = 1
-      recordRoboVideo(
+      onNodeWithTag("root").recordRoboVideo(
+        composeUiTest = this,
         filePath = viaPath.absolutePath,
         videoOptions = RoboVideoOptions(fps = 10),
         roborazziOptions = record,
-        node = { onNodeWithTag("root") },
       ) { clickToggleTwice(this@runComposeUiTest) }
     }
     assertTrue("$viaPath was not written", viaPath.exists())
@@ -375,6 +385,7 @@ class ComposeUiTestVideoRecordingTest {
     runComposeUiTest {
       setContent { AnimatedBoxContent() }
       recordScreenRoboVideo(
+        composeUiTest = this,
         filePath = viaPath.absolutePath,
         videoOptions = RoboVideoOptions(fps = 10),
         roborazziOptions = record,
@@ -389,7 +400,8 @@ class ComposeUiTestVideoRecordingTest {
     var ran = false
     runComposeUiTest {
       setContent { AnimatedBoxContent() }
-      recordRoboVideo(
+      onRoot().recordRoboVideo(
+        composeUiTest = this,
         file = file,
         roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.None),
         setup = { ran = true },
@@ -404,7 +416,8 @@ class ComposeUiTestVideoRecordingTest {
     val directory = temporaryFolder.newFolder("verify")
     val golden = File(directory, "video.gif")
     fun ComposeUiTest.recordWith(taskType: RoborazziTaskType, staticColor: Color) =
-      recordRoboVideo(
+      onRoot().recordRoboVideo(
+        composeUiTest = this,
         file = golden,
         videoOptions = RoboVideoOptions(fps = 10),
         roborazziOptions = RoborazziOptions(
