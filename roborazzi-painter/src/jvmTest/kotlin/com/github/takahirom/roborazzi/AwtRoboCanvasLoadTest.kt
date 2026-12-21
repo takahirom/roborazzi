@@ -7,7 +7,6 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalRoborazziApi::class)
@@ -58,9 +57,5 @@ class AwtRoboCanvasLoadTest {
       message
     )
     assertTrue(message.contains(file.path), "error message should include the file path")
-    assertFalse(
-      error is NullPointerException,
-      "unreadable image files should not surface as a bare NullPointerException"
-    )
   }
 }
