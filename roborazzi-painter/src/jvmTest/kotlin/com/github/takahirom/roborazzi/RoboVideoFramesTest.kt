@@ -135,7 +135,7 @@ class RoboVideoFramesTest {
   }
 
   @Test
-  fun onAdvanceTimeReceivesEveryStepBeforeTheClockMoves() {
+  fun everyStepGoesToTheClockWithOnAdvanceTime() {
     val events = mutableListOf<String>()
     var frameIndex = 0
     recordRoboVideoToFile(
@@ -148,10 +148,9 @@ class RoboVideoFramesTest {
       roborazziOptions = recordOptions(resizeScale = 1.0),
       clock = object : RoboVideoClock {
         override fun <T> withManualClock(body: () -> T): T = body()
-        // Like the real clocks: the hook first, then the clock moves by what is left.
         override fun advanceBy(stepMillis: Long, onAdvanceTime: (stepMillis: Long) -> Unit) {
-          val remainingMillis = callOnAdvanceTime(stepMillis, onAdvanceTime, currentTimeMillis = { 0 })
-          events += "clock $remainingMillis"
+          onAdvanceTime(stepMillis)
+          events += "clock $stepMillis"
           frameIndex++
         }
       },

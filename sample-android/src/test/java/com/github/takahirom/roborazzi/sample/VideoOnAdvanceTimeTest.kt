@@ -96,6 +96,8 @@ class VideoOnAdvanceTimeTest {
       delay(500)
     }
 
+    // The hook is called before the clock moves, so the first call sees the start time.
+    assertEquals(startMillis, calls.first().first)
     val advancedBetweenCalls = calls.zipWithNext { (time, _), (nextTime, _) -> nextTime - time }
     assertEquals(listOf(100L, 100L, 100L, 100L), advancedBetweenCalls)
     // The last step too: the five 100ms steps advance the main clock by 500ms in total.
