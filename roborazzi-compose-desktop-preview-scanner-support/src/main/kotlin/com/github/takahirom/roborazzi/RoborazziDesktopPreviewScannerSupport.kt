@@ -329,7 +329,8 @@ class DefaultDesktopComposePreviewTester(
             // length is fixed by the annotation; do not keep recording until the UI settles.
             val recordVideoOptions =
               RoboVideoOptions(fps = videoOptions.fps, settleTimeoutMillis = 0)
-            recordRoboVideo(
+            onRoot().recordRoboVideo(
+              composeUiTest = this,
               filePath = filePath,
               videoOptions = recordVideoOptions,
               setup = { setContent(parameter.content) },

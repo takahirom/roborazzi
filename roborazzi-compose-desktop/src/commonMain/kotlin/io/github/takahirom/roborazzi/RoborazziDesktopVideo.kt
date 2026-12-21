@@ -22,17 +22,33 @@ import java.awt.image.BufferedImage
 import java.io.File
 
 /**
- * Records [node] (the whole root by default) as a video (an animated image) with a fixed frame
- * rate, the Desktop counterpart of the Android `recordRoboVideo`. Only the bounds of [node] are
- * captured, so the output shows the content itself, like [captureRoboImage] does.
+ * Records this node as a video (an animated image) with a fixed frame rate, driving the clock of
+ * [composeUiTest] (`this` in `runDesktopComposeUiTest { }`). This has the same shape as the Android
+ * `recordRoboVideo` for `runComposeUiTest`. Only the bounds of the node are captured, so the output
+ * shows the content itself, like [captureRoboImage] does.
  *
  * The output format is chosen by the file extension: `.gif` (256 colors; the default) or `.png`
  * (a lossless, full-color APNG).
  *
  * The Compose main clock is paused while recording. [setup] runs with the clock paused and before
  * the first frame, so install the content there (`setContent { ... }`) to record its entrance
- * animations. [block] runs next; call `delay()` in it to advance virtual time. Recording then
- * continues until the UI settles (see [RoboVideoOptions.settleTimeoutMillis]).
+ * animations. [block] runs next; call `delay()` in it to advance virtual time; it can be omitted to
+ * record only what [setup] starts. Recording then continues until the UI settles (see
+ * [RoboVideoOptions.settleTimeoutMillis]). The node is looked up again for every frame, so it can
+ * be taken before [setup] installs the content: `onRoot()` records the whole root.
+ *
+ * ```kotlin
+ * runDesktopComposeUiTest {
+ *   onRoot().recordRoboVideo(
+ *     composeUiTest = this,
+ *     filePath = "build/outputs/roborazzi/video.gif",
+ *     setup = { setContent { MyScreen() } },
+ *   ) {
+ *     onNodeWithTag("toggle").performClick()
+ *     delay(300)
+ *   }
+ * }
+ * ```
  *
  * In compare/verify mode the recording is compared with the golden video frame by frame. When a
  * frame differs, a `_compare` video (golden and actual side by side, with a header and a timeline
@@ -41,6 +57,53 @@ import java.io.File
  */
 @ExperimentalRoborazziApi
 @OptIn(ExperimentalTestApi::class)
+fun SemanticsNodeInteraction.recordRoboVideo(
+  composeUiTest: ComposeUiTest,
+  filePath: String = DefaultFileNameGenerator.generateFilePath("gif"),
+  videoOptions: RoboVideoOptions = RoboVideoOptions(),
+  roborazziOptions: RoborazziOptions = provideRoborazziContext().options,
+  setup: ComposeUiTest.() -> Unit = {},
+  block: RoboVideoRecorderScope.() -> Unit = {},
+) {
+  recordRoboVideo(
+    composeUiTest = composeUiTest,
+    file = fileWithRecordFilePathStrategy(filePath),
+    videoOptions = videoOptions,
+    roborazziOptions = roborazziOptions,
+    setup = setup,
+    block = block,
+  )
+}
+
+@ExperimentalRoborazziApi
+@OptIn(ExperimentalTestApi::class)
+fun SemanticsNodeInteraction.recordRoboVideo(
+  composeUiTest: ComposeUiTest,
+  file: File,
+  videoOptions: RoboVideoOptions = RoboVideoOptions(),
+  roborazziOptions: RoborazziOptions = provideRoborazziContext().options,
+  setup: ComposeUiTest.() -> Unit = {},
+  block: RoboVideoRecorderScope.() -> Unit = {},
+) {
+  val node = this
+  composeUiTest.recordNodeRoboVideo(
+    file = file,
+    videoOptions = videoOptions,
+    roborazziOptions = roborazziOptions,
+    node = { node },
+    setup = setup,
+    block = block,
+  )
+}
+
+private const val RECEIVER_FORM_DEPRECATION =
+  "Call recordRoboVideo on the node and pass the test, as on Android: " +
+    "onRoot().recordRoboVideo(composeUiTest = this, ...). The node is looked up again for " +
+    "every frame, so it can be taken before setup."
+
+@ExperimentalRoborazziApi
+@OptIn(ExperimentalTestApi::class)
+@Deprecated(RECEIVER_FORM_DEPRECATION)
 fun ComposeUiTest.recordRoboVideo(
   filePath: String = DefaultFileNameGenerator.generateFilePath("gif"),
   videoOptions: RoboVideoOptions = RoboVideoOptions(),
@@ -49,7 +112,7 @@ fun ComposeUiTest.recordRoboVideo(
   setup: ComposeUiTest.() -> Unit = {},
   block: RoboVideoRecorderScope.() -> Unit = {},
 ) {
-  recordRoboVideo(
+  recordNodeRoboVideo(
     file = fileWithRecordFilePathStrategy(filePath),
     videoOptions = videoOptions,
     roborazziOptions = roborazziOptions,
@@ -60,7 +123,8 @@ fun ComposeUiTest.recordRoboVideo(
 }
 
 @ExperimentalRoborazziApi
-@OptIn(ExperimentalTestApi::class, InternalRoborazziApi::class)
+@OptIn(ExperimentalTestApi::class)
+@Deprecated(RECEIVER_FORM_DEPRECATION)
 fun ComposeUiTest.recordRoboVideo(
   file: File,
   videoOptions: RoboVideoOptions = RoboVideoOptions(),
@@ -68,6 +132,25 @@ fun ComposeUiTest.recordRoboVideo(
   node: ComposeUiTest.() -> SemanticsNodeInteraction = { onRoot() },
   setup: ComposeUiTest.() -> Unit = {},
   block: RoboVideoRecorderScope.() -> Unit = {},
+) {
+  recordNodeRoboVideo(
+    file = file,
+    videoOptions = videoOptions,
+    roborazziOptions = roborazziOptions,
+    node = node,
+    setup = setup,
+    block = block,
+  )
+}
+
+@OptIn(ExperimentalTestApi::class, InternalRoborazziApi::class)
+private fun ComposeUiTest.recordNodeRoboVideo(
+  file: File,
+  videoOptions: RoboVideoOptions,
+  roborazziOptions: RoborazziOptions,
+  node: ComposeUiTest.() -> SemanticsNodeInteraction,
+  setup: ComposeUiTest.() -> Unit,
+  block: RoboVideoRecorderScope.() -> Unit,
 ) {
   if (!roborazziOptions.taskType.isEnabled()) return
   val test = this

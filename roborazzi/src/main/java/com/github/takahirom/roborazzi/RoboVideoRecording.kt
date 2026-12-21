@@ -2,6 +2,7 @@ package com.github.takahirom.roborazzi
 
 import android.content.Context
 import android.util.TypedValue
+import androidx.compose.ui.test.MainTestClock
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.test.core.app.ApplicationProvider
@@ -25,7 +26,7 @@ private var mainLooperIdlingUnavailable = false
  * No-op when Robolectric is not on the classpath; the failure is logged once (via
  * [roborazziDebugLog]) and no further attempts are made.
  */
-private fun idleMainLooperFor(stepMillis: Long) {
+internal fun idleMainLooperFor(stepMillis: Long) {
   if (mainLooperIdlingUnavailable) return
   try {
     org.robolectric.shadows.ShadowLooper.shadowMainLooper()
@@ -42,6 +43,8 @@ private fun idleMainLooperFor(stepMillis: Long) {
  * Records this node as a video (an animated image) with a fixed frame rate, so that the
  * output plays back the UI in real time. This is useful for creating recordings of the UI's
  * evolution -- animations, transitions and other time-driven changes -- that designers can review.
+ * In `runComposeUiTest { }`, pass the test instead of a rule:
+ * `recordRoboVideo(composeUiTest = this)`.
  *
  * The output format is chosen by the [filePath]/[file] extension: `.gif` produces a GIF (256
  * colors; the default) and `.png` produces a lossless, full-color APNG (Animated PNG). Prefer
@@ -118,7 +121,8 @@ fun SemanticsNodeInteraction.recordRoboVideo(
  * Records the whole screen (all window roots) as a video (an animated image) with a fixed
  * frame rate, so that the output plays back the UI in real time. This is the screen-level
  * counterpart of [recordRoboVideo], mirroring how [captureScreenRoboImage] relates to
- * [captureRoboImage].
+ * [captureRoboImage]. In `runComposeUiTest { }`, pass the test instead of a rule:
+ * `recordScreenRoboVideo(composeUiTest = this)`.
  *
  * Prefer this over the node-scoped [recordRoboVideo] for two reasons:
  *
@@ -273,17 +277,19 @@ fun recordViewRoboVideoAfterSetup(
 
 
 /**
- * Adapts a JUnit4 [ComposeTestRule] running under Robolectric to the shared recording loop.
+ * Adapts a Compose test environment running under Robolectric to the shared recording loop. A
+ * JUnit4 [ComposeTestRule] and a [androidx.compose.ui.test.ComposeUiTest] share the same Android
+ * test environment, so both pass their [mainClock] and `waitForIdle` here.
  */
 @OptIn(InternalRoborazziApi::class)
-private class ComposeRuleRoboVideoClock(
-  private val composeRule: ComposeTestRule,
+private class ComposeMainClockRoboVideoClock(
+  private val mainClock: MainTestClock,
+  private val waitForIdle: () -> Unit,
   private val renderThreadClock: RenderThreadClock,
 ) : RoboVideoClock {
   override fun <T> withManualClock(body: () -> T): T {
-    val mainClock = composeRule.mainClock
     val wasAutoAdvance = mainClock.autoAdvance
-    composeRule.waitForIdle()
+    waitForIdle()
     mainClock.autoAdvance = false
     try {
       // Inside the try so a failed start restores the Compose clock; before setup and frame 0.
@@ -295,30 +301,52 @@ private class ComposeRuleRoboVideoClock(
       }
     } finally {
       mainClock.autoAdvance = wasAutoAdvance
-      composeRule.waitForIdle()
+      waitForIdle()
     }
   }
 
   override fun advanceBy(stepMillis: Long) {
     // Apply state changes made since the last step (e.g. a state written in the block) first, so
     // the frames they schedule fall within this step rather than after it.
-    composeRule.waitForIdle()
+    waitForIdle()
     // Advance by exactly one frame step, as on Desktop. Without ignoreFrameDuration the clock
     // rounds each step up to a multiple of the 16ms frame duration (100ms becomes 112ms at 10fps).
-    composeRule.mainClock.advanceTimeBy(stepMillis, ignoreFrameDuration = true)
+    mainClock.advanceTimeBy(stepMillis, ignoreFrameDuration = true)
     idleMainLooperFor(stepMillis)
-    composeRule.waitForIdle()
+    waitForIdle()
   }
 }
 
-/**
- * Shared entry for [recordRoboVideo] and [recordScreenRoboVideo]. The only difference between
- * the two is [rootComponentForFrame], which produces the [RoboComponent] to capture for each
- * frame (a single Compose node vs. all screen window roots).
- */
-@OptIn(ExperimentalRoborazziApi::class, InternalRoborazziApi::class)
 private fun recordVideo(
   composeRule: ComposeTestRule,
+  file: File,
+  videoOptions: RoboVideoOptions,
+  roborazziOptions: RoborazziOptions,
+  setup: () -> Unit = {},
+  block: RoboVideoRecorderScope.() -> Unit,
+  rootComponentForFrame: () -> RoboComponent,
+) = recordVideoWithComposeMainClock(
+  mainClock = composeRule.mainClock,
+  waitForIdle = composeRule::waitForIdle,
+  file = file,
+  videoOptions = videoOptions,
+  roborazziOptions = roborazziOptions,
+  setup = setup,
+  block = block,
+  rootComponentForFrame = rootComponentForFrame,
+)
+
+/**
+ * Shared entry for the [ComposeTestRule] overloads here and the
+ * [androidx.compose.ui.test.ComposeUiTest] overloads, which live in their own file so that they
+ * don't refer to `ui-test-junit4` types. Callers supply the Compose [mainClock] and [waitForIdle]
+ * of their test environment, and [rootComponentForFrame], which produces the [RoboComponent] to
+ * capture for each frame (a single Compose node vs. all screen window roots).
+ */
+@OptIn(ExperimentalRoborazziApi::class, InternalRoborazziApi::class)
+internal fun recordVideoWithComposeMainClock(
+  mainClock: MainTestClock,
+  waitForIdle: () -> Unit,
   file: File,
   videoOptions: RoboVideoOptions,
   roborazziOptions: RoborazziOptions,
@@ -331,7 +359,7 @@ private fun recordVideo(
     file = file,
     videoOptions = videoOptions,
     roborazziOptions = roborazziOptions,
-    clock = ComposeRuleRoboVideoClock(composeRule, renderThreadClock),
+    clock = ComposeMainClockRoboVideoClock(mainClock, waitForIdle, renderThreadClock),
     oneDpPx = TypedValue.applyDimension(
       TypedValue.COMPLEX_UNIT_DIP,
       1f,
