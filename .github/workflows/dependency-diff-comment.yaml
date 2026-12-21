@@ -55,22 +55,26 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # Accept only "exists-diff=true"; anything else, including a missing report, counts as false.
+          # Accept only "exists-diff=true" or "exists-diff=false", byte for byte, with at most
+          # the one trailing LF the producer writes. Anything else, including a missing report,
+          # counts as no diff.
+          matches() {
+            cmp -s "$1" <(printf '%s' "$2") || cmp -s "$1" <(printf '%s\n' "$2")
+          }
           exists_diff() {
-            local report="$1" content=""
+            local report="$1"
             if [ -f "$report" ]; then
-              # Keep trailing newlines: only the single one the producer writes is allowed.
-              content="$(cat "$report"; printf x)"
-              content="${content%x}"
-            fi
-            case "$content" in
-              'exists-diff=true' | $'exists-diff=true\n') echo true ;;
-              'exists-diff=false' | $'exists-diff=false\n') echo false ;;
-              *)
-                echo "::warning::Unexpected content in $report; treating it as no diff" >&2
+              if matches "$report" 'exists-diff=true'; then
+                echo true
+                return
+              fi
+              if matches "$report" 'exists-diff=false'; then
                 echo false
-                ;;
-            esac
+                return
+              fi
+            fi
+            echo "::warning::Unexpected content in $report; treating it as no diff" >&2
+            echo false
           }
           library="$(exists_diff dependency-diff/report-library.txt)"
           plugin="$(exists_diff dependency-diff/report-plugin.txt)"
