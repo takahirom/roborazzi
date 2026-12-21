@@ -59,11 +59,13 @@ jobs:
           exists_diff() {
             local report="$1" content=""
             if [ -f "$report" ]; then
-              content="$(cat "$report")"
+              # Keep trailing newlines: only the single one the producer writes is allowed.
+              content="$(cat "$report"; printf x)"
+              content="${content%x}"
             fi
             case "$content" in
-              'exists-diff=true') echo true ;;
-              'exists-diff=false') echo false ;;
+              'exists-diff=true' | $'exists-diff=true\n') echo true ;;
+              'exists-diff=false' | $'exists-diff=false\n') echo false ;;
               *)
                 echo "::warning::Unexpected content in $report; treating it as no diff" >&2
                 echo false
