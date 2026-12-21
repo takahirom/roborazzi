@@ -26,3 +26,5 @@ jobs:
         with:
           advanced-security: false
           annotations: true
+          # Pin zizmor itself so that a new release with new audits doesn't turn CI red by surprise
+          version: 1.33.1
