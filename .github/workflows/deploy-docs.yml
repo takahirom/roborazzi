@@ -8,10 +8,8 @@ on:
 # Specify to run a workflow manually from the Actions tab on GitHub
     workflow_dispatch:
 
-# Gives the workflow permissions to clone the repo and create a page deployment
-permissions:
-    id-token: write
-    pages: write
+# Each job asks only for the permissions it needs
+permissions: { }
 
 env:
     # Name of module and id separated by a slash
@@ -25,10 +23,14 @@ env:
 jobs:
     build:
         runs-on: ubuntu-latest
+        permissions:
+            contents: read
 
         steps:
         - name: Checkout repository
           uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+          with:
+            persist-credentials: false
 
         - name: Build Writerside docs using Docker
           uses: JetBrains/writerside-github-action@73f8f377e7c6a64cce73ca73fe07bbba9a34d556 # v4
@@ -71,6 +73,10 @@ jobs:
         # Requires the build job results
         needs: test
         runs-on: ubuntu-latest
+        # Create the GitHub Pages deployment
+        permissions:
+            id-token: write
+            pages: write
         steps:
             - name: Download artifact
               uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
