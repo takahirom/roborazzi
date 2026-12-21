@@ -88,7 +88,11 @@ data class JvmImageIoFormat(
       writer.dispose()
     }
   },
-  val awtImageLoader: AwtImageLoader = AwtImageLoader { ImageIO.read(it) }
+  val awtImageLoader: AwtImageLoader = AwtImageLoader { file ->
+    requireNotNull(ImageIO.read(file)) {
+      "Failed to read the file at ${file.path} as an image. Please check the file or the environment. This issue could occur if you are using Git LFS and it is not set up correctly."
+    }
+  }
 ) : ImageIoFormat
 
 
