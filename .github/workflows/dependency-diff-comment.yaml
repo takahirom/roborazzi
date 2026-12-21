@@ -6,6 +6,8 @@ on:
     types:
       - completed
 
+permissions: { }
+
 jobs:
   comment-dependency-diff:
     if: >
@@ -16,9 +18,8 @@ jobs:
     runs-on: ubuntu-latest
 
     permissions:
-      actions: read
-      contents: write
-      pull-requests: write
+      actions: read # for downloading artifacts
+      pull-requests: write # for creating a comment on pull requests
     env:
       LOG_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}
     steps:
@@ -33,7 +34,8 @@ jobs:
         id: get-pr-number
         run: |
           set -euo pipefail
-          PR_NUMBER="$(tr -d '\r\n' < NR)"
+          PR_NUMBER="$(cat NR)"
+          PR_NUMBER="${PR_NUMBER%$'\r'}"
           if ! [[ "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
             echo "Invalid PR number: '$PR_NUMBER'" >&2
             exit 1
@@ -50,16 +52,39 @@ jobs:
 
       - name: Process dependency diff reports
         id: process-diff
+        shell: bash
         run: |
-          report_library_exists_diff=$(grep 'exists-diff=' dependency-diff/report-library.txt | cut -d'=' -f2)
-          report_plugin_exists_diff=$(grep 'exists-diff=' dependency-diff/report-plugin.txt | cut -d'=' -f2)
+          set -euo pipefail
+          # Accept only "exists-diff=true" or "exists-diff=false", byte for byte, with at most
+          # the one trailing LF the producer writes. Anything else, including a missing report,
+          # counts as no diff.
+          matches() {
+            cmp -s "$1" <(printf '%s' "$2") || cmp -s "$1" <(printf '%s\n' "$2")
+          }
+          exists_diff() {
+            local report="$1"
+            if [ -f "$report" ]; then
+              if matches "$report" 'exists-diff=true'; then
+                echo true
+                return
+              fi
+              if matches "$report" 'exists-diff=false'; then
+                echo false
+                return
+              fi
+            fi
+            echo "::warning::Unexpected content in $report; treating it as no diff" >&2
+            echo false
+          }
+          library="$(exists_diff dependency-diff/report-library.txt)"
+          plugin="$(exists_diff dependency-diff/report-plugin.txt)"
 
-          echo "report_library_exists_diff=$report_library_exists_diff" >> $GITHUB_ENV
-          echo "report_plugin_exists_diff=$report_plugin_exists_diff" >> $GITHUB_ENV
+          printf 'report_library_exists_diff=%s\n' "$library" >> "$GITHUB_ENV"
+          printf 'report_plugin_exists_diff=%s\n' "$plugin" >> "$GITHUB_ENV"
 
       - name: Comment on PR for library
         if: env.report_library_exists_diff == 'true' || failure()
-        uses: yumemi-inc/comment-pull-request@v1
+        uses: yumemi-inc/comment-pull-request@83a841f3afaa3e2f5cd5e8b4b6a6e743e75894d6 # v1.5.0
         with:
           pull-request-number: ${{ env.PR_NUMBER }}
           comment: ':warning: There are differences in library dependencies. See details [here](${{ env.LOG_URL }}).'
@@ -67,7 +92,7 @@ jobs:
 
       - name: Comment on PR for plugin
         if: env.report_plugin_exists_diff == 'true' || failure()
-        uses: yumemi-inc/comment-pull-request@v1
+        uses: yumemi-inc/comment-pull-request@83a841f3afaa3e2f5cd5e8b4b6a6e743e75894d6 # v1.5.0
         with:
           pull-request-number: ${{ env.PR_NUMBER }}
           comment: ':warning: There are differences in plugin dependencies. See details [here](${{ env.LOG_URL }}).'
