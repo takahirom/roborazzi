@@ -72,7 +72,9 @@ jobs:
         run: |
           set -euo pipefail
           # Find all the files ending with _compare.png, NUL-separated so that
-          # every file name is checked as one item
+          # every file name is checked as one item.
+          # Write the list to a file first so that a failing find fails the step
+          find . -type f -name "*_compare.*" -print0 > "$RUNNER_TEMP/compare_files"
           exist_valid_files="false"
           invalid_count=0
           while IFS= read -r -d '' file; do
@@ -83,7 +85,7 @@ jobs:
               # %q escapes control characters so each name stays on one log line
               printf 'Skipped file with an invalid name: %q\n' "$file"
             fi
-          done < <(find . -type f -name "*_compare.*" -print0)
+          done < "$RUNNER_TEMP/compare_files"
           echo "exist_valid_files=$exist_valid_files" >> "$GITHUB_OUTPUT"
           echo "invalid_files_count=$invalid_count" >> "$GITHUB_OUTPUT"
           if [ "$invalid_count" -gt 0 ]; then
@@ -99,12 +101,14 @@ jobs:
         run: |
           set -euo pipefail
           # Find all the files ending with _compare.png, NUL-separated so that
-          # every file name is checked and added as one item
+          # every file name is checked and added as one item.
+          # Write the list to a file first so that a failing find fails the step
+          find . -type f -name "*_compare.*" -print0 > "$RUNNER_TEMP/compare_files"
           while IFS= read -r -d '' file; do
             if [[ "$file" =~ ^[a-zA-Z0-9_./-]+$ ]]; then
               git add -- "$file"
             fi
-          done < <(find . -type f -name "*_compare.*" -print0)
+          done < "$RUNNER_TEMP/compare_files"
           git config --global user.name ScreenshotBot
           git config --global user.email 41898282+github-actions[bot]@users.noreply.github.com
           git commit -m "Add screenshot diff"
