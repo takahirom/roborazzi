@@ -34,7 +34,8 @@ jobs:
         id: get-pr-number
         run: |
           set -euo pipefail
-          PR_NUMBER="$(tr -d '\r\n' < NR)"
+          PR_NUMBER="$(cat NR)"
+          PR_NUMBER="${PR_NUMBER%$'\r'}"
           if ! [[ "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
             echo "Invalid PR number: '$PR_NUMBER'" >&2
             exit 1
