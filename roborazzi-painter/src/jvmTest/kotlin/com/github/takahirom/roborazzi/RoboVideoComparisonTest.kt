@@ -223,7 +223,8 @@ class RoboVideoComparisonTest {
       ),
       clock = object : RoboVideoClock {
         override fun <T> withManualClock(body: () -> T): T = body()
-        override fun advanceBy(stepMillis: Long) {
+        override fun advanceBy(stepMillis: Long, onAdvanceTime: (stepMillis: Long) -> Unit) {
+          onAdvanceTime(stepMillis)
           frameIndex++
         }
       },
@@ -390,7 +391,8 @@ class RoboVideoComparisonTest {
       ),
       clock = object : RoboVideoClock {
         override fun <T> withManualClock(body: () -> T): T = body()
-        override fun advanceBy(stepMillis: Long) {
+        override fun advanceBy(stepMillis: Long, onAdvanceTime: (stepMillis: Long) -> Unit) {
+          onAdvanceTime(stepMillis)
           frameIndex++
         }
       },

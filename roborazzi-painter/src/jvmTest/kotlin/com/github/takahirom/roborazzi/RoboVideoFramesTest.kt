@@ -67,7 +67,8 @@ class RoboVideoFramesTest {
           ),
           clock = object : RoboVideoClock {
             override fun <T> withManualClock(body: () -> T): T = body()
-            override fun advanceBy(stepMillis: Long) {
+            override fun advanceBy(stepMillis: Long, onAdvanceTime: (stepMillis: Long) -> Unit) {
+              onAdvanceTime(stepMillis)
               frameIndex++
             }
           },
@@ -133,6 +134,68 @@ class RoboVideoFramesTest {
     )
   }
 
+  @Test
+  fun everyStepGoesToTheClockWithOnAdvanceTime() {
+    val events = mutableListOf<String>()
+    var frameIndex = 0
+    recordRoboVideoToFile(
+      file = File(tempDir, "hooked.png"),
+      videoOptions = RoboVideoOptions(
+        fps = 10,
+        settleTimeoutMillis = 1000,
+        onAdvanceTime = { stepMillis -> events += "hook $stepMillis" },
+      ),
+      roborazziOptions = recordOptions(resizeScale = 1.0),
+      clock = object : RoboVideoClock {
+        override fun <T> withManualClock(body: () -> T): T = body()
+        override fun advanceBy(stepMillis: Long, onAdvanceTime: (stepMillis: Long) -> Unit) {
+          onAdvanceTime(stepMillis)
+          events += "clock $stepMillis"
+          frameIndex++
+        }
+      },
+      captureFrame = { onCanvas ->
+        events += "capture"
+        onCanvas(frameCanvas(frameIndex.coerceAtMost(FRAME_COUNT - 1), BufferedImage.TYPE_INT_ARGB))
+      },
+    ) {
+      // 250ms ends with a shorter 50ms step.
+      delay(250)
+    }
+
+    // A frame is captured, then every step of the block and of the settle phase goes to the clock
+    // together with the hook, and the next frame is captured.
+    assertEquals("capture", events.last(), "events=$events")
+    val steps = events.dropLast(1).chunked(3).map { (capture, hook, clock) ->
+      assertEquals("capture", capture, "events=$events")
+      assertEquals(hook.replace("hook", "clock"), clock, "events=$events")
+      hook.removePrefix("hook ").toLong()
+    }
+    assertEquals(listOf(100L, 100L, 50L), steps.take(3), "events=$events")
+    assertEquals(true, steps.size > 3, "the settle phase also calls the hook: events=$events")
+  }
+
+  @Test
+  fun aFailingOnAdvanceTimeFailsTheRecording() {
+    val failure = assertFailsWith<IllegalStateException> {
+      recordRoboVideoToFile(
+        file = File(tempDir, "hook-failed.png"),
+        videoOptions = RoboVideoOptions(
+          fps = 10,
+          settleTimeoutMillis = 0,
+          onAdvanceTime = { error("hook failed") },
+        ),
+        roborazziOptions = recordOptions(resizeScale = 1.0),
+        clock = clockAdvancing {},
+        captureFrame = { onCanvas -> onCanvas(frameCanvas(0, BufferedImage.TYPE_INT_ARGB)) },
+      ) {
+        delay(100)
+      }
+    }
+
+    assertEquals("hook failed", failure.message)
+  }
+
   private fun recordOptions(resizeScale: Double) = RoborazziOptions(
     taskType = RoborazziTaskType.Record,
     recordOptions = RoborazziOptions.RecordOptions(resizeScale = resizeScale),
@@ -140,7 +203,10 @@ class RoboVideoFramesTest {
 
   private fun clockAdvancing(onAdvance: () -> Unit) = object : RoboVideoClock {
     override fun <T> withManualClock(body: () -> T): T = body()
-    override fun advanceBy(stepMillis: Long) = onAdvance()
+    override fun advanceBy(stepMillis: Long, onAdvanceTime: (stepMillis: Long) -> Unit) {
+      onAdvanceTime(stepMillis)
+      onAdvance()
+    }
   }
 
   /** Encodes fresh canvases of the first [frameCount] frames straight into the encoder. */

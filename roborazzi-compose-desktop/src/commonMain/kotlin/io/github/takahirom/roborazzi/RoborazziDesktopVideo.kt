@@ -12,6 +12,7 @@ import com.github.takahirom.roborazzi.DefaultFileNameGenerator
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.InternalRoborazziApi
 import com.github.takahirom.roborazzi.RoboVideoClock
+import com.github.takahirom.roborazzi.callOnAdvanceTime
 import com.github.takahirom.roborazzi.RoboVideoOptions
 import com.github.takahirom.roborazzi.RoboVideoRecorderScope
 import com.github.takahirom.roborazzi.RoborazziOptions
@@ -194,8 +195,15 @@ private class ComposeUiTestRoboVideoClock(private val test: ComposeUiTest) : Rob
     }
   }
 
-  override fun advanceBy(stepMillis: Long) {
-    test.mainClock.advanceTimeBy(stepMillis, ignoreFrameDuration = true)
+  override fun advanceBy(stepMillis: Long, onAdvanceTime: (stepMillis: Long) -> Unit) {
+    val remainingMillis = callOnAdvanceTime(
+      stepMillis,
+      onAdvanceTime,
+      currentTimeMillis = { test.mainClock.currentTime },
+    )
+    // Also when nothing remains: advanceTimeBy runs the work due at the end of the step, which the
+    // scheduler's own advanceTimeBy in the hook leaves for runCurrent().
+    test.mainClock.advanceTimeBy(remainingMillis, ignoreFrameDuration = true)
     test.waitForIdle()
   }
 }
