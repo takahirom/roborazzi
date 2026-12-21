@@ -39,7 +39,13 @@ jobs:
         name: Get pull request number
         shell: bash
         run: |
-          echo "pull_request_number=$(cat NR)" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          PR_NUMBER="$(tr -d '\r\n' < NR)"
+          if ! [[ "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "Invalid PR number: '$PR_NUMBER'" >&2
+            exit 1
+          fi
+          printf 'pull_request_number=%s\n' "$PR_NUMBER" >> "$GITHUB_OUTPUT"
       - name: main checkout
         id: checkout-main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
