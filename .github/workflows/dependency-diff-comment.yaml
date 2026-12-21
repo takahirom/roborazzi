@@ -40,7 +40,7 @@ jobs:
             echo "Invalid PR number: '$PR_NUMBER'" >&2
             exit 1
           fi
-          printf 'PR_NUMBER=%s\n' "$PR_NUMBER" >> "$GITHUB_ENV"
+          printf 'pr-number=%s\n' "$PR_NUMBER" >> "$GITHUB_OUTPUT"
 
       - name: Download dependency diff artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -79,21 +79,21 @@ jobs:
           library="$(exists_diff dependency-diff/report-library.txt)"
           plugin="$(exists_diff dependency-diff/report-plugin.txt)"
 
-          printf 'report_library_exists_diff=%s\n' "$library" >> "$GITHUB_ENV"
-          printf 'report_plugin_exists_diff=%s\n' "$plugin" >> "$GITHUB_ENV"
+          printf 'library-exists-diff=%s\n' "$library" >> "$GITHUB_OUTPUT"
+          printf 'plugin-exists-diff=%s\n' "$plugin" >> "$GITHUB_OUTPUT"
 
       - name: Comment on PR for library
-        if: env.report_library_exists_diff == 'true' || failure()
+        if: steps.process-diff.outputs.library-exists-diff == 'true' || failure()
         uses: yumemi-inc/comment-pull-request@83a841f3afaa3e2f5cd5e8b4b6a6e743e75894d6 # v1.5.0
         with:
-          pull-request-number: ${{ env.PR_NUMBER }}
+          pull-request-number: ${{ steps.get-pr-number.outputs.pr-number }}
           comment: ':warning: There are differences in library dependencies. See details [here](${{ env.LOG_URL }}).'
           comment-if-failure: ':exclamation: Report workflow failed. See details [here](${{ env.LOG_URL }}).'
 
       - name: Comment on PR for plugin
-        if: env.report_plugin_exists_diff == 'true' || failure()
+        if: steps.process-diff.outputs.plugin-exists-diff == 'true' || failure()
         uses: yumemi-inc/comment-pull-request@83a841f3afaa3e2f5cd5e8b4b6a6e743e75894d6 # v1.5.0
         with:
-          pull-request-number: ${{ env.PR_NUMBER }}
+          pull-request-number: ${{ steps.get-pr-number.outputs.pr-number }}
           comment: ':warning: There are differences in plugin dependencies. See details [here](${{ env.LOG_URL }}).'
           comment-if-failure: ':exclamation: Report workflow failed. See details [here](${{ env.LOG_URL }}).'
