@@ -70,7 +70,7 @@ jobs:
           repo-token: ${{ github.token }}
           wait-interval: 10
 
-      - uses: dawidd6/action-download-artifact@268677152d06ba59fcec7a7f0b5d961b6ccd7e1e # v2
+      - uses: dawidd6/action-download-artifact@a92c7ae74cf1df8810783758581e485ac3aaa309 # v28
         continue-on-error: true
         with:
           name: screenshot
