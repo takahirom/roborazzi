@@ -70,24 +70,23 @@ jobs:
         name: Check if there are valid files
         shell: bash
         run: |
-          # Find all the files ending with _compare.png
-          mapfile -t files_to_add < <(find . -type f -name "*_compare.*")
-          
-          # Check for valid and invalid file names
+          set -euo pipefail
+          # Find all the files ending with _compare.png, NUL-separated so that
+          # every file name is checked as one item
           exist_valid_files="false"
-          invalid_files=()
-          for file in "${files_to_add[@]}"; do
+          invalid_count=0
+          while IFS= read -r -d '' file; do
             if [[ $file =~ ^[a-zA-Z0-9_./-]+$ ]]; then
               exist_valid_files="true"
             else
-              invalid_files+=("$file")
+              invalid_count=$((invalid_count + 1))
+              # %q escapes control characters so each name stays on one log line
+              printf 'Skipped file with an invalid name: %q\n' "$file"
             fi
-          done
+          done < <(find . -type f -name "*_compare.*" -print0)
           echo "exist_valid_files=$exist_valid_files" >> "$GITHUB_OUTPUT"
-          
-          # Save invalid files list for comment generation
-          if [ ${#invalid_files[@]} -gt 0 ]; then
-            printf '%s\n' "${invalid_files[@]}" > invalid_files.txt
+          echo "invalid_files_count=$invalid_count" >> "$GITHUB_OUTPUT"
+          if [ "$invalid_count" -gt 0 ]; then
             echo "has_invalid_files=true" >> "$GITHUB_OUTPUT"
           else
             echo "has_invalid_files=false" >> "$GITHUB_OUTPUT"
@@ -98,15 +97,14 @@ jobs:
         env:
           BRANCH_NAME: companion_${{ github.event.workflow_run.head_branch }}
         run: |
-          # Find all the files ending with _compare.png
-          files_to_add=$(find . -type f -name "*_compare.*")
-          
-          # Check for invalid file names and add only valid ones
-          for file in $files_to_add; do
+          set -euo pipefail
+          # Find all the files ending with _compare.png, NUL-separated so that
+          # every file name is checked and added as one item
+          while IFS= read -r -d '' file; do
             if [[ "$file" =~ ^[a-zA-Z0-9_./-]+$ ]]; then
-              git add "$file"
+              git add -- "$file"
             fi
-          done
+          done < <(find . -type f -name "*_compare.*" -print0)
           git config --global user.name ScreenshotBot
           git config --global user.email 41898282+github-actions[bot]@users.noreply.github.com
           git commit -m "Add screenshot diff"
@@ -142,24 +140,22 @@ jobs:
         name: Generate invalid files warning
         if: steps.check-if-there-are-valid-files.outputs.has_invalid_files == 'true'
         shell: bash
+        env:
+          INVALID_FILES_COUNT: ${{ steps.check-if-there-are-valid-files.outputs.invalid_files_count }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          set -euo pipefail
+          if ! [[ "$INVALID_FILES_COUNT" =~ ^[0-9]+$ ]]; then
+            echo "Invalid file count: '$INVALID_FILES_COUNT'" >&2
+            exit 1
+          fi
           delimiter="$(openssl rand -hex 8)"
           {
             echo "invalid_files_comment<<${delimiter}"
             echo "## ⚠️ Invalid Screenshot Files Detected"
             echo ""
-            echo "The following screenshot files have invalid filenames and were skipped during processing:"
-            echo ""
-            echo "| File Path | Issue |"
-            echo "|-----------|-------|"
-          } >> "$GITHUB_OUTPUT"
-          
-          # Read invalid files and create table rows
-          while IFS= read -r file; do
-            echo "| \`$file\` | Contains invalid characters (only alphanumeric, dots, slashes, underscores, and hyphens are allowed) |" >> "$GITHUB_OUTPUT"
-          done < invalid_files.txt
-          
-          {
+            # File names are not included in the comment; they are listed in the job log
+            echo "$INVALID_FILES_COUNT screenshot file(s) have invalid filenames and were skipped during processing. See the [workflow run log]($RUN_URL) for the file names."
             echo ""
             echo "**Action Required:** Please rename these files to use only valid characters: \`a-z\`, \`A-Z\`, \`0-9\`, \`.\`, \`/\`, \`_\`, and \`-\`."
             echo ""
