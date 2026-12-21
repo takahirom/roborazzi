@@ -170,14 +170,14 @@ fun recordVideo() {
 Tests that use `runComposeUiTest { }` instead of a `ComposeTestRule` call the same functions and
 pass the test (`this`) where those take the rule. `setup` runs before the first frame, so content
 set there has its entrance animations (the animations that start when it appears) recorded. The
-node is looked up again for every frame, so you can take it before `setup` sets the content; use
-`onRoot()` to record the whole root:
+node is looked up again for every frame, so you can take it before `setup` sets the content. To
+record a single node instead of the whole root, use `onNodeWithTag(...)` in place of `onRoot()`:
 
 ```kotlin
 @OptIn(ExperimentalRoborazziApi::class, ExperimentalTestApi::class)
 @Test
 fun recordVideoWithRunComposeUiTest() = runComposeUiTest {
-  onNodeWithTag("root").recordRoboVideo(
+  onRoot().recordRoboVideo(
     composeUiTest = this,
     filePath = "build/outputs/roborazzi/video.gif",
     setup = { setContent { AnimatedBoxContent() } },
