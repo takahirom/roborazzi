@@ -82,8 +82,9 @@ jobs:
               exist_valid_files="true"
             else
               invalid_count=$((invalid_count + 1))
-              # %q escapes control characters so each name stays on one log line
-              printf 'Skipped file with an invalid name: %q\n' "$file"
+              # Replace every character outside the allowed set so that the
+              # logged name cannot be read as a runner command
+              printf 'Skipped file with an invalid name: %s\n' "${file//[^a-zA-Z0-9_.\/-]/?}"
             fi
           done < "$RUNNER_TEMP/compare_files"
           echo "exist_valid_files=$exist_valid_files" >> "$GITHUB_OUTPUT"
@@ -125,17 +126,11 @@ jobs:
           # every file name is checked as one item.
           # Write the list to a file first so that a failing find fails the step
           find . -type f -name "*_compare.*" -print0 > "$RUNNER_TEMP/compare_files"
-          delimiter="$(openssl rand -hex 8)"
-          {
-            echo "reports<<${delimiter}"
-          
-            # Create markdown table header
-            echo "Snapshot diff report"
-            echo "| File name | Image |"
-            echo "|-------|-------|"
-          } >> "$GITHUB_OUTPUT"
-          
-          # Create a table row for each valid file in a roborazzi folder
+          # Create a table row for each valid file in a roborazzi folder.
+          # Write the rows to a file first so that nothing reaches
+          # $GITHUB_OUTPUT when the step fails.
+          rows_file="$RUNNER_TEMP/report_rows"
+          : > "$rows_file"
           row_count=0
           while IFS= read -r -d '' file; do
             if [[ "$file" != *roborazzi/* || ! "$file" =~ ^[a-zA-Z0-9_./-]+$ ]]; then
@@ -145,13 +140,25 @@ jobs:
             # Get the file name and insert newlines every 20 characters
             fileName=$(basename "$file" | sed -r 's/(.{20})/\1<br>/g')
             urlPart="${BRANCH_NAME//#/%23}/${file//#/%23}"
-            echo "| [$fileName](https://github.com/${{ github.repository }}/blob/$urlPart) | ![](https://github.com/${{ github.repository }}/blob/$urlPart?raw=true) |" >> "$GITHUB_OUTPUT"
+            echo "| [$fileName](https://github.com/${{ github.repository }}/blob/$urlPart) | ![](https://github.com/${{ github.repository }}/blob/$urlPart?raw=true) |" >> "$rows_file"
           done < "$RUNNER_TEMP/compare_files"
+          # This step only runs when valid files exist, so no rows means the
+          # files are not where the report expects them
           if [ "$row_count" -eq 0 ]; then
             echo "No valid screenshot diff files in a roborazzi folder" >&2
             exit 1
           fi
-          echo "${delimiter}" >> "$GITHUB_OUTPUT"
+          delimiter="$(openssl rand -hex 8)"
+          {
+            echo "reports<<${delimiter}"
+          
+            # Create markdown table header
+            echo "Snapshot diff report"
+            echo "| File name | Image |"
+            echo "|-------|-------|"
+            cat "$rows_file"
+            echo "${delimiter}"
+          } >> "$GITHUB_OUTPUT"
       - id: generate-invalid-files-warning  
         name: Generate invalid files warning
         if: steps.check-if-there-are-valid-files.outputs.has_invalid_files == 'true'
