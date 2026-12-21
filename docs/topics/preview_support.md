@@ -328,6 +328,28 @@ On Compose Desktop the `@Preview` annotation options are applied as follows:
 - `uiMode`: only the night bit is honored (dark mode via `LocalSystemTheme`); other configuration bits are ignored.
 - `device`: not applicable, as desktop has no device configuration.
 
+## Preview generation diagnostics
+
+When `generateComposePreviewRobolectricTests` is enabled, the plugin checks a few settings
+that make preview screenshot tests reliable and reports each missing one as a warning prefixed
+`Roborazzi:`. The message states the problem, a copy-pasteable fix, and the problem **id**.
+They are **warnings** by default and do not fail the build.
+
+If the current setting is intentional, or you want the check to fail the build, change its
+severity with
+[`roborazzi.problemSeverity.<id>`](https://takahirom.github.io/roborazzi/gradle-properties-options.html#roborazzi-problemseverity)
+(`error`, `warning`, or `disabled`). For example, in `gradle.properties`:
+
+```properties
+roborazzi.problemSeverity.composePreview.includeAndroidResources=disabled
+roborazzi.problemSeverity.composePreview.pixelCopyRenderMode=error
+```
+
+| Symptom | Id | Default | Cause / fix |
+|---------|----|---------|-------------|
+| Tests hit `ActivityNotFoundException` | `composePreview.includeAndroidResources` | `warning` | Android resources are not included in unit tests. Set `android.testOptions.unitTests.isIncludeAndroidResources = true` (for a KMP library, `isIncludeAndroidResources = true` inside the `withHostTest { }` block). |
+| Screenshots look broken / low fidelity | `composePreview.pixelCopyRenderMode` | `warning` | Set the `robolectric.pixelCopyRenderMode` system property to `hardware` (Robolectric 4.12.2+): `android { testOptions { unitTests.all { it.systemProperties["robolectric.pixelCopyRenderMode"] = "hardware" } } }`. |
+
 ## Annotation-based Capture Control
 
 To enable fine-grained control over screenshot timing in Compose Previews, add the annotations dependency:
