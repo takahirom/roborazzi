@@ -82,9 +82,12 @@ jobs:
               exist_valid_files="true"
             else
               invalid_count=$((invalid_count + 1))
-              # Replace every character outside the allowed set so that the
-              # logged name cannot be read as a runner command
-              printf 'Skipped file with an invalid name: %s\n' "${file//[^a-zA-Z0-9_.\/-]/?}"
+              # Percent-encode the name so that it stays on one line, cannot be
+              # read as a runner command (# : [ are encoded), and still shows
+              # which characters need to change
+              # @uri leaves ~ as is, so encode it too
+              encoded="$(printf '%s' "$file" | jq -sRr 'split("/") | map(@uri) | join("/") | gsub("~"; "%7E")')"
+              printf 'Skipped file with an invalid name: %s\n' "$encoded"
             fi
           done < "$RUNNER_TEMP/compare_files"
           echo "exist_valid_files=$exist_valid_files" >> "$GITHUB_OUTPUT"
@@ -181,7 +184,7 @@ jobs:
             echo "## ⚠️ Invalid Screenshot Files Detected"
             echo ""
             # File names are not included in the comment; they are listed in the job log
-            echo "$INVALID_FILES_COUNT screenshot file(s) have invalid filenames and were skipped during processing. See the [workflow run log]($RUN_URL) for the file names."
+            echo "$INVALID_FILES_COUNT screenshot file(s) have invalid filenames and were skipped during processing. See the [workflow run log]($RUN_URL) for the file names, where each invalid character is percent-encoded (for example, a space is shown as %20)."
             echo ""
             echo "**Action Required:** Please rename these files to use only valid characters: \`a-z\`, \`A-Z\`, \`0-9\`, \`.\`, \`/\`, \`_\`, and \`-\`."
             echo ""
