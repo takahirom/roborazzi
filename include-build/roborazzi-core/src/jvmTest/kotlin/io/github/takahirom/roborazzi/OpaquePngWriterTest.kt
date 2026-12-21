@@ -20,6 +20,8 @@ import javax.imageio.metadata.IIOMetadataFormatImpl
 import javax.imageio.spi.IIORegistry
 import javax.imageio.spi.ImageWriterSpi
 import javax.imageio.stream.ImageOutputStream
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -33,6 +35,20 @@ import org.w3c.dom.Node
 
 /** The opaque fast path preserves decoded pixels, caller storage, metadata, and provider fallback. */
 class OpaquePngWriterTest {
+  private var previousPngWriter: String? = null
+
+  // These tests cover the ImageIO path, which the roborazzi PNG writer bypasses.
+  @BeforeTest
+  fun useImageIoPngWriter() {
+    previousPngWriter = System.setProperty(PNG_WRITER_PROPERTY, "imageio")
+  }
+
+  @AfterTest
+  fun restorePngWriter() {
+    previousPngWriter?.let { System.setProperty(PNG_WRITER_PROPERTY, it) }
+      ?: System.clearProperty(PNG_WRITER_PROPERTY)
+  }
+
   @Test
   fun opaqueArgbUsesRgbEncodingWithoutChangingPixels() {
     val image = opaqueImage(256, 257)
@@ -388,5 +404,9 @@ class OpaquePngWriterTest {
       delegate.dispose()
       super.dispose()
     }
+  }
+
+  private companion object {
+    const val PNG_WRITER_PROPERTY = "roborazzi.record.image.png.writer"
   }
 }
