@@ -1,18 +1,5 @@
 rules:
-  dangerous-triggers:
-    ignore:
-      # These run on workflow_run so that they can comment on PRs.
-      # They skip runs from forks and validate what they read from artifacts.
-      - CompareScreenshotComment.yml
-      - dependency-diff-comment.yaml
-  artipacked:
-    ignore:
-      # This workflow pushes the screenshot diff branch with the checkout credentials.
-      - CompareScreenshotComment.yml
-  ref-version-mismatch:
-    ignore:
-      # The writerside action pin is a commit on the v4 line that predates the v4 tag.
-      - deploy-docs.yml
   self-repository:
-    # Keep the usual ./ path for local actions.
+    # actionlint 1.7.12 and other tools don't accept the $/ syntax yet.
+    # Revisit when they do.
     disable: true

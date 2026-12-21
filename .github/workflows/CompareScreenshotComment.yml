@@ -1,7 +1,7 @@
 name: Screenshot compare comment
 
 on:
-  workflow_run:
+  workflow_run: # zizmor: ignore[dangerous-triggers] runs only for PRs from this repository
     workflows:
       - CompareScreenshot
     types:
@@ -51,6 +51,8 @@ jobs:
         id: checkout-main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # This job pushes the screenshot diff branch with the checkout credentials
+          persist-credentials: true
           ref: main
       - id: switch-companion-branch
         env:

@@ -1,7 +1,7 @@
 name: Dependency Diff Comment
 
 on:
-  workflow_run:
+  workflow_run: # zizmor: ignore[dangerous-triggers] runs only for PRs from this repository
     workflows: ["Dependency Diff Report"]
     types:
       - completed
