@@ -19,21 +19,13 @@ interface RoboVideoClock {
   fun <T> withManualClock(body: () -> T): T
 
   /**
-   * Advances virtual time by [stepMillis] and lets everything that depends on it run, so that the
-   * next captured frame reflects the new time.
+   * Calls [onAdvanceTime] with [stepMillis], then advances virtual time and lets everything that
+   * depends on it run, so that the next captured frame reflects the new time. When [onAdvanceTime]
+   * can move this clock itself (the Compose main clock when the hook advances the scheduler behind
+   * it), advance only by the rest of the step, so the step is not applied twice; see
+   * [callOnAdvanceTime].
    */
-  fun advanceBy(stepMillis: Long)
-
-  /**
-   * Calls [onAdvanceTime] with [stepMillis], then advances virtual time by [stepMillis] like
-   * [advanceBy]. A clock whose time [onAdvanceTime] can move itself (the Compose main clock when the
-   * hook advances the scheduler behind it) overrides this to advance only by the rest of the step,
-   * so the step is not applied twice.
-   */
-  fun advanceBy(stepMillis: Long, onAdvanceTime: (stepMillis: Long) -> Unit) {
-    onAdvanceTime(stepMillis)
-    advanceBy(stepMillis)
-  }
+  fun advanceBy(stepMillis: Long, onAdvanceTime: (stepMillis: Long) -> Unit)
 }
 
 /**

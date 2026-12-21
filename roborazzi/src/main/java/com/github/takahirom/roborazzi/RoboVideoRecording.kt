@@ -305,8 +305,6 @@ private class ComposeMainClockRoboVideoClock(
     }
   }
 
-  override fun advanceBy(stepMillis: Long) = advanceBy(stepMillis, onAdvanceTime = {})
-
   override fun advanceBy(stepMillis: Long, onAdvanceTime: (stepMillis: Long) -> Unit) {
     // Apply state changes made since the last step (e.g. a state written in the block) first, so
     // the frames they schedule fall within this step rather than after it.

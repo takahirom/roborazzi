@@ -67,7 +67,8 @@ class RoboVideoFramesTest {
           ),
           clock = object : RoboVideoClock {
             override fun <T> withManualClock(body: () -> T): T = body()
-            override fun advanceBy(stepMillis: Long) {
+            override fun advanceBy(stepMillis: Long, onAdvanceTime: (stepMillis: Long) -> Unit) {
+              onAdvanceTime(stepMillis)
               frameIndex++
             }
           },
@@ -147,8 +148,10 @@ class RoboVideoFramesTest {
       roborazziOptions = recordOptions(resizeScale = 1.0),
       clock = object : RoboVideoClock {
         override fun <T> withManualClock(body: () -> T): T = body()
-        override fun advanceBy(stepMillis: Long) {
-          events += "clock $stepMillis"
+        // Like the real clocks: the hook first, then the clock moves by what is left.
+        override fun advanceBy(stepMillis: Long, onAdvanceTime: (stepMillis: Long) -> Unit) {
+          val remainingMillis = callOnAdvanceTime(stepMillis, onAdvanceTime, currentTimeMillis = { 0 })
+          events += "clock $remainingMillis"
           frameIndex++
         }
       },
@@ -161,8 +164,8 @@ class RoboVideoFramesTest {
       delay(250)
     }
 
-    // A frame is captured, then every step of the block and of the settle phase goes to the hook
-    // first, then to the clock, and the next frame is captured.
+    // A frame is captured, then every step of the block and of the settle phase goes to the clock
+    // together with the hook, and the next frame is captured.
     assertEquals("capture", events.last(), "events=$events")
     val steps = events.dropLast(1).chunked(3).map { (capture, hook, clock) ->
       assertEquals("capture", capture, "events=$events")
@@ -201,7 +204,10 @@ class RoboVideoFramesTest {
 
   private fun clockAdvancing(onAdvance: () -> Unit) = object : RoboVideoClock {
     override fun <T> withManualClock(body: () -> T): T = body()
-    override fun advanceBy(stepMillis: Long) = onAdvance()
+    override fun advanceBy(stepMillis: Long, onAdvanceTime: (stepMillis: Long) -> Unit) {
+      onAdvanceTime(stepMillis)
+      onAdvance()
+    }
   }
 
   /** Encodes fresh canvases of the first [frameCount] frames straight into the encoder. */

@@ -195,8 +195,6 @@ private class ComposeUiTestRoboVideoClock(private val test: ComposeUiTest) : Rob
     }
   }
 
-  override fun advanceBy(stepMillis: Long) = advanceBy(stepMillis, onAdvanceTime = {})
-
   override fun advanceBy(stepMillis: Long, onAdvanceTime: (stepMillis: Long) -> Unit) {
     val remainingMillis = callOnAdvanceTime(
       stepMillis,
