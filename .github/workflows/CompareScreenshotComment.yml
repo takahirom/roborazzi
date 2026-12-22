@@ -236,7 +236,9 @@ jobs:
 
       - id: generate-invalid-files-warning
         name: Generate invalid files warning
-        if: steps.collect-files.outputs.invalid_files_count > 0
+        # !cancelled(): warn even when pushing or reporting the valid
+        # images failed
+        if: ${{ !cancelled() && steps.collect-files.outputs.invalid_files_count > 0 }}
         shell: bash
         env:
           INVALID_FILES_COUNT: ${{ steps.collect-files.outputs.invalid_files_count }}
@@ -262,7 +264,8 @@ jobs:
       - name: Find Invalid Files Comment
         uses: peter-evans/find-comment@a54c31d7fa095754bfef525c0c8e5e5674c4b4b1 # v2
         id: fc-invalid
-        if: steps.generate-invalid-files-warning.outcome == 'success'
+        # Also when there are no invalid files, to remove an earlier warning
+        if: ${{ !cancelled() && steps.collect-files.outcome == 'success' }}
         with:
           issue-number: ${{ steps.get-pull-request-number.outputs.pull_request_number }}
           comment-author: 'github-actions[bot]'
@@ -270,12 +273,30 @@ jobs:
 
       - name: Add or update invalid files comment
         uses: peter-evans/create-or-update-comment@23ff15729ef2fc348714a3bb66d2f655ca9066f2 # v3
-        if: steps.fc-invalid.outcome == 'success'
+        if: ${{ !cancelled() && steps.generate-invalid-files-warning.outcome == 'success' && steps.fc-invalid.outcome == 'success' }}
         with:
           comment-id: ${{ steps.fc-invalid.outputs.comment-id }}
           issue-number: ${{ steps.get-pull-request-number.outputs.pull_request_number }}
           body: ${{ steps.generate-invalid-files-warning.outputs.invalid_files_comment }}
           edit-mode: replace
+
+      - name: Delete the invalid files comment when all files are valid
+        if: ${{ !cancelled() && steps.collect-files.outcome == 'success' && steps.collect-files.outputs.invalid_files_count == 0 && steps.fc-invalid.outputs.comment-id != '' && steps.fc-invalid.outputs.comment-author == 'github-actions[bot]' }}
+        # A failed delete (for example, the comment was already removed)
+        # must not stop the diff report
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          COMMENT_ID: ${{ steps.fc-invalid.outputs.comment-id }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$COMMENT_ID" =~ ^[0-9]+$ ]]; then
+            echo "Invalid comment id: '$COMMENT_ID'" >&2
+            exit 1
+          fi
+          gh api --method DELETE "repos/$REPOSITORY/issues/comments/$COMMENT_ID"
 
       - name: Find Comment
         uses: peter-evans/find-comment@a54c31d7fa095754bfef525c0c8e5e5674c4b4b1 # v2
