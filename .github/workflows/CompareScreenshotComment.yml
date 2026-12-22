@@ -8,8 +8,12 @@ on:
       - completed
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref }}-${{ github.event.workflow_run.id }}
-  cancel-in-progress: true
+  # One run at a time per PR branch. Every run is queued, not cancelled or
+  # replaced, because a run for an older commit stops by itself: its head SHA
+  # no longer matches the PR. Dropping a run could drop the newest commit's.
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+  queue: max
 
 permissions: { }
 
@@ -20,7 +24,7 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.conclusion == 'success'
 
-    timeout-minutes: 2
+    timeout-minutes: 10
 
     permissions:
       actions: read # for downloading artifacts
@@ -29,150 +33,213 @@ jobs:
 
     runs-on: ubuntu-latest
 
+    env:
+      # Limits on what is taken from the artifact
+      MAX_FILES: 100
+      MAX_FILE_BYTES: 5242880
+      MAX_PATH_LENGTH: 300
+      # Byte-wise character ranges in the name checks
+      LC_ALL: C
+
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: pr
-          run-id: ${{ github.event.workflow_run.id }}
-          github-token: ${{ github.token }}
       - id: get-pull-request-number
         name: Get pull request number
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_REPO_ID: ${{ github.event.workflow_run.head_repository.id }}
         run: |
           set -euo pipefail
-          PR_NUMBER="$(cat NR)"
-          PR_NUMBER="${PR_NUMBER%$'\r'}"
-          if ! [[ "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
-            echo "Invalid PR number: '$PR_NUMBER'" >&2
+          # Find the open PR whose head is exactly the commit that was compared.
+          # Nothing from the artifact is used here.
+          numbers="$(gh api --method GET "repos/$REPOSITORY/pulls" \
+            -f state=open -f head="$HEAD_OWNER:$HEAD_BRANCH" -F per_page=100 \
+            | jq -r --arg sha "$HEAD_SHA" --argjson repo "$HEAD_REPO_ID" \
+              '.[] | select(.head.sha == $sha and .head.repo.id == $repo) | .number')"
+          count="$(printf '%s' "$numbers" | grep -c . || true)"
+          if [ "$count" -ne 1 ]; then
+            echo "Expected one open PR for $HEAD_SHA, found $count. Skipping."
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! [[ "$numbers" =~ ^[0-9]+$ ]]; then
+            echo "Invalid PR number" >&2
             exit 1
           fi
-          printf 'pull_request_number=%s\n' "$PR_NUMBER" >> "$GITHUB_OUTPUT"
-      - name: main checkout
-        id: checkout-main
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # This job pushes the screenshot diff branch with the checkout credentials
-          persist-credentials: true
-          ref: main
-      - id: switch-companion-branch
-        env:
-          BRANCH_NAME: companion_${{ github.event.workflow_run.head_branch }}
-        run: |
-          # orphan means it will create no history branch
-          git branch -D "$BRANCH_NAME" || true
-          git checkout --orphan "$BRANCH_NAME"
-          git rm -rf .
+          echo "found=true" >> "$GITHUB_OUTPUT"
+          echo "pull_request_number=$numbers" >> "$GITHUB_OUTPUT"
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        id: download-artifact
+        if: steps.get-pull-request-number.outputs.found == 'true'
+        # The compare run may have no screenshot-diff artifact; then there is
+        # nothing to report
+        continue-on-error: true
         with:
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
           name: screenshot-diff
-          path: screenshot-diff
-      - id: check-if-there-are-valid-files
-        name: Check if there are valid files
+          # Outside the workspace. Nothing from the artifact is executed, and
+          # only validated copies of images leave this directory.
+          path: ${{ runner.temp }}/artifact
+
+      - id: collect-files
+        name: Collect valid diff images
+        if: steps.download-artifact.outcome == 'success'
         shell: bash
+        env:
+          ARTIFACT_DIR: ${{ runner.temp }}/artifact
+          COMPANION_DIR: ${{ runner.temp }}/companion
         run: |
           set -euo pipefail
-          # Find all the files ending with _compare.png, NUL-separated so that
-          # every file name is checked as one item.
-          # Write the list to a file first so that a failing find fails the step
-          find . -type f -name "*_compare.*" -print0 > "$RUNNER_TEMP/compare_files"
-          exist_valid_files="false"
+          mkdir -p "$COMPANION_DIR"
+          : > "$RUNNER_TEMP/valid_files"
+          : > "$RUNNER_TEMP/compare_files"
+          # Allowed characters in a path. Kept in a variable so that the
+          # space needs no escaping inside [[ =~ ]].
+          name_pattern='^[a-zA-Z0-9_./ -]+$'
+          valid_count=0
           invalid_count=0
+          cd "$ARTIFACT_DIR"
+          # Regular files only (no symlinks), NUL-separated so that every
+          # name is checked as one item. Write the list to a file first so
+          # that a failing find fails the step.
+          find . -type f -name '*_compare.*' -print0 > "$RUNNER_TEMP/compare_files"
           while IFS= read -r -d '' file; do
-            if [[ $file =~ ^[a-zA-Z0-9_./-]+$ ]]; then
-              exist_valid_files="true"
+            file="${file#./}"
+            reason=""
+            # No part of the path may start with a dot (no .git, no ..)
+            if ! [[ "$file" =~ $name_pattern ]] || [[ "/$file" == */.* ]] ||
+              [ "${#file}" -gt "$MAX_PATH_LENGTH" ]; then
+              reason="name"
+            elif [[ "/$file" != */roborazzi/* ]]; then
+              reason="folder"
+            elif ! [[ "$file" =~ _compare\.(png|gif|webp)$ ]]; then
+              reason="extension"
+            elif [ "$(stat -c %s -- "$file")" -gt "$MAX_FILE_BYTES" ]; then
+              reason="size"
+            elif [ "$valid_count" -ge "$MAX_FILES" ]; then
+              reason="count"
             else
+              # The content must be a PNG, GIF or WebP image. It need not
+              # match the extension: Roborazzi can save a WebP image in a
+              # .png file.
+              magic="$(od -An -tx1 -N12 -- "$file" | tr -d ' \n')"
+              case "$magic" in
+                89504e470d0a1a0a*) ;;
+                474946383761*|474946383961*) ;;
+                52494646????????57454250) ;;
+                *) reason="content" ;;
+              esac
+            fi
+            if [ -n "$reason" ]; then
               invalid_count=$((invalid_count + 1))
-              # Percent-encode the name so that it stays on one line, cannot be
-              # read as a runner command (# : [ are encoded), and still shows
-              # which characters need to change
-              # @uri leaves ~ as is, so encode it too
+              # Percent-encode the name so that it stays on one line and
+              # cannot be read as a runner command (# : [ are encoded)
               encoded="$(printf '%s' "$file" | jq -sRr 'split("/") | map(@uri) | join("/") | gsub("~"; "%7E")')"
-              printf 'Skipped file with an invalid name: %s\n' "$encoded"
-            fi
-          done < "$RUNNER_TEMP/compare_files"
-          echo "exist_valid_files=$exist_valid_files" >> "$GITHUB_OUTPUT"
-          echo "invalid_files_count=$invalid_count" >> "$GITHUB_OUTPUT"
-          if [ "$invalid_count" -gt 0 ]; then
-            echo "has_invalid_files=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_invalid_files=false" >> "$GITHUB_OUTPUT"
-          fi
-      - id: push-screenshot-diff
-        shell: bash
-        if: steps.check-if-there-are-valid-files.outputs.exist_valid_files == 'true'
-        env:
-          BRANCH_NAME: companion_${{ github.event.workflow_run.head_branch }}
-        run: |
-          set -euo pipefail
-          # Find all the files ending with _compare.png, NUL-separated so that
-          # every file name is checked and added as one item.
-          # Write the list to a file first so that a failing find fails the step
-          find . -type f -name "*_compare.*" -print0 > "$RUNNER_TEMP/compare_files"
-          while IFS= read -r -d '' file; do
-            if [[ "$file" =~ ^[a-zA-Z0-9_./-]+$ ]]; then
-              git add -- "$file"
-            fi
-          done < "$RUNNER_TEMP/compare_files"
-          git config --global user.name ScreenshotBot
-          git config --global user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git commit -m "Add screenshot diff"
-          git push origin HEAD:"$BRANCH_NAME" -f
-      - id: generate-diff-reports
-        name: Generate diff reports
-        if: steps.check-if-there-are-valid-files.outputs.exist_valid_files == 'true'
-        env:
-          BRANCH_NAME: companion_${{ github.event.workflow_run.head_branch }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Find all the files ending with _compare.png, NUL-separated so that
-          # every file name is checked as one item.
-          # Write the list to a file first so that a failing find fails the step
-          find . -type f -name "*_compare.*" -print0 > "$RUNNER_TEMP/compare_files"
-          # Create a table row for each valid file in a roborazzi folder.
-          # Write the rows to a file first so that nothing reaches
-          # $GITHUB_OUTPUT when no row is found.
-          rows_file="$RUNNER_TEMP/report_rows"
-          : > "$rows_file"
-          # Percent-encode each part of the branch name so that characters
-          # such as | and ) cannot break the Markdown table
-          encoded_branch="$(printf '%s' "$BRANCH_NAME" | jq -sRr 'split("/") | map(@uri) | join("/")')"
-          row_count=0
-          while IFS= read -r -d '' file; do
-            if [[ "$file" != *roborazzi/* || ! "$file" =~ ^[a-zA-Z0-9_./-]+$ ]]; then
+              printf 'Skipped file (%s): %s\n' "$reason" "$encoded"
               continue
             fi
-            row_count=$((row_count + 1))
-            # Get the file name and insert newlines every 20 characters
-            fileName=$(basename "$file" | sed -r 's/(.{20})/\1<br>/g')
-            urlPart="${encoded_branch}/${file}"
-            echo "| [$fileName](https://github.com/${{ github.repository }}/blob/$urlPart) | ![](https://github.com/${{ github.repository }}/blob/$urlPart?raw=true) |" >> "$rows_file"
+            valid_count=$((valid_count + 1))
+            mkdir -p "$COMPANION_DIR/$(dirname -- "$file")"
+            cp -- "$file" "$COMPANION_DIR/$file"
+            printf '%s\n' "$file" >> "$RUNNER_TEMP/valid_files"
           done < "$RUNNER_TEMP/compare_files"
-          # This step only runs when valid files exist, so no rows means the
-          # files are not where the report expects them
-          if [ "$row_count" -eq 0 ]; then
-            echo "No valid screenshot diff files in a roborazzi folder" >&2
-            exit 1
+          echo "valid_files_count=$valid_count" >> "$GITHUB_OUTPUT"
+          echo "invalid_files_count=$invalid_count" >> "$GITHUB_OUTPUT"
+
+      - id: push-screenshot-diff
+        name: Push diff images to the companion branch
+        if: steps.collect-files.outputs.valid_files_count > 0
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          SERVER_URL: ${{ github.server_url }}
+          COMPANION_DIR: ${{ runner.temp }}/companion
+          PR_NUMBER: ${{ steps.get-pull-request-number.outputs.pull_request_number }}
+        run: |
+          set -euo pipefail
+          # A fresh repository that holds only the validated copies. Hooks are
+          # disabled, and the token is passed per command so that it is never
+          # written to disk.
+          cd "$COMPANION_DIR"
+          git() { command git -c core.hooksPath=/dev/null "$@"; }
+          git init -q -b main
+          git add -A
+          git -c user.name=ScreenshotBot \
+            -c 'user.email=41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "Add screenshot diff for #$PR_NUMBER"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          # Send the token only to this server
+          git -c "http.$SERVER_URL/.extraheader=AUTHORIZATION: basic $auth" \
+            push -q -f "$SERVER_URL/$REPOSITORY.git" "HEAD:refs/heads/companion_pr$PR_NUMBER"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - id: generate-diff-reports
+        name: Generate diff reports
+        if: steps.push-screenshot-diff.outcome == 'success'
+        shell: bash
+        env:
+          REPOSITORY: ${{ github.repository }}
+          SERVER_URL: ${{ github.server_url }}
+          SHA: ${{ steps.push-screenshot-diff.outputs.sha }}
+        run: |
+          set -euo pipefail
+          body="$RUNNER_TEMP/report_body"
+          rows="$RUNNER_TEMP/report_rows"
+          refs="$RUNNER_TEMP/report_refs"
+          : > "$rows"
+          : > "$refs"
+          # Only validated names reach this point. Links use the commit SHA
+          # so that a later push cannot change what an old comment shows.
+          # Each URL is written once, as a reference-style link definition,
+          # to keep the comment short.
+          n=0
+          while IFS= read -r file; do
+            n=$((n + 1))
+            # Insert a line break every 20 characters of the file name
+            fileName=$(basename -- "$file" | sed -r 's/(.{20})/\1<br>/g')
+            echo "| [$fileName][$n] | ![][$n] |" >> "$rows"
+            # Spaces are the only allowed character that a URL cannot hold
+            echo "[$n]: $SERVER_URL/$REPOSITORY/blob/$SHA/${file// /%20}?raw=true" >> "$refs"
+          done < "$RUNNER_TEMP/valid_files"
+          {
+            echo "Snapshot diff report"
+            echo "| File name | Image |"
+            echo "|-------|-------|"
+            cat "$rows"
+            echo ""
+            cat "$refs"
+          } > "$body"
+          # GitHub rejects comment bodies over 65536 characters. Replace
+          # the table with a link, so that the comment still moves to this
+          # commit and does not keep showing an older report.
+          if [ "$(wc -c < "$body")" -gt 65000 ]; then
+            echo "The report is too long for a comment" >&2
+            {
+              echo "Snapshot diff report"
+              echo "The report is too long for a comment. The $n images are in $SERVER_URL/$REPOSITORY/tree/$SHA"
+            } > "$body"
           fi
           delimiter="$(openssl rand -hex 8)"
           {
             echo "reports<<${delimiter}"
-          
-            # Create markdown table header
-            echo "Snapshot diff report"
-            echo "| File name | Image |"
-            echo "|-------|-------|"
-            cat "$rows_file"
+            cat "$body"
             echo "${delimiter}"
           } >> "$GITHUB_OUTPUT"
-      - id: generate-invalid-files-warning  
+
+      - id: generate-invalid-files-warning
         name: Generate invalid files warning
-        if: ${{ !cancelled() && steps.check-if-there-are-valid-files.outputs.has_invalid_files == 'true' }}
+        if: steps.collect-files.outputs.invalid_files_count > 0
         shell: bash
         env:
-          INVALID_FILES_COUNT: ${{ steps.check-if-there-are-valid-files.outputs.invalid_files_count }}
+          INVALID_FILES_COUNT: ${{ steps.collect-files.outputs.invalid_files_count }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
@@ -186,19 +253,16 @@ jobs:
             echo "## ⚠️ Invalid Screenshot Files Detected"
             echo ""
             # File names are not included in the comment; they are listed in the job log
-            echo "$INVALID_FILES_COUNT screenshot file(s) have invalid filenames and were skipped during processing. See the [workflow run log]($RUN_URL) for the file names, where each invalid character is percent-encoded (for example, a space is shown as %20)."
+            echo "$INVALID_FILES_COUNT screenshot file(s) were skipped. See the [workflow run log]($RUN_URL) for the file names and reasons. Names are percent-encoded there (for example, a space is shown as %20)."
             echo ""
-            echo "**Action Required:** Please rename these files to use only valid characters: \`a-z\`, \`A-Z\`, \`0-9\`, \`.\`, \`/\`, \`_\`, and \`-\`."
-            echo ""
-            echo "---"
-            echo "*This comment was automatically generated by the Roborazzi screenshot validation system.*"
+            echo "Files must be PNG, GIF or WebP images named \`*_compare.png\`, \`*_compare.gif\` or \`*_compare.webp\`, of at most $MAX_FILE_BYTES bytes, in a \`roborazzi\` folder, at most $MAX_FILES files, with paths of at most $MAX_PATH_LENGTH characters that use only \`a-z\`, \`A-Z\`, \`0-9\`, \`.\`, \`/\`, \`_\`, \`-\` and spaces."
             echo "${delimiter}"
           } >> "$GITHUB_OUTPUT"
-          
+
       - name: Find Invalid Files Comment
         uses: peter-evans/find-comment@a54c31d7fa095754bfef525c0c8e5e5674c4b4b1 # v2
         id: fc-invalid
-        if: ${{ !cancelled() && steps.check-if-there-are-valid-files.outputs.has_invalid_files == 'true' }}
+        if: steps.generate-invalid-files-warning.outcome == 'success'
         with:
           issue-number: ${{ steps.get-pull-request-number.outputs.pull_request_number }}
           comment-author: 'github-actions[bot]'
@@ -206,7 +270,7 @@ jobs:
 
       - name: Add or update invalid files comment
         uses: peter-evans/create-or-update-comment@23ff15729ef2fc348714a3bb66d2f655ca9066f2 # v3
-        if: ${{ !cancelled() && steps.check-if-there-are-valid-files.outputs.has_invalid_files == 'true' && steps.fc-invalid.outcome == 'success' }}
+        if: steps.fc-invalid.outcome == 'success'
         with:
           comment-id: ${{ steps.fc-invalid.outputs.comment-id }}
           issue-number: ${{ steps.get-pull-request-number.outputs.pull_request_number }}
@@ -216,7 +280,7 @@ jobs:
       - name: Find Comment
         uses: peter-evans/find-comment@a54c31d7fa095754bfef525c0c8e5e5674c4b4b1 # v2
         id: fc
-        if: steps.generate-diff-reports.outputs.reports != ''
+        if: steps.generate-diff-reports.outcome == 'success'
         with:
           issue-number: ${{ steps.get-pull-request-number.outputs.pull_request_number }}
           comment-author: 'github-actions[bot]'
@@ -224,27 +288,30 @@ jobs:
 
       - name: Add or update comment on PR
         uses: peter-evans/create-or-update-comment@23ff15729ef2fc348714a3bb66d2f655ca9066f2 # v3
-        if: steps.generate-diff-reports.outputs.reports != ''
+        if: steps.generate-diff-reports.outcome == 'success'
         with:
           comment-id: ${{ steps.fc.outputs.comment-id }}
           issue-number: ${{ steps.get-pull-request-number.outputs.pull_request_number }}
           body: ${{ steps.generate-diff-reports.outputs.reports }}
           edit-mode: replace
 
-      - name: Cleanup outdated companion branches
+      - name: Delete companion branches of closed PRs
+        if: steps.get-pull-request-number.outputs.found == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
         run: |
-          # Find outdated companion branches with last commit date
-          git branch -r --format="%(refname:lstrip=3)" | grep companion_ | while read -r branch; do
-            last_commit_date_timestamp=$(git log -1 --format=%ct "origin/$branch")
-            now_timestamp=$(date +%s)
-            # Delete branch if it's older than 1 month
-            # if [ $((now_timestamp - last_commit_date_timestamp)) -gt 2592000 ]; then
-            # For testing purpose, delete branch if it's older than 1 second
-            echo "branch: $branch now_timestamp: $now_timestamp last_commit_date_timestamp: $last_commit_date_timestamp"
-            if [ $((now_timestamp - last_commit_date_timestamp)) -gt 1 ]; then
-              # Comment out for demonstration purpose
-              echo "Deleting $branch"
-
-              # git push origin --delete "$branch"
+          set -euo pipefail
+          gh api --paginate "repos/$REPOSITORY/git/matching-refs/heads/companion_pr" --jq '.[].ref' > "$RUNNER_TEMP/companion_refs"
+          while IFS= read -r ref; do
+            number="${ref#refs/heads/companion_pr}"
+            [[ "$number" =~ ^[0-9]+$ ]] || continue
+            state="$(gh api "repos/$REPOSITORY/pulls/$number" --jq .state || echo unknown)"
+            if [ "$state" = "closed" ]; then
+              echo "Deleting companion_pr$number"
+              # Another run may have deleted it already
+              gh api --method DELETE "repos/$REPOSITORY/git/refs/heads/companion_pr$number" ||
+                echo "Could not delete companion_pr$number"
             fi
-          done
+          done < "$RUNNER_TEMP/companion_refs"

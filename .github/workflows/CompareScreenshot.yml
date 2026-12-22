@@ -113,16 +113,6 @@ jobs:
             **/build/test-results
           retention-days: 30
 
-      - name: Save PR number
-        if: ${{ github.event_name == 'pull_request' }}
-        run: |
-          mkdir -p ./pr
-          echo ${{ github.event.number }} > ./pr/NR
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: pr
-          path: pr/
-
       - name: Robolectric jar cache size
         if: ${{ always() }}
         run: du -sh ~/.m2/repository/org/robolectric || true
