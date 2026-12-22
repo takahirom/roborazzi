@@ -425,8 +425,9 @@ jobs:
       - name: Find Comment
         uses: peter-evans/find-comment@a54c31d7fa095754bfef525c0c8e5e5674c4b4b1 # v2
         id: fc
-        # !cancelled(): report even when the invalid files comment failed
-        if: ${{ !cancelled() && steps.generate-diff-reports.outcome == 'success' }}
+        # !cancelled(): report even when the invalid files comment failed.
+        # Also when there are no valid images, to remove an earlier report.
+        if: ${{ !cancelled() && steps.collect-files.outcome == 'success' && (steps.generate-diff-reports.outcome == 'success' || steps.collect-files.outputs.valid_files_count == 0) }}
         with:
           issue-number: ${{ steps.get-pull-request-number.outputs.pull_request_number }}
           comment-author: 'github-actions[bot]'
@@ -440,6 +441,21 @@ jobs:
           issue-number: ${{ steps.get-pull-request-number.outputs.pull_request_number }}
           body: ${{ steps.generate-diff-reports.outputs.reports }}
           edit-mode: replace
+
+      - name: Delete the diff report when there are no diff images
+        if: ${{ !cancelled() && steps.collect-files.outcome == 'success' && steps.collect-files.outputs.valid_files_count == 0 && steps.fc.outputs.comment-id != '' && steps.fc.outputs.comment-author == 'github-actions[bot]' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          COMMENT_ID: ${{ steps.fc.outputs.comment-id }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$COMMENT_ID" =~ ^[0-9]+$ ]]; then
+            echo "Invalid comment id: '$COMMENT_ID'" >&2
+            exit 1
+          fi
+          gh api --method DELETE "repos/$REPOSITORY/issues/comments/$COMMENT_ID"
 
       - name: Delete companion branches of closed PRs
         # Also when this run's artifact could not be used
