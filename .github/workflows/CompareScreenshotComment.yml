@@ -40,7 +40,7 @@ jobs:
       # Bytes decompressed from all images together, including those skipped
       MAX_TOTAL_BYTES: 104857600
       MAX_FILES: 100
-      MAX_FILE_BYTES: 5242880
+      MAX_FILE_BYTES: 8388608
       MAX_PATH_LENGTH: 300
       # Byte-wise character ranges in the checks below
       LC_ALL: C
@@ -425,7 +425,8 @@ jobs:
       - name: Find Comment
         uses: peter-evans/find-comment@a54c31d7fa095754bfef525c0c8e5e5674c4b4b1 # v2
         id: fc
-        if: steps.generate-diff-reports.outcome == 'success'
+        # !cancelled(): report even when the invalid files comment failed
+        if: ${{ !cancelled() && steps.generate-diff-reports.outcome == 'success' }}
         with:
           issue-number: ${{ steps.get-pull-request-number.outputs.pull_request_number }}
           comment-author: 'github-actions[bot]'
@@ -433,7 +434,7 @@ jobs:
 
       - name: Add or update comment on PR
         uses: peter-evans/create-or-update-comment@23ff15729ef2fc348714a3bb66d2f655ca9066f2 # v3
-        if: steps.generate-diff-reports.outcome == 'success'
+        if: ${{ !cancelled() && steps.generate-diff-reports.outcome == 'success' && steps.fc.outcome == 'success' }}
         with:
           comment-id: ${{ steps.fc.outputs.comment-id }}
           issue-number: ${{ steps.get-pull-request-number.outputs.pull_request_number }}
