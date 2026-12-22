@@ -23,7 +23,7 @@ jobs:
 
     permissions:
       contents: read # for clone
-      actions: write # for upload-artifact
+      actions: read # for downloading the base screenshots
       checks: read # for wait-on-check-action
 
     steps:
@@ -38,11 +38,6 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
-        with:
-          gradle-version: wrapper
-
       - name: Get base branch HEAD commit
         id: get_base_branch_head
         env:
@@ -53,6 +48,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+        with:
+          gradle-version: wrapper
 
       - name: Set up Robolectric SDK cache
         uses: ./.github/actions/setup-robolectric-cache
@@ -112,16 +112,6 @@ jobs:
           path: |
             **/build/test-results
           retention-days: 30
-
-      - name: Save PR number
-        if: ${{ github.event_name == 'pull_request' }}
-        run: |
-          mkdir -p ./pr
-          echo ${{ github.event.number }} > ./pr/NR
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: pr
-          path: pr/
 
       - name: Robolectric jar cache size
         if: ${{ always() }}
