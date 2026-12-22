@@ -23,7 +23,7 @@ jobs:
 
     permissions:
       contents: read # for clone
-      actions: write # for upload-artifact
+      actions: read # for downloading the base screenshots
       checks: read # for wait-on-check-action
 
     steps:
