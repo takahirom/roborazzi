@@ -1,7 +1,7 @@
 name: Screenshot compare comment
 
 on:
-  workflow_run: # zizmor: ignore[dangerous-triggers] runs only for PRs from this repository
+  workflow_run: # zizmor: ignore[dangerous-triggers] runs no code from the PR and uses only validated images from it
     workflows:
       - CompareScreenshot
     types:
@@ -21,7 +21,6 @@ jobs:
   Comment-CompareScreenshot:
     if: >
       github.event.workflow_run.event == 'pull_request' &&
-      github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.conclusion == 'success'
 
     timeout-minutes: 10
@@ -276,9 +275,32 @@ jobs:
               f.write(f"invalid_files_count={invalid_count}\n")
           print(f"{len(valid)} valid, {invalid_count} skipped, {total_bytes} bytes read")
 
+      - id: recheck-head
+        name: Check that the PR is still at this commit
+        # A newer commit may have been pushed since the PR was looked up. The
+        # push and comment steps below run only when this says current=true.
+        if: steps.collect-files.outcome == 'success'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ steps.get-pull-request-number.outputs.pull_request_number }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_REPO_ID: ${{ github.event.workflow_run.head_repository.id }}
+        run: |
+          set -euo pipefail
+          now="$(gh api "repos/$REPOSITORY/pulls/$PR_NUMBER" \
+            --jq '"\(.state) \(.head.sha) \(.head.repo.id)"')"
+          if [ "$now" != "open $HEAD_SHA $HEAD_REPO_ID" ]; then
+            echo "The PR is no longer open at $HEAD_SHA. Skipping."
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "current=true" >> "$GITHUB_OUTPUT"
+
       - id: push-screenshot-diff
         name: Push diff images to the companion branch
-        if: steps.collect-files.outputs.valid_files_count > 0
+        if: steps.recheck-head.outputs.current == 'true' && steps.collect-files.outputs.valid_files_count > 0
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -362,7 +384,7 @@ jobs:
         name: Generate invalid files warning
         # !cancelled(): warn even when pushing or reporting the valid
         # images failed
-        if: ${{ !cancelled() && steps.collect-files.outputs.invalid_files_count > 0 }}
+        if: ${{ !cancelled() && steps.recheck-head.outputs.current == 'true' && steps.collect-files.outputs.invalid_files_count > 0 }}
         shell: bash
         env:
           INVALID_FILES_COUNT: ${{ steps.collect-files.outputs.invalid_files_count }}
@@ -389,7 +411,7 @@ jobs:
         uses: peter-evans/find-comment@a54c31d7fa095754bfef525c0c8e5e5674c4b4b1 # v2
         id: fc-invalid
         # Also when there are no invalid files, to remove an earlier warning
-        if: ${{ !cancelled() && steps.collect-files.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.recheck-head.outputs.current == 'true' }}
         with:
           issue-number: ${{ steps.get-pull-request-number.outputs.pull_request_number }}
           comment-author: 'github-actions[bot]'
@@ -405,7 +427,7 @@ jobs:
           edit-mode: replace
 
       - name: Delete the invalid files comment when all files are valid
-        if: ${{ !cancelled() && steps.collect-files.outcome == 'success' && steps.collect-files.outputs.invalid_files_count == 0 && steps.fc-invalid.outputs.comment-id != '' && steps.fc-invalid.outputs.comment-author == 'github-actions[bot]' }}
+        if: ${{ !cancelled() && steps.recheck-head.outputs.current == 'true' && steps.collect-files.outputs.invalid_files_count == 0 && steps.fc-invalid.outputs.comment-id != '' && steps.fc-invalid.outputs.comment-author == 'github-actions[bot]' }}
         # A failed delete (for example, the comment was already removed)
         # must not stop the diff report
         continue-on-error: true
@@ -427,7 +449,7 @@ jobs:
         id: fc
         # !cancelled(): report even when the invalid files comment failed.
         # Also when there are no valid images, to remove an earlier report.
-        if: ${{ !cancelled() && steps.collect-files.outcome == 'success' && (steps.generate-diff-reports.outcome == 'success' || steps.collect-files.outputs.valid_files_count == 0) }}
+        if: ${{ !cancelled() && steps.recheck-head.outputs.current == 'true' && (steps.generate-diff-reports.outcome == 'success' || steps.collect-files.outputs.valid_files_count == 0) }}
         with:
           issue-number: ${{ steps.get-pull-request-number.outputs.pull_request_number }}
           comment-author: 'github-actions[bot]'
@@ -443,7 +465,7 @@ jobs:
           edit-mode: replace
 
       - name: Delete the diff report when there are no diff images
-        if: ${{ !cancelled() && steps.collect-files.outcome == 'success' && steps.collect-files.outputs.valid_files_count == 0 && steps.fc.outputs.comment-id != '' && steps.fc.outputs.comment-author == 'github-actions[bot]' }}
+        if: ${{ !cancelled() && steps.recheck-head.outputs.current == 'true' && steps.collect-files.outputs.valid_files_count == 0 && steps.fc.outputs.comment-id != '' && steps.fc.outputs.comment-author == 'github-actions[bot]' }}
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
