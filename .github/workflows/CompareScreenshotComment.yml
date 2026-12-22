@@ -35,10 +35,14 @@ jobs:
 
     env:
       # Limits on what is taken from the artifact
+      MAX_ARTIFACT_BYTES: 104857600
+      MAX_ZIP_ENTRIES: 10000
+      # Bytes decompressed from all images together, including those skipped
+      MAX_TOTAL_BYTES: 104857600
       MAX_FILES: 100
       MAX_FILE_BYTES: 5242880
       MAX_PATH_LENGTH: 300
-      # Byte-wise character ranges in the name checks
+      # Byte-wise character ranges in the checks below
       LC_ALL: C
 
     steps:
@@ -73,84 +77,204 @@ jobs:
           echo "found=true" >> "$GITHUB_OUTPUT"
           echo "pull_request_number=$numbers" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        id: download-artifact
+      - id: download-artifact
+        name: Download the screenshot-diff artifact
         if: steps.get-pull-request-number.outputs.found == 'true'
-        # The compare run may have no screenshot-diff artifact; then there is
-        # nothing to report
-        continue-on-error: true
-        with:
-          run-id: ${{ github.event.workflow_run.id }}
-          github-token: ${{ github.token }}
-          name: screenshot-diff
-          # Outside the workspace. Nothing from the artifact is executed, and
-          # only validated copies of images leave this directory.
-          path: ${{ runner.temp }}/artifact
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ZIP_PATH: ${{ runner.temp }}/artifact.zip
+        run: |
+          set -euo pipefail
+          # The newest one, in case a re-run left more than one
+          artifact="$(gh api "repos/$REPOSITORY/actions/runs/$RUN_ID/artifacts?name=screenshot-diff" \
+            --jq '[.artifacts[] | select(.expired | not)] | max_by(.id) // empty | tojson')"
+          if [ -z "$artifact" ]; then
+            # The compare run may have no screenshot-diff artifact; then there
+            # is nothing to report
+            echo "No screenshot-diff artifact. Skipping."
+            echo "downloaded=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          id="$(jq -r '.id' <<< "$artifact")"
+          size="$(jq -r '.size_in_bytes' <<< "$artifact")"
+          if ! [[ "$id" =~ ^[0-9]+$ && "$size" =~ ^[0-9]+$ ]]; then
+            echo "Invalid artifact id or size" >&2
+            exit 1
+          fi
+          if [ "$size" -gt "$MAX_ARTIFACT_BYTES" ]; then
+            echo "The artifact is $size bytes, more than $MAX_ARTIFACT_BYTES" >&2
+            exit 1
+          fi
+          # Outside the workspace. Read only by the next step, which takes
+          # validated images out of it without extracting the rest.
+          gh api "repos/$REPOSITORY/actions/artifacts/$id/zip" \
+            | head -c "$((MAX_ARTIFACT_BYTES + 1))" > "$ZIP_PATH"
+          if [ "$(stat -c %s -- "$ZIP_PATH")" -gt "$MAX_ARTIFACT_BYTES" ]; then
+            echo "The downloaded artifact is larger than $MAX_ARTIFACT_BYTES bytes" >&2
+            exit 1
+          fi
+          echo "downloaded=true" >> "$GITHUB_OUTPUT"
 
       - id: collect-files
         name: Collect valid diff images
-        if: steps.download-artifact.outcome == 'success'
-        shell: bash
+        if: steps.download-artifact.outputs.downloaded == 'true'
+        # Python reads the zip entry by entry and counts the bytes it
+        # decompresses, so that no limit depends on sizes the zip declares
+        shell: python3 -I {0}
         env:
-          ARTIFACT_DIR: ${{ runner.temp }}/artifact
+          ZIP_PATH: ${{ runner.temp }}/artifact.zip
           COMPANION_DIR: ${{ runner.temp }}/companion
+          VALID_LIST: ${{ runner.temp }}/valid_files
         run: |
-          set -euo pipefail
-          mkdir -p "$COMPANION_DIR"
-          : > "$RUNNER_TEMP/valid_files"
-          : > "$RUNNER_TEMP/compare_files"
-          # Allowed characters in a path. Kept in a variable so that the
-          # space needs no escaping inside [[ =~ ]].
-          name_pattern='^[a-zA-Z0-9_./ -]+$'
-          valid_count=0
-          invalid_count=0
-          cd "$ARTIFACT_DIR"
-          # Regular files only (no symlinks), NUL-separated so that every
-          # name is checked as one item. Write the list to a file first so
-          # that a failing find fails the step.
-          find . -type f -name '*_compare.*' -print0 > "$RUNNER_TEMP/compare_files"
-          while IFS= read -r -d '' file; do
-            file="${file#./}"
-            reason=""
-            # No part of the path may start with a dot (no .git, no ..)
-            if ! [[ "$file" =~ $name_pattern ]] || [[ "/$file" == */.* ]] ||
-              [ "${#file}" -gt "$MAX_PATH_LENGTH" ]; then
-              reason="name"
-            elif [[ "/$file" != */roborazzi/* ]]; then
-              reason="folder"
-            elif ! [[ "$file" =~ _compare\.(png|gif|webp)$ ]]; then
-              reason="extension"
-            elif [ "$(stat -c %s -- "$file")" -gt "$MAX_FILE_BYTES" ]; then
-              reason="size"
-            elif [ "$valid_count" -ge "$MAX_FILES" ]; then
-              reason="count"
-            else
-              # The content must be a PNG, GIF or WebP image. It need not
-              # match the extension: Roborazzi can save a WebP image in a
-              # .png file.
-              magic="$(od -An -tx1 -N12 -- "$file" | tr -d ' \n')"
-              case "$magic" in
-                89504e470d0a1a0a*) ;;
-                474946383761*|474946383961*) ;;
-                52494646????????57454250) ;;
-                *) reason="content" ;;
-              esac
-            fi
-            if [ -n "$reason" ]; then
-              invalid_count=$((invalid_count + 1))
-              # Percent-encode the name so that it stays on one line and
-              # cannot be read as a runner command (# : [ are encoded)
-              encoded="$(printf '%s' "$file" | jq -sRr 'split("/") | map(@uri) | join("/") | gsub("~"; "%7E")')"
-              printf 'Skipped file (%s): %s\n' "$reason" "$encoded"
-              continue
-            fi
-            valid_count=$((valid_count + 1))
-            mkdir -p "$COMPANION_DIR/$(dirname -- "$file")"
-            cp -- "$file" "$COMPANION_DIR/$file"
-            printf '%s\n' "$file" >> "$RUNNER_TEMP/valid_files"
-          done < "$RUNNER_TEMP/compare_files"
-          echo "valid_files_count=$valid_count" >> "$GITHUB_OUTPUT"
-          echo "invalid_files_count=$invalid_count" >> "$GITHUB_OUTPUT"
+          import os
+          import re
+          import stat
+          import struct
+          import sys
+          import urllib.parse
+          import zipfile
+
+          max_files = int(os.environ["MAX_FILES"])
+          max_file_bytes = int(os.environ["MAX_FILE_BYTES"])
+          max_path_length = int(os.environ["MAX_PATH_LENGTH"])
+          max_zip_entries = int(os.environ["MAX_ZIP_ENTRIES"])
+          max_total_bytes = int(os.environ["MAX_TOTAL_BYTES"])
+          zip_path = os.environ["ZIP_PATH"]
+          companion_dir = os.environ["COMPANION_DIR"]
+          valid_list = os.environ["VALID_LIST"]
+          output = os.environ["GITHUB_OUTPUT"]
+
+          # Check the end of central directory record before zipfile parses the
+          # central directory: zipfile reads as many bytes of it as the record
+          # says, whatever entry count it gives
+          with open(zip_path, "rb") as f:
+              f.seek(0, os.SEEK_END)
+              size = f.tell()
+              tail_start = max(0, size - 65557)
+              f.seek(tail_start)
+              tail = f.read()
+              end = tail.rfind(b"PK\x05\x06")
+              if end < 0 or len(tail) - end < 22:
+                  sys.exit("No end of central directory record")
+              # zipfile looks for a ZIP64 locator in the 20 bytes before the record
+              f.seek(max(0, tail_start + end - 20))
+              locator = f.read(4)
+          entries, directory_size = struct.unpack("<HI", tail[end + 10:end + 16])
+          # A small artifact does not need ZIP64
+          if locator == b"PK\x06\x07" or entries == 0xFFFF:
+              sys.exit("ZIP64 artifacts are not supported")
+          if entries > max_zip_entries or directory_size > max_zip_entries * 1024:
+              sys.exit(f"Too many entries in the artifact: {entries}, {directory_size} bytes")
+
+          name_pattern = re.compile(r"[a-zA-Z0-9_./ -]+")
+          extension_pattern = re.compile(r".*_compare\.(png|gif|webp)")
+          magic_patterns = [
+              re.compile(rb"\x89PNG\r\n\x1a\n", re.DOTALL),
+              re.compile(rb"GIF8[79]a", re.DOTALL),
+              re.compile(rb"RIFF....WEBP", re.DOTALL),
+          ]
+
+          with zipfile.ZipFile(zip_path) as archive:
+              infos = archive.infolist()
+              if len(infos) > max_zip_entries:
+                  sys.exit(f"Too many entries in the artifact: {len(infos)}")
+              name_counts = {}
+              for info in infos:
+                  name_counts[info.filename] = name_counts.get(info.filename, 0) + 1
+
+              valid = []
+              invalid_count = 0
+              total_bytes = 0
+              for info in infos:
+                  name = info.filename
+                  if name.endswith("/") and info.file_size == 0:
+                      continue  # A directory; directories are made only for valid files
+                  if not name.rsplit("/", 1)[-1].count("_compare."):
+                      continue  # Not a diff image (reference and actual images)
+                  mode = info.external_attr >> 16
+                  reason = None
+                  data = None
+                  # No part of the path may be empty or start with a dot (no .git, no ..)
+                  if (not name_pattern.fullmatch(name)
+                          or any(part == "" or part.startswith(".") or len(part) > 255
+                                 for part in name.split("/"))
+                          or len(name) > max_path_length):
+                      reason = "name"
+                  elif "/roborazzi/" not in "/" + name:
+                      reason = "folder"
+                  elif not extension_pattern.fullmatch(name):
+                      reason = "extension"
+                  elif name_counts[name] > 1:
+                      reason = "duplicate"
+                  elif stat.S_IFMT(mode) not in (0, stat.S_IFREG) or info.flag_bits & 0x1 \
+                          or info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+                      reason = "type"
+                  elif len(valid) >= max_files:
+                      reason = "count"
+                  else:
+                      # Count the bytes as they are decompressed: the sizes in the zip
+                      # headers are not trusted
+                      chunks = []
+                      read = 0
+                      requested = 0
+                      corrupt = False
+                      try:
+                          with archive.open(info) as entry:
+                              while read <= max_file_bytes:
+                                  requested = min(65536, max_file_bytes + 1 - read)
+                                  chunk = entry.read(requested)
+                                  requested = 0
+                                  if not chunk:
+                                      break
+                                  chunks.append(chunk)
+                                  read += len(chunk)
+                      except Exception:  # Any entry zipfile cannot read
+                          corrupt = True
+                          # A read that failed may still have decompressed up to
+                          # the size it asked for
+                          read += requested
+                      total_bytes += read
+                      if total_bytes > max_total_bytes:
+                          # Stop: no image from this artifact is pushed or reported
+                          sys.exit(f"The artifact has more than {max_total_bytes} bytes of images")
+                      data = b"".join(chunks)
+                      if corrupt:
+                          reason = "corrupt"
+                      elif read > max_file_bytes:
+                          reason = "size"
+                      elif not any(p.match(data[:12]) for p in magic_patterns):
+                          # It need not match the extension: Roborazzi can save a WebP
+                          # image in a .png file
+                          reason = "content"
+                  if reason:
+                      invalid_count += 1
+                      # Percent-encode the name so that it stays on one line and cannot
+                      # be read as a runner command
+                      encoded = urllib.parse.quote(name, safe="/").replace("~", "%7E")
+                      print(f"Skipped file ({reason}): {encoded}")
+                      continue
+                  path = os.path.join(companion_dir, name)
+                  try:
+                      os.makedirs(os.path.dirname(path), exist_ok=True)
+                      fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+                  except OSError:
+                      # A file and a folder with the same path
+                      invalid_count += 1
+                      print(f"Skipped file (conflict): {urllib.parse.quote(name, safe='/')}")
+                      continue
+                  with os.fdopen(fd, "wb") as out:
+                      out.write(data)
+                  valid.append(name)
+
+          with open(valid_list, "w") as f:
+              f.writelines(name + "\n" for name in valid)
+          with open(output, "a") as f:
+              f.write(f"valid_files_count={len(valid)}\n")
+              f.write(f"invalid_files_count={invalid_count}\n")
+          print(f"{len(valid)} valid, {invalid_count} skipped, {total_bytes} bytes read")
 
       - id: push-screenshot-diff
         name: Push diff images to the companion branch
@@ -317,7 +441,8 @@ jobs:
           edit-mode: replace
 
       - name: Delete companion branches of closed PRs
-        if: steps.get-pull-request-number.outputs.found == 'true'
+        # Also when this run's artifact could not be used
+        if: ${{ !cancelled() && steps.get-pull-request-number.outputs.found == 'true' }}
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
