@@ -1,11 +1,8 @@
 package com.github.takahirom.roborazzi
 
-import android.content.Context
-import android.util.TypedValue
 import androidx.compose.ui.test.MainTestClock
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.ComposeTestRule
-import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import java.util.concurrent.TimeUnit
 
@@ -357,30 +354,14 @@ internal fun recordVideoWithComposeMainClock(
   setup: () -> Unit = {},
   block: RoboVideoRecorderScope.() -> Unit,
   rootComponentForFrame: () -> RoboComponent,
-) {
-  val renderThreadClock = RenderThreadClock.forThisRecording(roborazziOptions)
-  recordRoboVideoToFile(
-    file = file,
-    videoOptions = videoOptions,
-    roborazziOptions = roborazziOptions,
-    clock = ComposeMainClockRoboVideoClock(mainClock, waitForIdle, renderThreadClock),
-    oneDpPx = TypedValue.applyDimension(
-      TypedValue.COMPLEX_UNIT_DIP,
-      1f,
-      ApplicationProvider.getApplicationContext<Context>().resources.displayMetrics
-    ) * roborazziOptions.recordOptions.resizeScale.toFloat(),
-    setup = setup,
-    captureFrame = { onCanvas ->
-      capture(
-        rootComponent = rootComponentForFrame(),
-        roborazziOptions = roborazziOptions,
-        onCanvas = { canvas ->
-          // Before the frame is kept, so a recording the clock can't fix keeps no frame.
-          renderThreadClock.checkFrame()
-          onCanvas(canvas)
-        }
-      )
-    },
-    block = block,
-  )
-}
+) = recordVideoWithClock(
+  clockFactory = { renderThreadClock ->
+    ComposeMainClockRoboVideoClock(mainClock, waitForIdle, renderThreadClock)
+  },
+  file = file,
+  videoOptions = videoOptions,
+  roborazziOptions = roborazziOptions,
+  setup = setup,
+  block = block,
+  rootComponentForFrame = rootComponentForFrame,
+)

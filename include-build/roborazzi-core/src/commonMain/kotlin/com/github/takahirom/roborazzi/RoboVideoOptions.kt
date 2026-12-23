@@ -24,9 +24,9 @@ private val NoOnAdvanceTime: (stepMillis: Long) -> Unit = {}
  * top-left) onto a viewport of the maximum frame size filled with this color, so the output has
  * uniform dimensions with no undefined (black) margins. Defaults to white.
  * @param onAdvanceTime Called with the step each time the recording is about to advance virtual
- * time, in [RoboVideoRecorderScope.delay] and while waiting for the UI to settle. The steps add
- * up to the time the recording advances. Use it to advance clocks the recording does not know
- * about by the same amount, such as the `TestCoroutineScheduler` of your app's coroutines, so
+ * time, in [RoboVideoRecorderScope.delay] and while waiting for the UI to settle. That
+ * includes settling steps whose frames are then dropped from the video, but not the few frames
+ * that lay out the first image. Use it to advance clocks the recording does not know about by the same amount, such as the `TestCoroutineScheduler` of your app's coroutines, so
  * that work your app schedules with `delay` keeps up with the recorded UI. If the hook advances
  * the scheduler that drives the Compose main clock (for example because your Compose rule was
  * created with that dispatcher), the recording advances the main clock only by the rest of the
@@ -107,7 +107,7 @@ class RoboVideoOptions(
 
 /**
  * Receiver scope of the `recordRoboVideo` block. Interactions performed in the block run
- * with the Compose main clock paused; call [delay] to advance virtual time while recording
+ * with virtual time paused; call [delay] to advance virtual time while recording
  * frames, similar to how a user would watch the UI evolve.
  */
 @ExperimentalRoborazziApi
@@ -120,7 +120,8 @@ class RoboVideoRecorderScope @InternalRoborazziApi constructor(
   /**
    * Advances virtual time by [durationMillis], capturing a frame every 1000 / fps milliseconds.
    * This does not sleep; it steps the Compose main clock like
-   * [androidx.compose.ui.test.MainTestClock.advanceTimeBy].
+   * [androidx.compose.ui.test.MainTestClock.advanceTimeBy], or only the Robolectric main Looper in
+   * a recording without a Compose test environment.
    *
    * When [durationMillis] is not a multiple of the frame step, the last step is shorter, but its
    * frame still plays back for a full step, so that part of the video plays slower. Delay by

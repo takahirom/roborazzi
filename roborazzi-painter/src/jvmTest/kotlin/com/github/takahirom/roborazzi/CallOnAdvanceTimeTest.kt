@@ -39,7 +39,7 @@ class CallOnAdvanceTimeTest {
       callOnAdvanceTime(100, onAdvanceTime = { clockMillis += 150 }, currentTimeMillis = { clockMillis })
     }
     assertEquals(
-      "onAdvanceTime advanced the Compose main clock by 150ms, but the step was 100ms. " +
+      "onAdvanceTime advanced the recording's clock by 150ms, but the step was 100ms. " +
         "Advance the clocks in onAdvanceTime by at most the step it receives.",
       error.message,
     )

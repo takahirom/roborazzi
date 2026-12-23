@@ -1282,10 +1282,52 @@ recordScreenRoboVideo(
 }
 ```
 
+### Record without a Compose test
+
+A test that launches its Activity with `ActivityScenario` and has neither a `ComposeTestRule` nor
+`runComposeUiTest { }` passes `NoComposeTestEnvironment` instead. Both classic Views and Compose
+content are recorded:
+
+```kotlin
+@OptIn(ExperimentalRoborazziApi::class)
+@Test
+fun recordWithoutComposeTest() {
+  ActivityScenario.launch(MyActivity::class.java).use {
+    recordScreenRoboVideo(
+      environment = NoComposeTestEnvironment,
+      filePath = "build/outputs/roborazzi/video.gif",
+    ) {
+      onView(withId(R.id.button)).perform(click())
+      delay(300)
+    }
+  }
+}
+```
+
+To record a single View, use `view.recordRoboVideo(NoComposeTestEnvironment) { }`. The View has to be
+in a window, such as that of an Activity. Like `view.captureRoboImage()`, it doesn't include dialogs
+or other windows.
+
+- **View animators show their intermediate frames**, unlike in a recording with a Compose test,
+  because Robolectric's Choreographer is paused during the recording.
+- **It needs Robolectric** with `LooperMode.Mode.PAUSED`, which is the default.
+- **Compose content of a Compose test is rejected.** If the test has a `ComposeTestRule` (including
+  `createEmptyComposeRule()`) or uses `runComposeUiTest { }`, its Compose content follows the test's
+  clock and would look frozen, so the recording fails and asks you to pass the rule or the test.
+  If you set a parent `CompositionContext` of your own, such as with `setParentCompositionContext`,
+  its `Recomposer` has to run on `AndroidUiDispatcher.Main`, or the recording fails too.
+- **Content that animates forever** (an infinite animation, or an open Compose `Popup`) can be
+  recorded, but with Robolectric's default Choreographer the test hangs when it idles the main
+  Looper outside the recording, as `ActivityScenario.onActivity` and Espresso do. To avoid that,
+  call `ShadowChoreographer.setPaused(true)` after launching the Activity and before the content
+  appears, not before launching, which makes `ActivityScenario.launch` fail. If the Activity shows
+  such content as soon as it launches, `ActivityScenario.launch` itself hangs, with or without
+  Roborazzi, so show the content after the launch instead.
+
 ### Advance your app's clocks with the recording
 
-The recording advances the Compose main clock and the Robolectric main Looper, but not clocks it
-doesn't know about, such as the `TestCoroutineScheduler` behind your app's coroutines. Work your
+The recording advances the Compose main clock (if you pass a Compose test) and the Robolectric main
+Looper, but not clocks it doesn't know about, such as the `TestCoroutineScheduler` behind your app's coroutines. Work your
 app schedules with `delay` then doesn't run during the recording, and after it the app lags behind
 the UI by the recorded time. `onAdvanceTime` is called with each step before the recording advances
 virtual time, in `delay()` and while it waits for the UI to settle, so you can advance those clocks

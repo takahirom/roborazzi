@@ -6,15 +6,16 @@ import java.io.File
 import java.io.OutputStream
 
 /**
- * Platform adapter that lets the shared recording loop drive a Compose test clock without
- * depending on a specific test harness (a JUnit4 `ComposeTestRule` on Android, `ComposeUiTest`
- * on Compose Desktop).
+ * Platform adapter that lets the shared recording loop drive a clock without depending on a
+ * specific test harness (a `ComposeTestRule`, a `ComposeUiTest`, or Robolectric's main Looper when
+ * there is no Compose test environment).
  */
 @InternalRoborazziApi
 interface RoboVideoClock {
   /**
-   * Runs [body] with the Compose main clock paused (auto advance off) after the UI is idle, and
-   * restores the previous clock mode and waits for idle again afterwards, even when [body] throws.
+   * Runs [body] with the clock paused, so that time moves only in [advanceBy], and restores the
+   * previous clock mode afterwards, even when [body] throws. A Compose test clock also waits for
+   * idle before and after.
    */
   fun <T> withManualClock(body: () -> T): T
 
@@ -32,7 +33,9 @@ interface RoboVideoClock {
  * Calls [onAdvanceTime] with [stepMillis] and returns how much of the step is left for the clock
  * to advance: the step minus what [onAdvanceTime] already advanced the clock that
  * [currentTimeMillis] reads. A hook may advance the scheduler behind the Compose main clock, and
- * advancing the clock by the whole step again would apply the step twice.
+ * advancing the clock by the whole step again would apply the step twice. The same goes for a hook
+ * that idles the main Looper of a recording without a Compose test environment; the time is then
+ * right, but frames due while the hook idles can run late, so the docs say not to do it.
  */
 @InternalRoborazziApi
 fun callOnAdvanceTime(
@@ -44,7 +47,7 @@ fun callOnAdvanceTime(
   onAdvanceTime(stepMillis)
   val advancedByHook = currentTimeMillis() - timeBefore
   check(advancedByHook in 0..stepMillis) {
-    "onAdvanceTime advanced the Compose main clock by ${advancedByHook}ms, but the step was " +
+    "onAdvanceTime advanced the recording's clock by ${advancedByHook}ms, but the step was " +
       "${stepMillis}ms. Advance the clocks in onAdvanceTime by at most the step it receives."
   }
   return stepMillis - advancedByHook
