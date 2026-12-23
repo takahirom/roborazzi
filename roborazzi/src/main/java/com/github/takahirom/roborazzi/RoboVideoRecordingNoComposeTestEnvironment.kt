@@ -290,7 +290,12 @@ internal fun recordVideoWithClock(
         roborazziOptions = roborazziOptions,
         onCanvas = { canvas ->
           // Before the frame is kept, so a recording the clock can't fix keeps no frame.
-          renderThreadClock.checkFrame()
+          try {
+            renderThreadClock.checkFrame()
+          } catch (e: Throwable) {
+            canvas.release()
+            throw e
+          }
           onCanvas(canvas)
         }
       )
