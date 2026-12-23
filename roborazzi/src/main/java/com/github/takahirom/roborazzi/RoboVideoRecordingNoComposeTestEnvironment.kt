@@ -40,12 +40,13 @@ import java.util.concurrent.TimeUnit
  * The recording advances Robolectric's main Looper frame by frame, with Robolectric's Choreographer
  * paused ([ShadowChoreographer.setPaused]) until it ends. It needs Robolectric with
  * `LooperMode.Mode.PAUSED`, and fails when Compose content on the screen is not confirmed to follow
- * the main Looper, instead of recording it frozen.
+ * the main Looper, instead of recording it frozen. If your app's own work moves the clock past the
+ * end of a frame, the video plays that part faster than real time.
  *
  * The output format and the compare/verify behavior are the same as for a recording with a Compose
  * test environment. So is the settling after [block], but it counts the Choreographer's frames
- * instead of 16ms ones. When the Roborazzi task is disabled, this function
- * is a no-op: [block] is not executed.
+ * instead of 16ms ones. When the Roborazzi task is disabled, this function is a no-op: [block] is
+ * not executed.
  */
 @ExperimentalRoborazziApi
 fun recordScreenRoboVideo(

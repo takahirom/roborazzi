@@ -1304,30 +1304,14 @@ fun recordWithoutComposeTest() {
 }
 ```
 
-To record a single View, use `view.recordRoboVideo(NoComposeTestEnvironment) { }`. The View has to be
-in a window, such as that of an Activity. Like `view.captureRoboImage()`, it doesn't include dialogs
-or other windows.
+To record a single View, use `view.recordRoboVideo(NoComposeTestEnvironment) { }`. Like
+`view.captureRoboImage()`, it doesn't include dialogs or other windows.
 
-- **View animators show their intermediate frames**, unlike in a recording with a Compose test,
-  because Robolectric's Choreographer is paused during the recording.
-- **Time that the block moves itself is not recorded**, only `delay()` and the settling after the
-  block are. Espresso's `click()` moves the clock by about 300ms after the click, so the start of an
-  animation it triggers is missing from the video. Click with `performClick()` as above instead. In
-  the same way, if your app's own work moves the clock past the end of a frame, the video plays that
-  part faster than real time.
-- **It needs Robolectric** with `LooperMode.Mode.PAUSED`, which is the default.
-- **Compose content of a Compose test is rejected.** If the test has a `ComposeTestRule` (including
-  `createEmptyComposeRule()`) or uses `runComposeUiTest { }`, its Compose content follows the test's
-  clock and would look frozen, so the recording fails and asks you to pass the rule or the test.
-  If you set a parent `CompositionContext` of your own, such as with `setParentCompositionContext`,
-  its `Recomposer` has to run on `AndroidUiDispatcher.Main`, or the recording fails too.
-- **Content that animates forever** (an infinite animation, or an open Compose `Popup`) can be
-  recorded, but with Robolectric's default Choreographer the test hangs when it idles the main
-  Looper outside the recording, as `ActivityScenario.onActivity` and Espresso do. To avoid that,
-  call `ShadowChoreographer.setPaused(true)` after launching the Activity and before the content
-  appears, not before launching, which makes `ActivityScenario.launch` fail. If the Activity shows
-  such content as soon as it launches, `ActivityScenario.launch` itself hangs, with or without
-  Roborazzi, so show the content after the launch instead.
+- **Click with `performClick()`, not Espresso's `click()`**, which moves the clock by about 300ms,
+  so the video misses the start of the animation.
+- **If the test hangs on content that animates forever** (or an open Compose `Popup`), call
+  `ShadowChoreographer.setPaused(true)` after launching the Activity and before showing that
+  content. Robolectric otherwise never becomes idle.
 
 ### Advance your app's clocks with the recording
 
