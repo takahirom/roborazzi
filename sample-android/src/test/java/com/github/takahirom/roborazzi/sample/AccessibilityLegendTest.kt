@@ -557,6 +557,7 @@ class AccessibilityLegendTest {
     composeTestRule.waitForIdle()
     val inView = accessibilityLegendText(RoboComponent.View(content, RoborazziOptions()))
 
+    assertTrue(inView, "\"Shown\"" in inView)
     assertFalse(inView, "offscreen" in inView)
     assertEquals(inView, outOfView.replace(" · offscreen", ""))
   }
