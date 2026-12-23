@@ -142,8 +142,8 @@ frames are captured with faithful timing. Interactions in the block run with the
 call `delay()` in the scope to advance virtual time while frames are recorded. After the block
 returns, recording continues until the UI settles, so a block that only performs a click still
 records the whole animation the click starts. The UI counts as settled once it has stayed
-unchanged for more than 48ms (three Compose frames), because an animation usually shows its first
-change only that long after the state change that starts it. The unchanged frames at the end are
+unchanged for more than three frames (48ms with a Compose test), because an animation usually shows
+its first change only that long after the state change that starts it. The unchanged frames at the end are
 dropped.
 
 ```kotlin
@@ -314,10 +314,11 @@ or other windows.
 
 - **View animators show their intermediate frames**, unlike in a recording with a Compose test,
   because Robolectric's Choreographer is paused during the recording.
-- **Time that passes outside `delay()` is not recorded.** Espresso's `click()` moves the clock by about
-  300ms after the click, so the start of an animation it triggers is missing from the video. Click
-  with `performClick()` as above instead. In the same way, if your app's own work moves the clock
-  past the end of a frame, the video plays that part faster than real time.
+- **Time that the block moves itself is not recorded**, only `delay()` and the settling after the
+  block are. Espresso's `click()` moves the clock by about 300ms after the click, so the start of an
+  animation it triggers is missing from the video. Click with `performClick()` as above instead. In
+  the same way, if your app's own work moves the clock past the end of a frame, the video plays that
+  part faster than real time.
 - **It needs Robolectric** with `LooperMode.Mode.PAUSED`, which is the default.
 - **Compose content of a Compose test is rejected.** If the test has a `ComposeTestRule` (including
   `createEmptyComposeRule()`) or uses `runComposeUiTest { }`, its Compose content follows the test's
@@ -362,8 +363,10 @@ recordScreenRoboVideo(
 
 If your Compose rule was created with the same dispatcher (`createComposeRule(appDispatcher)`),
 advancing it in the hook also advances the Compose main clock, and the recording advances the main
-clock only by the rest of the step. Don't idle the main Looper or call `waitForIdle` in the hook.
-An exception thrown from it fails the recording.
+clock only by the rest of the step. Don't idle the main Looper or call `waitForIdle` in the hook. It
+is also better not to move the main Looper's clock in it: with `NoComposeTestEnvironment` only one
+UI frame then runs per step, so animations start late. An exception thrown from it fails the
+recording.
 
 ### Compare and verify videos
 

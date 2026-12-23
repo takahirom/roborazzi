@@ -589,6 +589,42 @@ class NoComposeTestEnvironmentVideoTest {
     assertEquals(100f, values.getValue("main"))
   }
 
+  /** Work that uses up most of a step leaves no time in it for the animation's first frames. */
+  @Test
+  fun anAnimationThatStartsAfterSlowWorkIsRecorded() = withActivity { scenario ->
+    scenario.onActivity { it.setContent { Moving("main") } }
+    recordScreen(RoboVideoOptions(fps = 20)) {
+      Handler(Looper.getMainLooper()).post {
+        SystemClock.sleep(40)
+        moved.value = true
+      }
+    }
+    assertEquals(100f, values.getValue("main"))
+  }
+
+  /** However far the clock jumps at once, only one Choreographer frame runs. */
+  @Test
+  fun anAnimationIsRecordedWhenOnAdvanceTimeMovesOnlyTheClock() = withActivity { scenario ->
+    scenario.onActivity { it.setContent { Moving("main") } }
+    val options = RoboVideoOptions(onAdvanceTime = {
+      ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(it))
+    })
+    recordScreen(options) { moved.value = true }
+    assertEquals(100f, values.getValue("main"))
+  }
+
+  @Test
+  fun chainedFrameCallbacksRunWhenOnAdvanceTimeMovesOnlyTheClock() = withBlueView { _, view ->
+    val gif = File(folder.root, "video.gif")
+    val options = RoboVideoOptions(onAdvanceTime = {
+      ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(it))
+    })
+    recordScreenRoboVideo(NoComposeTestEnvironment, gif, options, record) {
+      view.postOnAnimation { view.postOnAnimation { view.setBackgroundColor(RED) } }
+    }
+    assertEquals(listOf(false, true), gifFrames(gif).map { it.showsRed() }.distinct())
+  }
+
   /** A PopupWindow has no Window to copy pixels from, so Roborazzi draws it in software. */
   @Test
   fun aViewInAPopupWindowIsRecorded() = withBlueView { scenario, view ->

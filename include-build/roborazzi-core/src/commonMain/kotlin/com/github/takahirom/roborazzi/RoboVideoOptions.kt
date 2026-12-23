@@ -30,8 +30,9 @@ private val NoOnAdvanceTime: (stepMillis: Long) -> Unit = {}
  * that work your app schedules with `delay` keeps up with the recorded UI. If the hook advances
  * the scheduler that drives the Compose main clock (for example because your Compose rule was
  * created with that dispatcher), the recording advances the main clock only by the rest of the
- * step. Don't idle the main Looper or call `waitForIdle` in it. An exception thrown from it fails
- * the recording.
+ * step. Don't idle the main Looper or call `waitForIdle` in it. It is also better not to move the
+ * main Looper's clock in it: without a Compose test environment only one UI frame then runs per
+ * step, so animations start late. An exception thrown from it fails the recording.
  */
 @ExperimentalRoborazziApi
 @Poko

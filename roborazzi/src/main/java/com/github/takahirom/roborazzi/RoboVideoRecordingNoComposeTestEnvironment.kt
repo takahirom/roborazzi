@@ -42,8 +42,9 @@ import java.util.concurrent.TimeUnit
  * `LooperMode.Mode.PAUSED`, and fails when Compose content on the screen is not confirmed to follow
  * the main Looper, instead of recording it frozen.
  *
- * The output format, the settling after [block] and the compare/verify behavior are the same as for
- * a recording with a Compose test environment. When the Roborazzi task is disabled, this function
+ * The output format and the compare/verify behavior are the same as for a recording with a Compose
+ * test environment. So is the settling after [block], but it counts the Choreographer's frames
+ * instead of 16ms ones. When the Roborazzi task is disabled, this function
  * is a no-op: [block] is not executed.
  */
 @ExperimentalRoborazziApi
@@ -124,7 +125,7 @@ fun View.recordRoboVideo(
     "Recording a video of a View needs it to be in a window, but $view is not attached to one. " +
       "Add it to an Activity first, for example with setContentView."
   }
-  recordVideoWithMainLooper(file, videoOptions, roborazziOptions, block, viewToCheck = { view }) {
+  recordVideoWithMainLooper(file, videoOptions, roborazziOptions, block, capturedViews = { listOf(view) }) {
     RoboComponent.View(view = view, roborazziOptions = roborazziOptions)
   }
 }
@@ -135,7 +136,7 @@ private fun recordVideoWithMainLooper(
   videoOptions: RoboVideoOptions,
   roborazziOptions: RoborazziOptions,
   block: RoboVideoRecorderScope.() -> Unit,
-  viewToCheck: () -> View? = ::firstWindowRoot,
+  capturedViews: () -> List<View> = ::windowRoots,
   rootComponentForFrame: (windows: List<androidx.test.espresso.Root>) -> RoboComponent,
 ) {
   check(Build.FINGERPRINT == "robolectric") {
@@ -159,7 +160,7 @@ private fun recordVideoWithMainLooper(
     videoOptions = videoOptions,
     roborazziOptions = roborazziOptions,
     block = block,
-    viewToCheck = viewToCheck,
+    capturedViews = capturedViews,
   ) {
     // Again for each frame: the block can add windows and content.
     val windows = fetchRobolectricWindowRoots()
@@ -186,7 +187,19 @@ private class MainLooperRoboVideoClock(
   private val frameMillis: Long
     get() = ShadowChoreographer.getFrameDelay().plusNanos(999_999).toMillis()
 
-  override val settleQuietMillis: Long get() = 3 * frameMillis
+  /**
+   * Counted, because the time doesn't tell: one jump of the clock runs only one frame however far
+   * it goes, and work that moves the clock can use up a step.
+   */
+  override var framesRun: Long = 0
+    private set
+
+  private val frameCounter = object : Choreographer.FrameCallback {
+    override fun doFrame(frameTimeNanos: Long) {
+      framesRun++
+      Choreographer.getInstance().postFrameCallback(this)
+    }
+  }
 
   override fun <T> withManualClock(body: () -> T): T {
     // Robolectric's Choreographer is not paused by default: a requested frame moves the clock and
@@ -199,8 +212,10 @@ private class MainLooperRoboVideoClock(
       runFirstFrames()
       renderThreadClock.start()
       try {
+        Choreographer.getInstance().postFrameCallback(frameCounter)
         return body()
       } finally {
+        Choreographer.getInstance().removeFrameCallback(frameCounter)
         renderThreadClock.stop()
       }
     } finally {
@@ -281,7 +296,7 @@ internal fun recordVideoWithClock(
   roborazziOptions: RoborazziOptions,
   setup: () -> Unit = {},
   block: RoboVideoRecorderScope.() -> Unit,
-  viewToCheck: () -> View? = ::firstWindowRoot,
+  capturedViews: () -> List<View> = ::windowRoots,
   rootComponentForFrame: () -> RoboComponent,
 ) {
   val renderThreadClock = RenderThreadClock.forThisRecording(roborazziOptions)
@@ -303,7 +318,7 @@ internal fun recordVideoWithClock(
         onCanvas = { canvas ->
           // Before the frame is kept, so a recording the clock can't fix keeps no frame.
           try {
-            renderThreadClock.checkFrame(viewToCheck)
+            renderThreadClock.checkFrame(capturedViews)
           } catch (e: Throwable) {
             canvas.release()
             throw e

@@ -29,13 +29,16 @@ interface RoboVideoClock {
   fun advanceBy(stepMillis: Long, onAdvanceTime: (stepMillis: Long) -> Unit)
 
   /**
-   * How long the UI must stay unchanged before the settle phase stops. A state change first shows
-   * up three frames after it, on both Android and Desktop: one frame recomposes, the next starts
-   * the animation at its initial value, and the one after draws the first changed value. A frame
-   * step shorter than that (fps above 20) would otherwise stop before the animation draws
-   * anything. The default is for the 16ms frames of a Compose test clock.
+   * The number of UI frames that have run so far, or null if they follow the time, one each 16ms
+   * like those of a Compose test clock.
+   *
+   * The settle phase stops when the UI stays unchanged for more than three of them. A state change
+   * first shows up three frames after it, on both Android and Desktop: one frame recomposes, the
+   * next starts the animation at its initial value, and the one after draws the first changed
+   * value. A frame step shorter than that (fps above 20) would otherwise stop before the animation
+   * draws anything.
    */
-  val settleQuietMillis: Long get() = 3 * 16L
+  val framesRun: Long? get() = null
 }
 
 /**
@@ -157,6 +160,10 @@ fun recordRoboVideoToFile(
   }
 }
 
+/** See [RoboVideoClock.framesRun]. */
+private const val FRAMES_UNTIL_FIRST_CHANGE = 3
+private const val COMPOSE_TEST_FRAME_MILLIS = 16L
+
 private fun recordUntilSettled(
   clock: RoboVideoClock,
   videoOptions: RoboVideoOptions,
@@ -167,6 +174,7 @@ private fun recordUntilSettled(
   // Frames captured since the UI last changed, and the virtual time they cover.
   var unchangedFrames = 0
   var unchangedMillis = 0L
+  var framesRunAtLastChange = clock.framesRun
   while (settleElapsedMillis < videoOptions.settleTimeoutMillis) {
     // Clamp the final step to the remaining budget (mirroring RoboVideoRecorderScope.delay) so
     // the settle phase never advances virtual time past settleTimeoutMillis.
@@ -188,11 +196,18 @@ private fun recordUntilSettled(
     if (!RoborazziOptions.CompareOptions.DefaultResultValidator(comparisonResult)) {
       unchangedFrames = 0
       unchangedMillis = 0
+      framesRunAtLastChange = clock.framesRun
       continue
     }
     unchangedFrames++
     unchangedMillis += stepMillis
-    if (unchangedMillis > clock.settleQuietMillis) {
+    val framesRun = clock.framesRun
+    val settled = if (framesRun != null && framesRunAtLastChange != null) {
+      framesRun - framesRunAtLastChange > FRAMES_UNTIL_FIRST_CHANGE
+    } else {
+      unchangedMillis > FRAMES_UNTIL_FIRST_CHANGE * COMPOSE_TEST_FRAME_MILLIS
+    }
+    if (settled) {
       // The UI has settled; drop the trailing frames identical to the last changed one.
       repeat(unchangedFrames) { frames.removeLast() }
       return

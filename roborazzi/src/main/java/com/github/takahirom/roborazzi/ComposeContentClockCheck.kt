@@ -33,7 +33,8 @@ internal fun checkMainLooperDrivesComposeContent(rootViews: List<View>) {
       "which is the clock a recording with NoComposeTestEnvironment advances, so the video could " +
       "show it frozen.\n" +
       "- If the test uses a Compose test rule or runComposeUiTest, pass it instead: " +
-      "recordScreenRoboVideo(composeRule = ...) or recordScreenRoboVideo(composeUiTest = this).\n" +
+      "recordScreenRoboVideo(composeRule = ...) or recordScreenRoboVideo(composeUiTest = this). " +
+      "Such a test can record the screen or a Compose node, but not a single View.\n" +
       "- Otherwise the content probably has a parent CompositionContext that was set by hand and " +
       "doesn't run on AndroidUiDispatcher.Main, which can't be recorded."
   }

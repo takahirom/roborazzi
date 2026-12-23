@@ -12,22 +12,20 @@ import android.view.View
 internal sealed interface RenderThreadClock {
   fun start()
 
-  /** [capturedView] is in the window of the frame just captured. */
-  fun checkFrame(capturedView: () -> View?)
+  /** [capturedViews] are the Views that the frame just captured can show. */
+  fun checkFrame(capturedViews: () -> List<View>)
   fun stop()
 
   object None : RenderThreadClock {
     override fun start() = Unit
-    override fun checkFrame(capturedView: () -> View?) = Unit
+    override fun checkFrame(capturedViews: () -> List<View>) = Unit
     override fun stop() = Unit
   }
 
   private object RobolectricVsync : RenderThreadClock {
     override fun start() = RoboVideoHardwareRendererShadow.startRecording()
-    override fun checkFrame(capturedView: () -> View?) =
-      RoboVideoHardwareRendererShadow.checkRecordedFrame {
-        capturedView()?.rootView
-      }
+    override fun checkFrame(capturedViews: () -> List<View>) =
+      RoboVideoHardwareRendererShadow.checkRecordedFrame { capturedViews() }
     override fun stop() = RoboVideoHardwareRendererShadow.stopRecording()
   }
 
@@ -43,4 +41,4 @@ internal sealed interface RenderThreadClock {
   }
 }
 
-internal fun firstWindowRoot(): View? = fetchRobolectricWindowRoots().firstOrNull()?.decorView
+internal fun windowRoots(): List<View> = fetchRobolectricWindowRoots().map { it.decorView }
