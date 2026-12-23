@@ -94,20 +94,21 @@ internal fun canScrollIntoView(view: View): Boolean {
     val parent = current.parent as? ViewGroup ?: return scrolls
     if (!current.matrix.isIdentity) current.matrix.mapRect(rect)
     rect.offset((current.left - parent.scrollX).toFloat(), (current.top - parent.scrollY).toFloat())
-    val scrollsHorizontally = parent.canScrollHorizontally(1) || parent.canScrollHorizontally(-1)
-    val scrollsVertically = parent.canScrollVertically(1) || parent.canScrollVertically(-1)
-    if (scrollsHorizontally || scrollsVertically || parent.clipChildren) {
-      val width = parent.width.toFloat()
-      val height = parent.height.toFloat()
-      if (!scrollsHorizontally && (rect.right <= 0 || rect.left >= width)) return false
-      if (!scrollsVertically && (rect.bottom <= 0 || rect.top >= height)) return false
+    // Scrolling on moves the content toward the start, and scrolling back toward the end.
+    val toLeft = parent.canScrollHorizontally(1)
+    val toRight = parent.canScrollHorizontally(-1)
+    val toTop = parent.canScrollVertically(1)
+    val toBottom = parent.canScrollVertically(-1)
+    val parentScrolls = toLeft || toRight || toTop || toBottom
+    if (parentScrolls || parent.clipChildren) {
       rect.set(
-        if (scrollsHorizontally) 0f else rect.left.coerceAtLeast(0f),
-        if (scrollsVertically) 0f else rect.top.coerceAtLeast(0f),
-        if (scrollsHorizontally) width else rect.right.coerceAtMost(width),
-        if (scrollsVertically) height else rect.bottom.coerceAtMost(height),
+        if (toLeft) Float.NEGATIVE_INFINITY else rect.left,
+        if (toTop) Float.NEGATIVE_INFINITY else rect.top,
+        if (toRight) Float.POSITIVE_INFINITY else rect.right,
+        if (toBottom) Float.POSITIVE_INFINITY else rect.bottom,
       )
-      scrolls = scrolls || scrollsHorizontally || scrollsVertically
+      if (!rect.intersect(0f, 0f, parent.width.toFloat(), parent.height.toFloat())) return false
+      scrolls = scrolls || parentScrolls
     }
     current = parent
   }
@@ -129,7 +130,9 @@ internal fun labeledBy(view: View): String? {
   var skip: View? = null
   while (true) {
     find(start, skip)?.let { label ->
-      return label.contentDescription.toLabel() ?: (label as? TextView)?.text.toLabel()
+      // From its node info, as TalkBack reads it, so that the text of a password stays masked.
+      val info = label.createAccessibilityNodeInfo()?.let(::factsOf) ?: return null
+      return info.contentDescription.toLabel() ?: info.text.toLabel()
     }
     skip = start
     start = start.parent as? View ?: return null

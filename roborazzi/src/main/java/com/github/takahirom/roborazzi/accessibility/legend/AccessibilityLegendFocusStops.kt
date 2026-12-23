@@ -142,7 +142,8 @@ internal fun collectVisibleStops(tree: A11yNode, walk: LegendWalk) {
  * to the user either, but TalkBack scrolls to it, so it stays in the legend marked as offscreen.
  */
 internal fun isHidden(node: A11yNode, walk: LegendWalk): Boolean =
-  !node.info.isVisibleToUser && !isOffscreen(node, walk)
+  (node.source as? NodeSource.Compose)?.isHidden == true ||
+    !node.info.isVisibleToUser && !isOffscreen(node, walk)
 
 internal fun isOffscreen(node: A11yNode, walk: LegendWalk): Boolean {
   val rect = node.bounds.relativeTo(walk.origin)

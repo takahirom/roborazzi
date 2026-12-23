@@ -40,9 +40,11 @@ internal sealed interface NodeSource {
   /**
    * TalkBack names a Compose element from its [role] semantics. Compose puts the role of a button
    * or a tab not in the node info of the element but in a child it adds for the role, which is not
-   * a semantics node, so the legend reads [role] from the semantics. Read by [SemanticsReads].
+   * a semantics node, so the legend reads [role] from the semantics. [isHidden] is whether the node
+   * is hidden from screen readers, which its node info doesn't tell from being out of view. Read by
+   * [SemanticsReads].
    */
-  data class Compose(val role: String?) : NodeSource
+  data class Compose(val role: String?, val isHidden: Boolean) : NodeSource
 
   /**
    * [text] is what a TextView shows, null for other Views: TalkBack reads it as the value of an

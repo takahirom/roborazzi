@@ -11,6 +11,8 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.testTag
 import android.widget.FrameLayout
 import android.widget.ScrollView
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.hideFromAccessibility
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
@@ -407,6 +409,151 @@ class AccessibilityLegendTest {
       """.trimIndent(),
       accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
     )
+  }
+
+  @Test
+  fun viewLegendTextHidesTheTextOfAPasswordNodeThatLabelsAField() {
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      activity.setContentView(LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(TextView(activity).apply {
+          text = "hunter2"
+          labelFor = 42
+          ViewCompat.setAccessibilityDelegate(this, object : AccessibilityDelegateCompat() {
+            override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
+              super.onInitializeAccessibilityNodeInfo(host, info)
+              info.isPassword = true
+            }
+          })
+        })
+        addView(EditText(activity).apply { id = 42 })
+      })
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    assertEquals(
+      """
+      1. "•••••••"
+      2. "•••••••" · EditText
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun viewLegendTextLeavesOutAViewOnTheSideAScrollViewCannotScrollTo() {
+    // The ScrollView is at its top, so it scrolls only down, away from the text drawn above it.
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      val height = activity.resources.displayMetrics.heightPixels * 2
+      activity.setContentView(ScrollView(activity).apply {
+        addView(LinearLayout(activity).apply {
+          orientation = LinearLayout.VERTICAL
+          clipChildren = false
+          addView(TextView(activity).apply { text = "Above"; translationY = -height.toFloat() })
+          addView(
+            TextView(activity).apply { text = "Shown" },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height),
+          )
+          addView(TextView(activity).apply { text = "Below" })
+        })
+      })
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    assertEquals(
+      """
+      1. "Shown"
+      2. "Below" · offscreen
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun viewLegendTextLeavesOutHiddenTextsOfAComposeViewScrolledOutOfTheScreen() {
+    // TalkBack doesn't read the hidden texts once the ScrollView scrolls the row into view.
+    lateinit var scrollView: ScrollView
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      val height = activity.resources.displayMetrics.heightPixels * 2
+      scrollView = ScrollView(activity).apply {
+        addView(LinearLayout(activity).apply {
+          orientation = LinearLayout.VERTICAL
+          addView(
+            TextView(activity).apply { text = "Top" },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height),
+          )
+          addView(ComposeView(activity).apply {
+            setContent {
+              Row(modifier = Modifier.clickable {}) {
+                Text(text = "Show")
+                Text(text = "Secret", modifier = Modifier.semantics { hideFromAccessibility() })
+                Text(text = "Faded", modifier = Modifier.graphicsLayer(alpha = 0f))
+              }
+            }
+          })
+        })
+      }
+      activity.setContentView(scrollView)
+    }
+    composeTestRule.waitForIdle()
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    val outOfView = accessibilityLegendText(RoboComponent.View(content, RoborazziOptions()))
+    composeTestRule.runOnUiThread { scrollView.fullScroll(View.FOCUS_DOWN) }
+    composeTestRule.waitForIdle()
+    val inView = accessibilityLegendText(RoboComponent.View(content, RoborazziOptions()))
+
+    assertEquals("1. \"Top\"\n2. \"Show\" · clickable · offscreen", outOfView)
+    assertEquals("1. \"Top\"\n2. \"Show\" · clickable", inView)
+  }
+
+  @Test
+  fun legendRestoresAllAccessibilityStateWhenRestoringAPartFails() {
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      activity.setContentView(TextView(activity).apply { text = "Name" })
+    }
+    composeTestRule.waitForIdle()
+    val manager = composeTestRule.activity.getSystemService(AccessibilityManager::class.java)
+    val setupFailure = IllegalStateException("Setup failed")
+    val restoreFailure = IllegalStateException("Restore failed")
+    val stateListener = AccessibilityManager.AccessibilityStateChangeListener { if (it) throw setupFailure }
+    val touchListener = AccessibilityManager.TouchExplorationStateChangeListener { if (!it) throw restoreFailure }
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+    fun assertRestored() {
+      assertFalse(manager.isEnabled)
+      assertFalse(manager.isTouchExplorationEnabled)
+      assertEquals(
+        emptyList<Any>(),
+        manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK),
+      )
+    }
+    manager.addTouchExplorationStateChangeListener(touchListener)
+    try {
+      val restoreOnly = assertThrows(IllegalStateException::class.java) {
+        accessibilityLegendText(RoboComponent.View(content, RoborazziOptions()))
+      }
+      assertSame(restoreFailure, restoreOnly)
+      assertRestored()
+
+      manager.addAccessibilityStateChangeListener(stateListener)
+      val both = assertThrows(IllegalStateException::class.java) {
+        accessibilityLegendText(RoboComponent.View(content, RoborazziOptions()))
+      }
+      assertSame(setupFailure, both)
+      assertEquals(listOf(restoreFailure), both.suppressed.toList())
+      assertRestored()
+    } finally {
+      manager.removeAccessibilityStateChangeListener(stateListener)
+      manager.removeTouchExplorationStateChangeListener(touchListener)
+    }
   }
 
   @Test

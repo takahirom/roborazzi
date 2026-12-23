@@ -196,18 +196,28 @@ private fun <T> withScreenReaderOn(manager: AccessibilityManager, block: () -> T
   val screenReader = AccessibilityServiceInfo().apply {
     feedbackType = AccessibilityServiceInfo.FEEDBACK_SPOKEN
   }
-  try {
+  val result = runCatching {
     shadow.setEnabledAccessibilityServiceList(listOf(screenReader))
     shadow.setTouchExplorationEnabled(true)
     shadow.setEnabled(true)
     Shadows.shadowOf(Looper.getMainLooper()).idle()
-    return block()
-  } finally {
-    shadow.setEnabledAccessibilityServiceList(previousServices)
-    shadow.setTouchExplorationEnabled(wasTouchExploration)
-    shadow.setEnabled(wasEnabled)
-    Shadows.shadowOf(Looper.getMainLooper()).idle()
+    block()
   }
+  // Each of these can call a listener of the app that throws, which must not keep the rest from
+  // being restored, nor hide the first failure.
+  val restores = listOf(
+    runCatching { shadow.setEnabledAccessibilityServiceList(previousServices) },
+    runCatching { shadow.setTouchExplorationEnabled(wasTouchExploration) },
+    runCatching { shadow.setEnabled(wasEnabled) },
+    runCatching { Shadows.shadowOf(Looper.getMainLooper()).idle() },
+  )
+  val failures = (listOf(result) + restores).mapNotNull { it.exceptionOrNull() }
+  failures.firstOrNull()?.let { first ->
+    // A listener can throw the same exception each time, and an exception can't suppress itself.
+    failures.filter { it !== first }.forEach(first::addSuppressed)
+    throw first
+  }
+  return result.getOrThrow()
 }
 
 /**

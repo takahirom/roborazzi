@@ -68,7 +68,7 @@ internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
           isImportantForAccessibility = true
           contentDescription = description
         }
-      children.add(0, A11yNode(info = factsOf(childInfo), bounds = bounds, children = emptyList(), source = NodeSource.Compose(role = null)))
+      children.add(0, A11yNode(info = factsOf(childInfo), bounds = bounds, children = emptyList(), source = NodeSource.Compose(role = null, isHidden = false)))
     }
     return listOf(
       A11yNode(
@@ -108,8 +108,33 @@ internal class SemanticsReads(node: SemanticsNode) {
     .takeIf { it.isMergingSemanticsOfDescendants && !it.isClearingSemantics && node.children.isNotEmpty() }
     ?.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull()
 
-  /** The role TalkBack names the element from. */
-  val source = NodeSource.Compose(role = config.getOrNull(SemanticsProperties.Role)?.toString())
+  /** The role TalkBack names the element from, and whether the node is hidden from TalkBack. */
+  val source = NodeSource.Compose(
+    role = config.getOrNull(SemanticsProperties.Role)?.toString(),
+    isHidden = config.any { (key, _) -> key.name in HIDDEN_KEYS } || isTransparent(node),
+  )
+}
+
+/**
+ * InvisibleToUser, and HideFromAccessibility, which replaces it since Compose UI 1.8. Matched by
+ * name, because HideFromAccessibility is missing before.
+ */
+internal val HIDDEN_KEYS = setOf("InvisibleToUser", "HideFromAccessibility")
+
+/**
+ * As Compose decides: the node or a parent is drawn with alpha 0. Compose keeps it internal, so it
+ * is read by reflection, and no node counts as transparent if that fails.
+ */
+internal fun isTransparent(node: SemanticsNode): Boolean =
+  TransparentMethod.method?.invoke(node) as? Boolean ?: false
+
+/** In an object, so that a screen without Compose UI doesn't load the Compose UI class. */
+internal object TransparentMethod {
+  // An internal getter is named after the module, such as isTransparent$ui_release, and the
+  // module name changes between Compose UI versions.
+  val method = SemanticsNode::class.java.declaredMethods
+    .firstOrNull { it.name.startsWith("isTransparent\$") && it.parameterCount == 0 }
+    ?.apply { isAccessible = true }
 }
 
 // Compose gives that child the id of the node plus this.
