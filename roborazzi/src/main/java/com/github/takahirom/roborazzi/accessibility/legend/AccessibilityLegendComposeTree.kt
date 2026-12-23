@@ -203,14 +203,14 @@ internal fun traversalPositions(infos: Map<Int, AccessibilityNodeInfo>): Map<Int
 }
 
 /**
- * The holder View of each AndroidView in [composeView] by its layout node: Compose looks the holder
- * up there to give it to screen readers in place of the node of the AndroidView.
+ * The holder View of each AndroidView in [composeView] by its layout node: Compose gives the holder
+ * to screen readers in place of the node of the AndroidView. Read from the holders, because the map
+ * Compose keeps of them is gone in Compose UI 1.14.
  */
 internal fun androidViewHolders(composeView: View): Map<LayoutInfo, View> {
   val handler = (composeView as? ViewGroup)?.let { group -> (0 until group.childCount).map(group::getChildAt) }
-    ?.firstOrNull { it.javaClass.name == "androidx.compose.ui.platform.AndroidViewsHandler" }
+    ?.firstOrNull { it.javaClass.name == "androidx.compose.ui.platform.AndroidViewsHandler" } as? ViewGroup
     ?: return emptyMap()
-  @Suppress("UNCHECKED_CAST")
-  return handler.javaClass.getMethod("getLayoutNodeToHolder").apply { isAccessible = true }
-    .invoke(handler) as Map<LayoutInfo, View>
+  return (0 until handler.childCount).map(handler::getChildAt)
+    .associateBy { it.javaClass.getMethod("getLayoutNode").invoke(it) as LayoutInfo }
 }
