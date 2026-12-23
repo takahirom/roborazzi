@@ -143,8 +143,8 @@ frames are captured with faithful timing. Interactions in the block run with the
 call `delay()` in the scope to advance virtual time while frames are recorded. After the block
 returns, recording continues until the UI settles, so a block that only performs a click still
 records the whole animation the click starts. The UI counts as settled once it has stayed
-unchanged for more than 48ms (three Compose frames), because an animation usually shows its first
-change only that long after the state change that starts it. The unchanged frames at the end are
+unchanged for more than three frames (48ms with a Compose test), because an animation usually shows
+its first change only that long after the state change that starts it. The unchanged frames at the end are
 dropped.
 
 ```kotlin
@@ -287,10 +287,41 @@ recordScreenRoboVideo(
 }
 ```
 
+### Record without a Compose test
+
+A test that launches its Activity with `ActivityScenario` and has neither a `ComposeTestRule` nor
+`runComposeUiTest { }` passes `NoComposeTestEnvironment` instead. Both classic Views and Compose
+content are recorded:
+
+```kotlin
+@OptIn(ExperimentalRoborazziApi::class)
+@Test
+fun recordWithoutComposeTest() {
+  ActivityScenario.launch(MyActivity::class.java).use { scenario ->
+    recordScreenRoboVideo(
+      environment = NoComposeTestEnvironment,
+      filePath = "build/outputs/roborazzi/video.gif",
+    ) {
+      scenario.onActivity { it.findViewById<View>(R.id.button).performClick() }
+      delay(300)
+    }
+  }
+}
+```
+
+To record a single View, use `view.recordRoboVideo(NoComposeTestEnvironment) { }`. Like
+`view.captureRoboImage()`, it doesn't include dialogs or other windows.
+
+- **Click with `performClick()`, not Espresso's `click()`**, which moves the clock by about 300ms,
+  so the video misses the start of the animation.
+- **If the test hangs on content that animates forever** (or an open Compose `Popup`), call
+  `ShadowChoreographer.setPaused(true)` after launching the Activity and before showing that
+  content. Robolectric otherwise never becomes idle.
+
 ### Advance your app's clocks with the recording
 
-The recording advances the Compose main clock and the Robolectric main Looper, but not clocks it
-doesn't know about, such as the `TestCoroutineScheduler` behind your app's coroutines. Work your
+The recording advances the Compose main clock (if you pass a Compose test) and the Robolectric main
+Looper, but not clocks it doesn't know about, such as the `TestCoroutineScheduler` behind your app's coroutines. Work your
 app schedules with `delay` then doesn't run during the recording, and after it the app lags behind
 the UI by the recorded time. `onAdvanceTime` is called with each step before the recording advances
 virtual time, in `delay()` and while it waits for the UI to settle, so you can advance those clocks
@@ -317,8 +348,10 @@ recordScreenRoboVideo(
 
 If your Compose rule was created with the same dispatcher (`createComposeRule(appDispatcher)`),
 advancing it in the hook also advances the Compose main clock, and the recording advances the main
-clock only by the rest of the step. Don't idle the main Looper or call `waitForIdle` in the hook.
-An exception thrown from it fails the recording.
+clock only by the rest of the step. Don't idle the main Looper or call `waitForIdle` in the hook. It
+is also better not to move the main Looper's clock in it: with `NoComposeTestEnvironment` only one
+UI frame then runs per step, so animations start late. An exception thrown from it fails the
+recording.
 
 ### Compare and verify videos
 

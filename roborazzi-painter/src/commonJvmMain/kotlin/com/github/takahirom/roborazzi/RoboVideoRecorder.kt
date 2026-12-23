@@ -6,15 +6,16 @@ import java.io.File
 import java.io.OutputStream
 
 /**
- * Platform adapter that lets the shared recording loop drive a Compose test clock without
- * depending on a specific test harness (a JUnit4 `ComposeTestRule` on Android, `ComposeUiTest`
- * on Compose Desktop).
+ * Platform adapter that lets the shared recording loop drive a clock without depending on a
+ * specific test harness (a `ComposeTestRule`, a `ComposeUiTest`, or Robolectric's main Looper when
+ * there is no Compose test environment).
  */
 @InternalRoborazziApi
 interface RoboVideoClock {
   /**
-   * Runs [body] with the Compose main clock paused (auto advance off) after the UI is idle, and
-   * restores the previous clock mode and waits for idle again afterwards, even when [body] throws.
+   * Runs [body] with the clock paused, so that time moves only in [advanceBy], and restores the
+   * previous clock mode afterwards, even when [body] throws. A Compose test clock also waits for
+   * idle before and after.
    */
   fun <T> withManualClock(body: () -> T): T
 
@@ -26,13 +27,27 @@ interface RoboVideoClock {
    * [callOnAdvanceTime].
    */
   fun advanceBy(stepMillis: Long, onAdvanceTime: (stepMillis: Long) -> Unit)
+
+  /**
+   * The number of UI frames that have run so far, or null if they follow the time, one each 16ms
+   * like those of a Compose test clock.
+   *
+   * The settle phase stops when the UI stays unchanged for more than three of them. A state change
+   * first shows up three frames after it, on both Android and Desktop: one frame recomposes, the
+   * next starts the animation at its initial value, and the one after draws the first changed
+   * value. A frame step shorter than that (fps above 20) would otherwise stop before the animation
+   * draws anything.
+   */
+  val framesRun: Long? get() = null
 }
 
 /**
  * Calls [onAdvanceTime] with [stepMillis] and returns how much of the step is left for the clock
  * to advance: the step minus what [onAdvanceTime] already advanced the clock that
  * [currentTimeMillis] reads. A hook may advance the scheduler behind the Compose main clock, and
- * advancing the clock by the whole step again would apply the step twice.
+ * advancing the clock by the whole step again would apply the step twice. The same goes for a hook
+ * that idles the main Looper of a recording without a Compose test environment; the time is then
+ * right, but frames due while the hook idles can run late, so the docs say not to do it.
  */
 @InternalRoborazziApi
 fun callOnAdvanceTime(
@@ -44,7 +59,7 @@ fun callOnAdvanceTime(
   onAdvanceTime(stepMillis)
   val advancedByHook = currentTimeMillis() - timeBefore
   check(advancedByHook in 0..stepMillis) {
-    "onAdvanceTime advanced the Compose main clock by ${advancedByHook}ms, but the step was " +
+    "onAdvanceTime advanced the recording's clock by ${advancedByHook}ms, but the step was " +
       "${stepMillis}ms. Advance the clocks in onAdvanceTime by at most the step it receives."
   }
   return stepMillis - advancedByHook
@@ -145,6 +160,10 @@ fun recordRoboVideoToFile(
   }
 }
 
+/** See [RoboVideoClock.framesRun]. */
+private const val FRAMES_UNTIL_FIRST_CHANGE = 3
+private const val COMPOSE_TEST_FRAME_MILLIS = 16L
+
 private fun recordUntilSettled(
   clock: RoboVideoClock,
   videoOptions: RoboVideoOptions,
@@ -155,6 +174,7 @@ private fun recordUntilSettled(
   // Frames captured since the UI last changed, and the virtual time they cover.
   var unchangedFrames = 0
   var unchangedMillis = 0L
+  var framesRunAtLastChange = clock.framesRun
   while (settleElapsedMillis < videoOptions.settleTimeoutMillis) {
     // Clamp the final step to the remaining budget (mirroring RoboVideoRecorderScope.delay) so
     // the settle phase never advances virtual time past settleTimeoutMillis.
@@ -176,26 +196,24 @@ private fun recordUntilSettled(
     if (!RoborazziOptions.CompareOptions.DefaultResultValidator(comparisonResult)) {
       unchangedFrames = 0
       unchangedMillis = 0
+      framesRunAtLastChange = clock.framesRun
       continue
     }
     unchangedFrames++
     unchangedMillis += stepMillis
-    if (unchangedMillis > SETTLE_QUIET_MILLIS) {
+    val framesRun = clock.framesRun
+    val settled = if (framesRun != null && framesRunAtLastChange != null) {
+      framesRun - framesRunAtLastChange > FRAMES_UNTIL_FIRST_CHANGE
+    } else {
+      unchangedMillis > FRAMES_UNTIL_FIRST_CHANGE * COMPOSE_TEST_FRAME_MILLIS
+    }
+    if (settled) {
       // The UI has settled; drop the trailing frames identical to the last changed one.
       repeat(unchangedFrames) { frames.removeLast() }
       return
     }
   }
 }
-
-/**
- * How long the UI must stay unchanged before the settle phase stops. A state change first shows up
- * three 16ms Compose frames (48ms) after it, on both Android and Desktop: one frame recomposes,
- * the next starts the animation at its initial value, and the one after draws the first changed
- * value. A frame step shorter than that (fps above 20) would otherwise stop before the animation
- * draws anything.
- */
-private const val SETTLE_QUIET_MILLIS = 3 * 16L
 
 @OptIn(ExperimentalRoborazziApi::class, InternalRoborazziApi::class)
 private fun saveAnimatedImage(

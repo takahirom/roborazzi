@@ -21,6 +21,10 @@ public final class com/github/takahirom/roborazzi/CaptureInternalResult {
 	public final fun getSaveLastImage ()Lkotlin/jvm/functions/Function1;
 }
 
+public final class com/github/takahirom/roborazzi/NoComposeTestEnvironment {
+	public static final field INSTANCE Lcom/github/takahirom/roborazzi/NoComposeTestEnvironment;
+}
+
 public class com/github/takahirom/roborazzi/RoboVideoHardwareRendererShadow : org/robolectric/shadows/ShadowNativeHardwareRenderer {
 	public fun <init> ()V
 	protected static fun nSyncAndDrawFrame (J[JI)I
@@ -48,6 +52,17 @@ public final class com/github/takahirom/roborazzi/RoboVideoRecordingKt {
 	public static synthetic fun recordScreenRoboVideo$default (Landroidx/compose/ui/test/junit4/ComposeTestRule;Ljava/lang/String;Lcom/github/takahirom/roborazzi/RoboVideoOptions;Lcom/github/takahirom/roborazzi/RoborazziOptions;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public static final fun recordScreenRoboVideoAfterSetup (Landroidx/compose/ui/test/junit4/ComposeTestRule;Ljava/io/File;Lcom/github/takahirom/roborazzi/RoboVideoOptions;Lcom/github/takahirom/roborazzi/RoborazziOptions;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
 	public static final fun recordViewRoboVideoAfterSetup (Landroidx/compose/ui/test/junit4/ComposeTestRule;Ljava/io/File;Lcom/github/takahirom/roborazzi/RoboVideoOptions;Lcom/github/takahirom/roborazzi/RoborazziOptions;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class com/github/takahirom/roborazzi/RoboVideoRecordingNoComposeTestEnvironmentKt {
+	public static final fun recordRoboVideo (Landroid/view/View;Lcom/github/takahirom/roborazzi/NoComposeTestEnvironment;Ljava/io/File;Lcom/github/takahirom/roborazzi/RoboVideoOptions;Lcom/github/takahirom/roborazzi/RoborazziOptions;Lkotlin/jvm/functions/Function1;)V
+	public static final fun recordRoboVideo (Landroid/view/View;Lcom/github/takahirom/roborazzi/NoComposeTestEnvironment;Ljava/lang/String;Lcom/github/takahirom/roborazzi/RoboVideoOptions;Lcom/github/takahirom/roborazzi/RoborazziOptions;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun recordRoboVideo$default (Landroid/view/View;Lcom/github/takahirom/roborazzi/NoComposeTestEnvironment;Ljava/io/File;Lcom/github/takahirom/roborazzi/RoboVideoOptions;Lcom/github/takahirom/roborazzi/RoborazziOptions;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static synthetic fun recordRoboVideo$default (Landroid/view/View;Lcom/github/takahirom/roborazzi/NoComposeTestEnvironment;Ljava/lang/String;Lcom/github/takahirom/roborazzi/RoboVideoOptions;Lcom/github/takahirom/roborazzi/RoborazziOptions;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static final fun recordScreenRoboVideo (Lcom/github/takahirom/roborazzi/NoComposeTestEnvironment;Ljava/io/File;Lcom/github/takahirom/roborazzi/RoboVideoOptions;Lcom/github/takahirom/roborazzi/RoborazziOptions;Lkotlin/jvm/functions/Function1;)V
+	public static final fun recordScreenRoboVideo (Lcom/github/takahirom/roborazzi/NoComposeTestEnvironment;Ljava/lang/String;Lcom/github/takahirom/roborazzi/RoboVideoOptions;Lcom/github/takahirom/roborazzi/RoborazziOptions;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun recordScreenRoboVideo$default (Lcom/github/takahirom/roborazzi/NoComposeTestEnvironment;Ljava/io/File;Lcom/github/takahirom/roborazzi/RoboVideoOptions;Lcom/github/takahirom/roborazzi/RoborazziOptions;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static synthetic fun recordScreenRoboVideo$default (Lcom/github/takahirom/roborazzi/NoComposeTestEnvironment;Ljava/lang/String;Lcom/github/takahirom/roborazzi/RoboVideoOptions;Lcom/github/takahirom/roborazzi/RoborazziOptions;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 }
 
 public class com/github/takahirom/roborazzi/RoboVideoShadowProvider : org/robolectric/internal/ShadowProvider {

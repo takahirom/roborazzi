@@ -3,11 +3,13 @@ package com.github.takahirom.roborazzi;
 import android.graphics.HardwareRenderer;
 import android.os.Build;
 import android.os.SystemClock;
-import java.util.concurrent.Callable;
+import android.view.SurfaceView;
 import android.view.View;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.List;
+import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Implementation;
@@ -263,16 +265,30 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
    * through this shadow. Frame 0 is checked first, so such a recording fails before any frame is
    * kept.
    */
-  static void checkRecordedFrame(Callable<View> capturedWindow) {
+  static void checkRecordedFrame(Callable<List<View>> capturedViews) {
     if (mappedWhileActive.get() != 0) return;
     // Robolectric draws this frame without HWUI (e.g. before 4.14, software is its default), so no
     // RenderThread animation is in it.
-    if (!robolectricCapturesThroughHwui(capturedWindow)) return;
+    if (!robolectricCapturesThroughHwui(capturedViews)) return;
     throw unsupported("no frame drawn during the recording went through Roborazzi's HardwareRenderer shadow");
   }
 
-  /** Asks Robolectric whether it captures the window with HWUI, as its PixelCopy shadow does. */
-  private static boolean robolectricCapturesThroughHwui(Callable<View> capturedWindow) {
+  /**
+   * Whether Roborazzi copies the pixels of the window or surface that shows the view. It draws a
+   * view whose root is not the decor view of a Window, such as a PopupWindow's, in software.
+   */
+  private static boolean isCapturedWithPixelCopy(View view) {
+    if (view instanceof SurfaceView) return true;
+    try {
+      view.getRootView().getClass().getDeclaredField("mWindow");
+      return true;
+    } catch (NoSuchFieldException e) {
+      return false;
+    }
+  }
+
+  /** Asks Robolectric whether it captures any of the views with HWUI, as its PixelCopy shadow does. */
+  private static boolean robolectricCapturesThroughHwui(Callable<List<View>> capturedViews) {
     Method canTakeScreenshot;
     try {
       canTakeScreenshot =
@@ -284,9 +300,16 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
       return false;
     }
     try {
-      View window = capturedWindow.call();
-      // Without a window to ask about, assume HWUI, so the recording fails instead of differing.
-      return window == null || (boolean) canTakeScreenshot.invoke(null, window);
+      List<View> views = capturedViews.call();
+      // Without a view to ask about, assume HWUI, so the recording fails instead of differing.
+      if (views.isEmpty()) return true;
+      for (View view : views) {
+        if (isCapturedWithPixelCopy(view)
+            && (boolean) canTakeScreenshot.invoke(null, view.getRootView())) {
+          return true;
+        }
+      }
+      return false;
     } catch (Exception e) {
       throw sneaky(e);
     }

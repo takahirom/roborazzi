@@ -162,7 +162,12 @@ public final class com/github/takahirom/roborazzi/DecodedAnimatedImage {
 
 public abstract interface class com/github/takahirom/roborazzi/RoboVideoClock {
 	public abstract fun advanceBy (JLkotlin/jvm/functions/Function1;)V
+	public fun getFramesRun ()Ljava/lang/Long;
 	public abstract fun withManualClock (Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+}
+
+public final class com/github/takahirom/roborazzi/RoboVideoClock$DefaultImpls {
+	public static fun getFramesRun (Lcom/github/takahirom/roborazzi/RoboVideoClock;)Ljava/lang/Long;
 }
 
 public final class com/github/takahirom/roborazzi/RoboVideoRecorderKt {
