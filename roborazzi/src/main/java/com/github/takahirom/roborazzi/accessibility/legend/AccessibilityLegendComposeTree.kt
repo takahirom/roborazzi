@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import java.lang.reflect.Field
 import kotlin.math.roundToInt
 
 // Compose exposes the traversal order it computes for screen readers to tests through this key.
@@ -68,7 +69,7 @@ internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
           isImportantForAccessibility = true
           contentDescription = description
         }
-      children.add(0, A11yNode(info = factsOf(childInfo), bounds = bounds, children = emptyList(), source = NodeSource.Compose(role = null, isHidden = false)))
+      children.add(0, A11yNode(info = factsOf(childInfo), bounds = bounds, children = emptyList(), source = semantics.contentDescriptionChildSource))
     }
     return listOf(
       A11yNode(
@@ -109,10 +110,49 @@ internal class SemanticsReads(node: SemanticsNode) {
     ?.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull()
 
   /** The role TalkBack names the element from, and whether the node is hidden from TalkBack. */
-  val source = NodeSource.Compose(
-    role = config.getOrNull(SemanticsProperties.Role)?.toString(),
-    isHidden = config.any { (key, _) -> key.name in HIDDEN_KEYS } || isTransparent(node),
-  )
+  val source by lazy {
+    NodeSource.Compose(
+      role = config.getOrNull(SemanticsProperties.Role)?.toString(),
+      isHidden = config.any { (key, _) -> key.name in HIDDEN_KEYS } || isTransparent(node) ||
+        node.parent?.let(::hidesMergedChildren) == true,
+    )
+  }
+
+  /** The [source] of the child for [contentDescriptionChild]. */
+  val contentDescriptionChildSource by lazy {
+    NodeSource.Compose(role = null, isHidden = isTransparent(node) || hidesMergedChildren(node))
+  }
+}
+
+/**
+ * [node] or a parent of it merges its children and hides them with itself, which Compose does from
+ * Compose UI 1.13, where the app can turn it off, and always from 1.14.
+ */
+private fun hidesMergedChildren(node: SemanticsNode): Boolean =
+  MergedChildrenHiding.isSupported && MergedChildrenHiding.flag?.getBoolean(null) != false &&
+    generateSequence(node) { it.parent }.any { parent ->
+      parent.config.isMergingSemanticsOfDescendants &&
+        parent.config.any { (key, _) -> key.name == "HideFromAccessibility" }
+    }
+
+/** In an object, so that a screen without Compose UI doesn't load the Compose UI class. */
+private object MergedChildrenHiding {
+  /** Whether Compose keeps for each node if a merging parent hides it, as from Compose UI 1.13. */
+  val isSupported: Boolean = try {
+    Class.forName("androidx.compose.ui.semantics.AdjustedSemanticsNode")
+      .getDeclaredField("isInMergingHiddenSubtree")
+    true
+  } catch (_: ReflectiveOperationException) {
+    false
+  }
+
+  /** Only in Compose UI 1.13. */
+  val flag: Field? = try {
+    Class.forName("androidx.compose.ui.AndroidComposeUiFlags")
+      .getField("isPropagateHideFromAccessibilityToMergingChildrenEnabled")
+  } catch (_: ReflectiveOperationException) {
+    null
+  }
 }
 
 /**

@@ -515,6 +515,53 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun viewLegendTextHidesTheSameNodesOfAComposeViewInAndOutOfTheScreen() {
+    // Which children Compose hides with a merging node depends on its version.
+    lateinit var scrollView: ScrollView
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      val height = activity.resources.displayMetrics.heightPixels * 2
+      scrollView = ScrollView(activity).apply {
+        addView(LinearLayout(activity).apply {
+          orientation = LinearLayout.VERTICAL
+          addView(View(activity), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height))
+          addView(ComposeView(activity).apply {
+            setContent {
+              Column {
+                Text(text = "Shown")
+                Row(modifier = Modifier.semantics(mergeDescendants = true) { hideFromAccessibility() }) {
+                  Text(text = "Hidden row")
+                }
+                Row(
+                  modifier = Modifier.semantics(mergeDescendants = true) {
+                    hideFromAccessibility()
+                    contentDescription = "Hidden description"
+                  },
+                ) { Text(text = "Hidden text") }
+                Row(
+                  modifier = Modifier.graphicsLayer(alpha = 0f)
+                    .semantics(mergeDescendants = true) { contentDescription = "Faded description" },
+                ) { Text(text = "Faded text") }
+              }
+            }
+          })
+        })
+      }
+      activity.setContentView(scrollView)
+    }
+    composeTestRule.waitForIdle()
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    val outOfView = accessibilityLegendText(RoboComponent.View(content, RoborazziOptions()))
+    composeTestRule.runOnUiThread { scrollView.fullScroll(View.FOCUS_DOWN) }
+    composeTestRule.waitForIdle()
+    val inView = accessibilityLegendText(RoboComponent.View(content, RoborazziOptions()))
+
+    assertFalse(inView, "offscreen" in inView)
+    assertEquals(inView, outOfView.replace(" · offscreen", ""))
+  }
+
+  @Test
   fun legendRestoresAllAccessibilityStateWhenRestoringAPartFails() {
     composeTestRule.runOnUiThread {
       val activity = composeTestRule.activity
