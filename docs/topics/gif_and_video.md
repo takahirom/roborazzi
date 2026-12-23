@@ -296,12 +296,12 @@ content are recorded:
 @OptIn(ExperimentalRoborazziApi::class)
 @Test
 fun recordWithoutComposeTest() {
-  ActivityScenario.launch(MyActivity::class.java).use {
+  ActivityScenario.launch(MyActivity::class.java).use { scenario ->
     recordScreenRoboVideo(
       environment = NoComposeTestEnvironment,
       filePath = "build/outputs/roborazzi/video.gif",
     ) {
-      onView(withId(R.id.button)).perform(click())
+      scenario.onActivity { it.findViewById<View>(R.id.button).performClick() }
       delay(300)
     }
   }
@@ -314,6 +314,10 @@ or other windows.
 
 - **View animators show their intermediate frames**, unlike in a recording with a Compose test,
   because Robolectric's Choreographer is paused during the recording.
+- **Time that passes outside `delay()` is not recorded.** Espresso's `click()` moves the clock by about
+  300ms after the click, so the start of an animation it triggers is missing from the video. Click
+  with `performClick()` as above instead. In the same way, if your app's own work moves the clock
+  past the end of a frame, the video plays that part faster than real time.
 - **It needs Robolectric** with `LooperMode.Mode.PAUSED`, which is the default.
 - **Compose content of a Compose test is rejected.** If the test has a `ComposeTestRule` (including
   `createEmptyComposeRule()`) or uses `runComposeUiTest { }`, its Compose content follows the test's

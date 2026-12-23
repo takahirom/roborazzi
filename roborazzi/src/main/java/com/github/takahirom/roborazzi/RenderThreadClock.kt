@@ -1,6 +1,7 @@
 package com.github.takahirom.roborazzi
 
 import android.os.Build
+import android.view.View
 
 /**
  * Makes HWUI's RenderThread animations (such as ripples) follow Robolectric's clock during one
@@ -10,19 +11,23 @@ import android.os.Build
  */
 internal sealed interface RenderThreadClock {
   fun start()
-  fun checkFrame()
+
+  /** [capturedView] is in the window of the frame just captured. */
+  fun checkFrame(capturedView: () -> View?)
   fun stop()
 
   object None : RenderThreadClock {
     override fun start() = Unit
-    override fun checkFrame() = Unit
+    override fun checkFrame(capturedView: () -> View?) = Unit
     override fun stop() = Unit
   }
 
   private object RobolectricVsync : RenderThreadClock {
     override fun start() = RoboVideoHardwareRendererShadow.startRecording()
-    override fun checkFrame() =
-      RoboVideoHardwareRendererShadow.checkRecordedFrame { fetchRobolectricWindowRoots().firstOrNull()?.decorView }
+    override fun checkFrame(capturedView: () -> View?) =
+      RoboVideoHardwareRendererShadow.checkRecordedFrame {
+        capturedView()?.rootView
+      }
     override fun stop() = RoboVideoHardwareRendererShadow.stopRecording()
   }
 
@@ -37,3 +42,5 @@ internal sealed interface RenderThreadClock {
     }
   }
 }
+
+internal fun firstWindowRoot(): View? = fetchRobolectricWindowRoots().firstOrNull()?.decorView

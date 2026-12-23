@@ -18,6 +18,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.nio.ByteBuffer
 
 /** Records videos where Compose is not on the classpath. */
 @OptIn(ExperimentalRoborazziApi::class)
@@ -39,10 +40,31 @@ class NoComposeVideoTest {
       val file = File(folder.root, "video.png")
       val samples = mutableListOf<Float>()
       recordVideo(view, file, samples)
-      assertTrue(file.length() > 0)
+      // 500ms at 10 fps after the first frame, and no two frames of a fade are the same.
+      val frames = apngFrames(file)
+      assertTrue("${frames.size}", frames.size >= 6)
+      assertEquals(frames.size, frames.distinct().size)
       assertTrue("$samples", samples.zipWithNext().all { (before, after) -> after < before })
       assertEquals(0f, view.alpha)
     }
+  }
+
+  /** The compressed pixels of each frame. */
+  private fun apngFrames(file: File): List<List<Byte>> {
+    val bytes = file.readBytes()
+    val frames = mutableListOf<List<Byte>>()
+    var offset = 8 // PNG signature
+    while (offset + 8 <= bytes.size) {
+      val length = ByteBuffer.wrap(bytes, offset, 4).int
+      val data = bytes.slice(offset + 8 until offset + 8 + length)
+      when (String(bytes, offset + 4, 4, Charsets.US_ASCII)) {
+        "fcTL" -> frames += emptyList<Byte>()
+        "IDAT" -> frames[frames.lastIndex] = frames.last() + data
+        "fdAT" -> frames[frames.lastIndex] = frames.last() + data.drop(4) // sequence number
+      }
+      offset += 12 + length // length, type, data, CRC
+    }
+    return frames
   }
 
   @Test

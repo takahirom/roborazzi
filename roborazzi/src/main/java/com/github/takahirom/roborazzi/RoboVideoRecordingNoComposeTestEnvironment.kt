@@ -26,12 +26,12 @@ import java.util.concurrent.TimeUnit
  * [NoComposeTestEnvironment].
  *
  * ```kotlin
- * ActivityScenario.launch(MainActivity::class.java).use {
+ * ActivityScenario.launch(MainActivity::class.java).use { scenario ->
  *   recordScreenRoboVideo(
  *     environment = NoComposeTestEnvironment,
  *     filePath = "build/outputs/roborazzi/video.gif",
  *   ) {
- *     onView(withId(R.id.button)).perform(click())
+ *     scenario.onActivity { it.findViewById<View>(R.id.button).performClick() }
  *     delay(300)
  *   }
  * }
@@ -124,7 +124,7 @@ fun View.recordRoboVideo(
     "Recording a video of a View needs it to be in a window, but $view is not attached to one. " +
       "Add it to an Activity first, for example with setContentView."
   }
-  recordVideoWithMainLooper(file, videoOptions, roborazziOptions, block) {
+  recordVideoWithMainLooper(file, videoOptions, roborazziOptions, block, viewToCheck = { view }) {
     RoboComponent.View(view = view, roborazziOptions = roborazziOptions)
   }
 }
@@ -135,6 +135,7 @@ private fun recordVideoWithMainLooper(
   videoOptions: RoboVideoOptions,
   roborazziOptions: RoborazziOptions,
   block: RoboVideoRecorderScope.() -> Unit,
+  viewToCheck: () -> View? = ::firstWindowRoot,
   rootComponentForFrame: (windows: List<androidx.test.espresso.Root>) -> RoboComponent,
 ) {
   check(Build.FINGERPRINT == "robolectric") {
@@ -158,6 +159,7 @@ private fun recordVideoWithMainLooper(
     videoOptions = videoOptions,
     roborazziOptions = roborazziOptions,
     block = block,
+    viewToCheck = viewToCheck,
   ) {
     // Again for each frame: the block can add windows and content.
     val windows = fetchRobolectricWindowRoots()
@@ -180,6 +182,12 @@ private fun checkMainLooperDrivesContent(windows: List<androidx.test.espresso.Ro
 private class MainLooperRoboVideoClock(
   private val renderThreadClock: RenderThreadClock,
 ) : RoboVideoClock {
+  /** Rounded up: the delay can have a fraction of a millisecond. */
+  private val frameMillis: Long
+    get() = ShadowChoreographer.getFrameDelay().plusNanos(999_999).toMillis()
+
+  override val settleQuietMillis: Long get() = 3 * frameMillis
+
   override fun <T> withManualClock(body: () -> T): T {
     // Robolectric's Choreographer is not paused by default: a requested frame moves the clock and
     // runs at once. A running animation then plays to its end within one idle(), and an infinite
@@ -214,11 +222,12 @@ private class MainLooperRoboVideoClock(
     var frameRan = false
     val callback = Choreographer.FrameCallback { frameRan = true }
     Choreographer.getInstance().postFrameCallback(callback)
-    ShadowLooper.shadowMainLooper().idle()
-    // Rounded up: the delay can have a fraction of a millisecond.
-    val frameMillis = ShadowChoreographer.getFrameDelay().plusNanos(999_999).toMillis()
-    idleUntil(SystemClock.uptimeMillis() + 2 * frameMillis)
-    if (!frameRan) Choreographer.getInstance().removeFrameCallback(callback)
+    try {
+      ShadowLooper.shadowMainLooper().idle()
+      idleUntil(SystemClock.uptimeMillis() + 2 * frameMillis)
+    } finally {
+      Choreographer.getInstance().removeFrameCallback(callback)
+    }
     check(frameRan) {
       "No Choreographer frame ran while the clock advanced by two frames (frame delay " +
         "${ShadowChoreographer.getFrameDelay()}), so the video would show a frozen screen. " +
@@ -237,6 +246,8 @@ private class MainLooperRoboVideoClock(
       onAdvanceTime,
       currentTimeMillis = { SystemClock.uptimeMillis() }
     )
+    // The hook may have moved only the clock, even to the deadline. Run what is due by now.
+    ShadowLooper.shadowMainLooper().idle()
     idleUntil(deadline)
   }
 
@@ -270,6 +281,7 @@ internal fun recordVideoWithClock(
   roborazziOptions: RoborazziOptions,
   setup: () -> Unit = {},
   block: RoboVideoRecorderScope.() -> Unit,
+  viewToCheck: () -> View? = ::firstWindowRoot,
   rootComponentForFrame: () -> RoboComponent,
 ) {
   val renderThreadClock = RenderThreadClock.forThisRecording(roborazziOptions)
@@ -291,7 +303,7 @@ internal fun recordVideoWithClock(
         onCanvas = { canvas ->
           // Before the frame is kept, so a recording the clock can't fix keeps no frame.
           try {
-            renderThreadClock.checkFrame()
+            renderThreadClock.checkFrame(viewToCheck)
           } catch (e: Throwable) {
             canvas.release()
             throw e

@@ -1,15 +1,19 @@
 package com.github.takahirom.roborazzi.sample
 
 import android.animation.ValueAnimator
+import android.graphics.Color.BLUE
+import android.graphics.Color.RED
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import android.os.SystemClock
 import android.view.Choreographer
 import android.view.View
+import android.view.ViewGroup
 import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.PopupWindow
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -76,6 +80,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.LooperMode
 import org.robolectric.shadows.ShadowChoreographer
+import org.robolectric.shadows.ShadowSystemClock
 
 /**
  * Recording without a Compose test environment. A wrong clock shows as a value that doesn't move,
@@ -527,5 +532,98 @@ class NoComposeTestEnvironmentVideoTest {
   fun legacyLooperModeFails() {
     val error = assertThrows(IllegalStateException::class.java) { recordScreen { } }
     assertTrue(error.message, error.message!!.contains("LooperMode.Mode.PAUSED"))
+  }
+
+  /** GIF's palette rounds colors, so don't look for the exact one. */
+  private fun DecodedFrame.showsRed() = pixels.any {
+    (it shr 16 and 0xFF) > 200 && (it shr 8 and 0xFF) < 50 && (it and 0xFF) < 50
+  }
+
+  /** Shows a View of 100x100 px, and calls [block] with it. */
+  private fun withBlueView(block: (ActivityScenario<ComponentActivity>, View) -> Unit) = withActivity { scenario ->
+    lateinit var view: View
+    scenario.onActivity {
+      view = View(it).apply { setBackgroundColor(BLUE) }
+      it.setContentView(FrameLayout(it).apply { addView(view, 100, 100) })
+    }
+    block(scenario, view)
+  }
+
+  /** The way the docs give to click: Espresso's click() moves the clock itself. */
+  @Test
+  fun clickInOnActivityDoesNotMoveTheClock() = withBlueView { scenario, view ->
+    view.setOnClickListener {
+      view.setBackgroundColor(RED)
+      view.postDelayed({ view.setBackgroundColor(BLUE) }, 100)
+    }
+    val gif = File(folder.root, "video.gif")
+    recordScreenRoboVideo(NoComposeTestEnvironment, gif, RoboVideoOptions(fps = 20), record) {
+      val before = SystemClock.uptimeMillis()
+      scenario.onActivity { view.performClick() }
+      assertEquals(before, SystemClock.uptimeMillis())
+      delay(300)
+    }
+    val red = gifFrames(gif).map { it.showsRed() }
+    assertEquals("$red", listOf(false, true), red.take(2))
+    assertFalse("$red", red[2])
+  }
+
+  @Test
+  fun workDueWhenOnAdvanceTimeMovesOnlyTheClockIsRecorded() = withBlueView { _, view ->
+    val gif = File(folder.root, "video.gif")
+    val options = RoboVideoOptions(onAdvanceTime = {
+      ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(it))
+    })
+    recordScreenRoboVideo(NoComposeTestEnvironment, gif, options, record) {
+      view.postDelayed({ view.setBackgroundColor(RED) }, 50)
+    }
+    assertEquals(listOf(false, true), gifFrames(gif).map { it.showsRed() })
+  }
+
+  /** The default wait for a settled UI is three 16ms frames, but these come every 17ms. */
+  @Test
+  fun anAnimationThatStartsLateWithASlowerFrameIsRecorded() = withActivity { scenario ->
+    ShadowChoreographer.setFrameDelay(java.time.Duration.ofNanos(16_666_667))
+    scenario.onActivity { it.setContent { Moving("main") } }
+    recordScreen(RoboVideoOptions(fps = 20)) { moved.value = true }
+    assertEquals(100f, values.getValue("main"))
+  }
+
+  /** A PopupWindow has no Window to copy pixels from, so Roborazzi draws it in software. */
+  @Test
+  fun aViewInAPopupWindowIsRecorded() = withBlueView { scenario, view ->
+    lateinit var inPopup: View
+    scenario.onActivity {
+      inPopup = View(it).apply { setBackgroundColor(BLUE) }
+      PopupWindow(inPopup, 50, 50).showAtLocation(view, 0, 0, 0)
+    }
+    shadowOf(Looper.getMainLooper()).idle()
+    val gif = File(folder.root, "video.gif")
+    inPopup.recordRoboVideo(NoComposeTestEnvironment, gif, roborazziOptions = record) {
+      inPopup.setBackgroundColor(RED)
+      delay(100)
+    }
+    val frames = gifFrames(gif)
+    assertEquals(listOf(false, true), frames.map { it.showsRed() })
+    assertEquals(50 to 50, frames[0].width to frames[0].height)
+  }
+
+  /** The screen has the dialog, a View of the Activity doesn't. */
+  @Test
+  fun onlyTheScreenHasTheDialog() = withBlueView { scenario, view ->
+    lateinit var dialog: android.app.Dialog
+    scenario.onActivity {
+      dialog = android.app.Dialog(it).apply {
+        setContentView(View(it).apply { setBackgroundColor(RED) }, ViewGroup.LayoutParams(50, 50))
+        show()
+      }
+    }
+    val screen = File(folder.root, "screen.gif")
+    recordScreenRoboVideo(NoComposeTestEnvironment, screen, roborazziOptions = record) { delay(100) }
+    assertTrue(gifFrames(screen).all { it.showsRed() })
+    val single = File(folder.root, "view.gif")
+    view.recordRoboVideo(NoComposeTestEnvironment, single, roborazziOptions = record) { delay(100) }
+    assertTrue(gifFrames(single).none { it.showsRed() })
+    dialog.dismiss()
   }
 }

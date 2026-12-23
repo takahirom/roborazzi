@@ -27,6 +27,15 @@ interface RoboVideoClock {
    * [callOnAdvanceTime].
    */
   fun advanceBy(stepMillis: Long, onAdvanceTime: (stepMillis: Long) -> Unit)
+
+  /**
+   * How long the UI must stay unchanged before the settle phase stops. A state change first shows
+   * up three frames after it, on both Android and Desktop: one frame recomposes, the next starts
+   * the animation at its initial value, and the one after draws the first changed value. A frame
+   * step shorter than that (fps above 20) would otherwise stop before the animation draws
+   * anything. The default is for the 16ms frames of a Compose test clock.
+   */
+  val settleQuietMillis: Long get() = 3 * 16L
 }
 
 /**
@@ -183,22 +192,13 @@ private fun recordUntilSettled(
     }
     unchangedFrames++
     unchangedMillis += stepMillis
-    if (unchangedMillis > SETTLE_QUIET_MILLIS) {
+    if (unchangedMillis > clock.settleQuietMillis) {
       // The UI has settled; drop the trailing frames identical to the last changed one.
       repeat(unchangedFrames) { frames.removeLast() }
       return
     }
   }
 }
-
-/**
- * How long the UI must stay unchanged before the settle phase stops. A state change first shows up
- * three 16ms Compose frames (48ms) after it, on both Android and Desktop: one frame recomposes,
- * the next starts the animation at its initial value, and the one after draws the first changed
- * value. A frame step shorter than that (fps above 20) would otherwise stop before the animation
- * draws anything.
- */
-private const val SETTLE_QUIET_MILLIS = 3 * 16L
 
 @OptIn(ExperimentalRoborazziApi::class, InternalRoborazziApi::class)
 private fun saveAnimatedImage(

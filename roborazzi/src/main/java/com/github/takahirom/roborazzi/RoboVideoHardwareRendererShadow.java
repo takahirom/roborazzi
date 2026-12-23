@@ -271,6 +271,16 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
     throw unsupported("no frame drawn during the recording went through Roborazzi's HardwareRenderer shadow");
   }
 
+  /** A PopupWindow's root, for example, is not the decor view of a Window. */
+  private static boolean isDecorViewOfWindow(View root) {
+    try {
+      root.getClass().getDeclaredField("mWindow");
+      return true;
+    } catch (NoSuchFieldException e) {
+      return false;
+    }
+  }
+
   /** Asks Robolectric whether it captures the window with HWUI, as its PixelCopy shadow does. */
   private static boolean robolectricCapturesThroughHwui(Callable<View> capturedWindow) {
     Method canTakeScreenshot;
@@ -285,6 +295,8 @@ public class RoboVideoHardwareRendererShadow extends ShadowNativeHardwareRendere
     }
     try {
       View window = capturedWindow.call();
+      // Roborazzi copies the pixels of a Window, and draws a root that has none in software.
+      if (window != null && !isDecorViewOfWindow(window)) return false;
       // Without a window to ask about, assume HWUI, so the recording fails instead of differing.
       return window == null || (boolean) canTakeScreenshot.invoke(null, window);
     } catch (Exception e) {
