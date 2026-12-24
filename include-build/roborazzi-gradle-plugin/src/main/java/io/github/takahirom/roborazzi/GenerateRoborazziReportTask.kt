@@ -8,6 +8,7 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.InternalRoborazziApi
 import com.github.takahirom.roborazzi.ROBORAZZI_ANDROID_RUNTIME_EXPERIMENTAL_ENABLED
 import com.github.takahirom.roborazzi.RoborazziReportConst
+import com.github.takahirom.roborazzi.isComparisonImageFileName
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.Project
@@ -23,6 +24,7 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.language.base.plugins.LifecycleBasePlugin.VERIFICATION_GROUP
 import org.gradle.api.tasks.TaskAction
+import org.gradle.api.tasks.TaskProvider
 import org.gradle.api.tasks.UntrackedTask
 import org.gradle.api.tasks.options.Option
 import java.io.File
@@ -93,8 +95,10 @@ abstract class GenerateRoborazziReportTask @Inject constructor(
  *
  * AGP pulls that directory from each device into [additionalTestOutputDir], one subdirectory per
  * device, even when tests fail, and clears it before each run. The task reads the JSON files in
- * `<device>/roborazzi/results` and points each image at the pulled copy when there is one, so the
- * report does not depend on the device or on a path that only one machine can read.
+ * `<device>/roborazzi/results` and points each image at its copy in [referenceImageDir] or
+ * [comparisonImageDir], where unit tests keep theirs, or at the pulled copy when the copy there is
+ * missing or is not the image this device produced. So the report does not depend on the device or
+ * on a path that only one machine can read, and shows what each device produced.
  * When no device wrote results, as in a project that uses Roborazzi only in unit tests, the task
  * removes an earlier report and writes none.
  */
@@ -106,6 +110,14 @@ abstract class GenerateRoborazziAndroidTestReportTask @Inject constructor(
   /** Where AGP pulls the additional test output of each device. */
   @get:Internal
   val additionalTestOutputDir: DirectoryProperty = objects.directoryProperty()
+
+  /** Where the reference images of the connected test are kept. */
+  @get:Internal
+  val referenceImageDir: DirectoryProperty = objects.directoryProperty()
+
+  /** Where the comparison images of the connected test are copied. */
+  @get:Internal
+  val comparisonImageDir: DirectoryProperty = objects.directoryProperty()
 
   /**
    * The directory to write index.html and its assets into. It is not an output directory, so a
@@ -134,10 +146,29 @@ abstract class GenerateRoborazziAndroidTestReportTask @Inject constructor(
       logger.info("Roborazzi: no results in ${additionalTestOutputDir.get().asFile}/*/${RoborazziReportConst.ANDROID_TEST_RESULT_DIR_PATH}")
       return
     }
+    val severalDevices = jsonFilesByDevice.distinctBy { (deviceDir, _) -> deviceDir }.size > 1
     val results = jsonFilesByDevice
-      .map { (deviceDir, jsonFile) -> readReportResult(jsonFile).withImagesPulledInto(deviceDir) }
+      .map { (deviceDir, jsonFile) ->
+        val result = readReportResult(jsonFile).withImagesPulledInto(deviceDir, ::projectCopy)
+        // The devices share the paths of the images, so the paths do not tell them apart.
+        if (severalDevices) result.withContextData(DEVICE_CONTEXT_KEY, deviceDir.name) else result
+      }
       .sortedBy(CaptureResult::goldenFile)
     writeReport(results, reportDirFile)
+    val pulledImages = results.count { File(it.reportFile).startsWith(additionalTestOutputDir.get().asFile) }
+    if (pulledImages > 0) {
+      logger.lifecycle(
+        "Roborazzi: the report shows $pulledImages of ${results.size} images from ${additionalTestOutputDir.get().asFile}, " +
+          "because the project has no copy with the same content. Keep that directory with the report."
+      )
+    }
+  }
+
+  /** The project's copy of [image] when it has the same content, or null. */
+  private fun projectCopy(image: PulledImage): File? {
+    val dir = if (isComparisonImageFileName(image.relativePath)) comparisonImageDir else referenceImageDir
+    return dir.orNull?.asFile?.resolve(image.relativePath)
+      ?.takeIf { it.isFile && it.readBytes().contentEquals(image.file.readBytes()) }
   }
 }
 
@@ -168,7 +199,11 @@ internal fun androidTestInstrumentationArguments(gradleProperties: Map<String, A
 /** Not decided yet; off keeps every existing build unchanged. */
 private const val ANDROID_RUNTIME_EXPERIMENTAL_ENABLED_BY_DEFAULT = false
 
-internal fun registerAndroidTestReportTask(project: Project, androidTestName: String) {
+internal fun registerAndroidTestReportTask(
+  project: Project,
+  androidTestName: String,
+  copyTask: TaskProvider<CopyRoborazziAndroidTestReferenceImagesTask>,
+) {
   val variantSlug = androidTestName.replaceFirstChar { it.uppercaseChar() }
   val reportTask = project.tasks.register(
     "generateRoborazzi${variantSlug}Report",
@@ -176,11 +211,12 @@ internal fun registerAndroidTestReportTask(project: Project, androidTestName: St
   ) { task ->
     task.group = VERIFICATION_GROUP
     task.description = "Builds the Roborazzi HTML report from the results of connected${variantSlug}."
-    // AGP's default for the connected test task's additional output; AGP 8 and 9 both use it.
-    task.additionalTestOutputDir.convention(
-      project.layout.buildDirectory.dir("outputs/connected_android_test_additional_output/$androidTestName/connected")
-    )
+    task.additionalTestOutputDir.convention(project.layout.buildDirectory.dir(androidTestAdditionalOutputPath(androidTestName)))
     task.reportDir.convention(project.layout.buildDirectory.dir("reports/roborazzi/$androidTestName"))
+    task.referenceImageDir.set(copyTask.flatMap { it.referenceImageDir })
+    task.comparisonImageDir.set(copyTask.flatMap { it.comparisonImageDir })
+    // Not dependsOn: the report is needed also when the copy fails, and shows the pulled copies then.
+    task.mustRunAfter(copyTask)
   }
   val connectedTaskName = "connected$variantSlug"
   // The connected task is registered after the variant callbacks, so it is matched by name.
@@ -225,9 +261,16 @@ private fun Task.writeReport(results: List<CaptureResult>, reportDir: File) {
   )
 }
 
-/** This result with each image that was pulled into [deviceDir] replaced by its pulled copy. */
-internal fun CaptureResult.withImagesPulledInto(deviceDir: File): CaptureResult {
-  fun String.pulled(): String = pulledCopy(this, deviceDir)?.path ?: this
+/**
+ * This result with each image that was pulled into [deviceDir] replaced by [projectCopy] of it, or
+ * by the pulled copy when that returns null.
+ */
+internal fun CaptureResult.withImagesPulledInto(
+  deviceDir: File,
+  projectCopy: (PulledImage) -> File? = { null },
+): CaptureResult {
+  fun String.pulled(): String =
+    (pulledImage(this, deviceDir)?.let(projectCopy) ?: pulledCopy(this, deviceDir))?.path ?: this
   return when (this) {
     is CaptureResult.Recorded -> copy(goldenFile = goldenFile.pulled())
     is CaptureResult.Added -> copy(
@@ -243,6 +286,19 @@ internal fun CaptureResult.withImagesPulledInto(deviceDir: File): CaptureResult 
     is CaptureResult.Unchanged -> copy(goldenFile = goldenFile.pulled())
   }
 }
+
+private fun CaptureResult.withContextData(key: String, value: String): CaptureResult {
+  val contextData = contextData + (key to value)
+  return when (this) {
+    is CaptureResult.Recorded -> copy(contextData = contextData)
+    is CaptureResult.Added -> copy(contextData = contextData)
+    is CaptureResult.Changed -> copy(contextData = contextData)
+    is CaptureResult.Unchanged -> copy(contextData = contextData)
+  }
+}
+
+/** The entry of the report that names the device of a result; tests can have a `device` of their own. */
+private const val DEVICE_CONTEXT_KEY = "roborazzi_device"
 
 /**
  * The file under [deviceDir] that a path on the device was pulled to: the longest trailing part of

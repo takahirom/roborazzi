@@ -34,11 +34,56 @@ class GenerateRoborazziAndroidTestReportTaskTest {
     task(pulledDir, reportDir).generate()
 
     val html = File(reportDir, "index.html").readText()
-    val imageSources = Regex("""<img[^>]* src="([^"]+)"""").findAll(html).map { it.groupValues[1] }.toList()
+    val imageSources = Regex("""<img[^>]* src="([^"]+)"""").findAll(html).map { it.groupValues[1] }.toSet()
     assertEquals(2, imageSources.size, html)
     imageSources.forEach { src ->
       assertTrue(File(reportDir, src).isFile, "The report links to $src, which does not exist")
     }
+  }
+
+  @Test
+  fun linksToTheProjectsCopiesOfTheImages() {
+    val pulledDir = tmpDir.newFolder("connected")
+    pulledOutput(pulledDir, "droidsim - 17", "home/changed", type = "changed", content = 1)
+    pulledOutput(pulledDir, "droidsim - 17", "same", type = "unchanged", content = 2)
+    val referenceImageDir = tmpDir.newFolder("goldens")
+    val comparisonImageDir = tmpDir.newFolder("comparisons")
+    val changed = projectImage(comparisonImageDir, "home/changed_compare.png", 1)
+    val same = projectImage(referenceImageDir, "same.png", 2)
+
+    val html = report(pulledDir, referenceImageDir, comparisonImageDir)
+
+    assertEquals(setOf(changed, same), html.images)
+    // One device needs no name.
+    assertFalse("droidsim" in html.text, html.text)
+  }
+
+  @Test
+  fun linksToThePulledCopyWhenTheProjectsDiffersOrIsMissing() {
+    val pulledDir = tmpDir.newFolder("connected")
+    val changed = pulledOutput(pulledDir, "droidsim - 17", "changed", type = "changed", content = 1)
+    val recorded = pulledOutput(pulledDir, "droidsim - 17", "recorded", type = "recorded", content = 2)
+    val referenceImageDir = tmpDir.newFolder("goldens")
+    val comparisonImageDir = tmpDir.newFolder("comparisons")
+    projectImage(comparisonImageDir, "changed_compare.png", 9)
+
+    val html = report(pulledDir, referenceImageDir, comparisonImageDir)
+
+    assertEquals(setOf(changed, recorded), html.images)
+  }
+
+  @Test
+  fun showsWhatEachDeviceProducedWithItsNameWhenSeveralShareAPath() {
+    val pulledDir = tmpDir.newFolder("connected")
+    val pixel = pulledOutput(pulledDir, "Pixel 9 - 16", "top", type = "changed", content = 1)
+    pulledOutput(pulledDir, "droidsim - 17", "top", type = "changed", content = 2)
+    val comparisonImageDir = tmpDir.newFolder("comparisons")
+    val kept = projectImage(comparisonImageDir, "top_compare.png", 2)
+
+    val html = report(pulledDir, tmpDir.newFolder("goldens"), comparisonImageDir)
+
+    assertEquals(setOf(pixel, kept), html.images)
+    listOf("Pixel 9 - 16", "droidsim - 17").forEach { assertTrue("<h6>$it</h6>" in html.text, html.text) }
   }
 
   @Test
@@ -117,6 +162,42 @@ class GenerateRoborazziAndroidTestReportTaskTest {
     File(deviceDir, "a.png").writeBytes(byteArrayOf(1))
 
     assertNull(pulledCopy("/data/user/0/app/files/golden/a.png", deviceDir))
+  }
+
+  private class Report(val text: String, val images: Set<File>)
+
+  private fun report(pulledDir: File, referenceImageDir: File, comparisonImageDir: File): Report {
+    val reportDir = File(tmpDir.root, "report")
+    task(pulledDir, reportDir).apply {
+      this.referenceImageDir.set(referenceImageDir)
+      this.comparisonImageDir.set(comparisonImageDir)
+    }.generate()
+    val html = File(reportDir, "index.html").readText()
+    val images = Regex("""<img[^>]* src="([^"]+)"""").findAll(html)
+      .map { File(reportDir, it.groupValues[1]).canonicalFile }
+      .toSet()
+    return Report(html, images)
+  }
+
+  private fun projectImage(dir: File, path: String, content: Byte): File =
+    File(dir, path).apply { parentFile.mkdirs(); writeBytes(byteArrayOf(content)) }.canonicalFile
+
+  /** Writes a pulled result named [name] and returns the image the report shows for it. */
+  private fun pulledOutput(pulledDir: File, device: String, name: String, type: String, content: Byte): File {
+    val deviceDir = File(pulledDir, device)
+    val devicePath = "/sdcard/Android/media/app/additional_test_output/${RoborazziReportConst.ANDROID_TEST_OUTPUT_DIR_PATH}/$name"
+    val comparison = if (type == "changed") {
+      """"compare_file_path":"${devicePath}_compare.png","actual_file_path":"${devicePath}_actual.png",""" +
+        """"diff_percentage":0.1,"ai_assertion_results":null,"""
+    } else {
+      ""
+    }
+    File(deviceDir, "${RoborazziReportConst.ANDROID_TEST_RESULT_DIR_PATH}/${name.replace('/', '_')}.json").apply {
+      parentFile.mkdirs()
+      writeText("""{"golden_file_path":"$devicePath.png",$comparison"timestamp":1,"context_data":{},"type":"$type"}""")
+    }
+    val suffix = if (type == "changed") "_compare" else ""
+    return projectImage(File(deviceDir, RoborazziReportConst.ANDROID_TEST_OUTPUT_DIR_PATH), "$name$suffix.png", content)
   }
 
   private fun pulledResult(pulledDir: File, device: String, name: String, deviceOutputDir: String) {

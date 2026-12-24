@@ -40,8 +40,34 @@ fun roborazziSystemPropertyResultDirectory(): String {
  * the directory AGP pulls to the host after the tests.
  */
 private fun defaultOutputDirectory(): String =
+  androidTestOutputDirectory() ?: DEFAULT_ROBORAZZI_OUTPUT_DIR_PATH
+
+/** The default image directory of a connected test, under `additionalTestOutputDir`. Null elsewhere. */
+internal fun androidTestOutputDirectory(): String? =
   androidTestAdditionalOutputDirectory()?.let { "$it/${RoborazziReportConst.ANDROID_TEST_OUTPUT_DIR_PATH}" }
-    ?: DEFAULT_ROBORAZZI_OUTPUT_DIR_PATH
+
+/**
+ * The asset of the test APK that holds the golden at [goldenFilePath], when the golden is in
+ * [outputDirectory]: the plugin packages the project's goldens there. Null for any other path.
+ */
+internal fun androidTestGoldenAssetPath(goldenFilePath: String, outputDirectory: String): String? {
+  val relativePath = goldenFilePath.removePrefix(outputDirectory.trimEnd('/') + "/")
+  if (relativePath == goldenFilePath) return null
+  val segments = relativePath.split('/')
+  if (segments.any { it.isEmpty() || it == ".." }) return null
+  // "a/./b" names the same file as "a/b", which is where the plugin packages it.
+  val assetSegments = segments.filterNot { it == "." }
+  if (assetSegments.isEmpty()) return null
+  return "${RoborazziReportConst.ANDROID_TEST_REFERENCE_IMAGE_ASSET_DIR_PATH}/${assetSegments.joinToString("/")}"
+}
+
+/**
+ * Before a connected test compares against the golden at [goldenFilePath], replaces the file on the
+ * device with the golden packaged in the test APK, or deletes it when the APK has none, so the
+ * comparison uses the project's golden and not one an earlier run left on the device.
+ * Only goldens in the default image directory are replaced. Does nothing elsewhere.
+ */
+internal expect fun restoreAndroidTestGolden(goldenFilePath: String)
 
 /**
  * The instrumentation argument `additionalTestOutputDir` when the test runs on an Android runtime

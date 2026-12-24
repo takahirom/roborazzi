@@ -1,3 +1,15 @@
+public abstract class io/github/takahirom/roborazzi/CopyRoborazziAndroidTestReferenceImagesTask : org/gradle/api/DefaultTask {
+	public fun <init> (Lorg/gradle/api/model/ObjectFactory;)V
+	public final fun copyReferenceImages ()V
+	public final fun getAdditionalTestOutputDir ()Lorg/gradle/api/file/DirectoryProperty;
+	public final fun getAdditionalTestOutputEnabled ()Lorg/gradle/api/provider/Property;
+	public final fun getComparisonImageDir ()Lorg/gradle/api/file/DirectoryProperty;
+	public final fun getProjectPath ()Lorg/gradle/api/provider/Property;
+	public final fun getRecording ()Lorg/gradle/api/provider/Property;
+	public final fun getReferenceImageDir ()Lorg/gradle/api/file/DirectoryProperty;
+	public final fun getSeparateOutputDirs ()Lorg/gradle/api/provider/Property;
+}
+
 public class io/github/takahirom/roborazzi/GenerateComposePreviewDesktopTestsExtension {
 	public static final field Companion Lio/github/takahirom/roborazzi/GenerateComposePreviewDesktopTestsExtension$Companion;
 	public fun <init> (Lorg/gradle/api/model/ObjectFactory;)V
@@ -60,6 +72,8 @@ public abstract class io/github/takahirom/roborazzi/GenerateRoborazziAndroidTest
 	public fun <init> (Lorg/gradle/api/model/ObjectFactory;)V
 	public final fun generate ()V
 	public final fun getAdditionalTestOutputDir ()Lorg/gradle/api/file/DirectoryProperty;
+	public final fun getComparisonImageDir ()Lorg/gradle/api/file/DirectoryProperty;
+	public final fun getReferenceImageDir ()Lorg/gradle/api/file/DirectoryProperty;
 	public final fun getReportDir ()Lorg/gradle/api/file/DirectoryProperty;
 }
 
@@ -69,6 +83,16 @@ public abstract class io/github/takahirom/roborazzi/GenerateRoborazziReportTask 
 	public final fun getReportDir ()Lorg/gradle/api/file/DirectoryProperty;
 	public final fun getResultDir ()Lorg/gradle/api/file/DirectoryProperty;
 	public final fun setResultDirPath (Ljava/lang/String;)V
+}
+
+public abstract class io/github/takahirom/roborazzi/PackageRoborazziAndroidTestReferenceImagesTask : org/gradle/api/DefaultTask {
+	public fun <init> (Lorg/gradle/api/model/ObjectFactory;Lorg/gradle/api/file/FileSystemOperations;)V
+	public final fun getOutputDir ()Lorg/gradle/api/file/DirectoryProperty;
+	public final fun getProjectPath ()Lorg/gradle/api/provider/Property;
+	public final fun getReferenceImageDir ()Lorg/gradle/api/file/DirectoryProperty;
+	public final fun getReferenceImages ()Lorg/gradle/api/file/ConfigurableFileCollection;
+	public final fun getSeparateOutputDirs ()Lorg/gradle/api/provider/Property;
+	public final fun packageReferenceImages ()V
 }
 
 public class io/github/takahirom/roborazzi/RoborazziCompareExtension {

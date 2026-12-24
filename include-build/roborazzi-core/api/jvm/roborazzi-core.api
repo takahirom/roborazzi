@@ -536,6 +536,7 @@ public final class com/github/takahirom/roborazzi/ProcessOutputImageAndReportKt 
 }
 
 public final class com/github/takahirom/roborazzi/ProcessOutputImageAndReport_commonKt {
+	public static final fun isComparisonImageFileName (Ljava/lang/String;)Z
 	public static final fun processOutputImageAndReport (Lcom/github/takahirom/roborazzi/RoboCanvas;Ljava/lang/String;Ljava/util/Map;Lcom/github/takahirom/roborazzi/RoborazziOptions;Lcom/github/takahirom/roborazzi/EmptyCanvasFactory;Lcom/github/takahirom/roborazzi/CanvasFactoryFromPath;Lcom/github/takahirom/roborazzi/ComparisonCanvasFactory;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun processOutputImageAndReport$default (Lcom/github/takahirom/roborazzi/RoboCanvas;Ljava/lang/String;Ljava/util/Map;Lcom/github/takahirom/roborazzi/RoborazziOptions;Lcom/github/takahirom/roborazzi/EmptyCanvasFactory;Lcom/github/takahirom/roborazzi/CanvasFactoryFromPath;Lcom/github/takahirom/roborazzi/ComparisonCanvasFactory;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public static final fun resolveComparisonImagePath (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
@@ -964,6 +965,7 @@ public final class com/github/takahirom/roborazzi/RoborazziRecordFilePathStrateg
 
 public final class com/github/takahirom/roborazzi/RoborazziReportConst {
 	public static final field ANDROID_TEST_OUTPUT_DIR_PATH Ljava/lang/String;
+	public static final field ANDROID_TEST_REFERENCE_IMAGE_ASSET_DIR_PATH Ljava/lang/String;
 	public static final field ANDROID_TEST_RESULT_DIR_PATH Ljava/lang/String;
 	public static final field INSTANCE Lcom/github/takahirom/roborazzi/RoborazziReportConst;
 	public final fun getReportFilePathFromBuildDir (Ljava/lang/String;)Ljava/lang/String;

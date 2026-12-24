@@ -6,6 +6,11 @@ object RoborazziReportConst {
   const val ANDROID_TEST_RESULT_DIR_PATH = "roborazzi/results"
   /** Where a connected test writes its images by default, relative to `additionalTestOutputDir`. */
   const val ANDROID_TEST_OUTPUT_DIR_PATH = "roborazzi/outputs"
+  /**
+   * Where the goldens of a connected test are in the test APK's assets. A golden at
+   * `<output dir>/<path>` is read from the asset `roborazzi/<path>`.
+   */
+  const val ANDROID_TEST_REFERENCE_IMAGE_ASSET_DIR_PATH = "roborazzi"
 
   fun getResultsSummaryFilePathFromBuildDir(variantName: String) =
     "test-results/roborazzi/$variantName/results-summary.json"

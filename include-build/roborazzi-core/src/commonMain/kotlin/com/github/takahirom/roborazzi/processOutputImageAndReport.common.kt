@@ -41,6 +41,15 @@ fun interface ComparisonCanvasFactory {
 internal val roborazziReservedGoldenFileSuffixes: List<String> = listOf("_compare", "_actual")
 
 /**
+ * Whether [filePath]'s name ends with a suffix reserved by Roborazzi (see
+ * [roborazziReservedGoldenFileSuffixes]), so the file is a generated
+ * `_compare` or `_actual` image and not a golden file.
+ */
+@InternalRoborazziApi
+fun isComparisonImageFileName(filePath: String): Boolean =
+  roborazziReservedGoldenFileSuffixes.any { filePath.nameWithoutExtension.endsWith(it) }
+
+/**
  * Throws [IllegalArgumentException] when [goldenFilePath]'s name ends with a
  * suffix reserved by Roborazzi (see [roborazziReservedGoldenFileSuffixes]).
  */
@@ -90,6 +99,7 @@ fun processOutputImageAndReport(
   if (taskType.isVerifying() || taskType.isComparing()) {
     val width = (newRoboCanvas.croppedWidth * resizeScale).toInt()
     val height = (newRoboCanvas.croppedHeight * resizeScale).toInt()
+    restoreAndroidTestGolden(goldenFilePath)
     // Capture this before any write. For recording task types the actual image is
     // saved to the golden file, so checking existence later would always be true.
     val isGoldenFilePresent = roborazziFileExists(goldenFilePath)
