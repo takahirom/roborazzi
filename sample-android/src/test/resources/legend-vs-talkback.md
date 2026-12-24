@@ -43,6 +43,13 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 |---|---|---|---|
 | 1 | Button, disabled |  | ⚠ NO LABEL · Button · disabled |
 
+## A5c-icon-button-with-cleared-text
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | Before |  | "Before" |
+| 2 | After |  | "After" |
+
 ## A6-images
 
 | # | TalkBack says | TalkBack hints | Legend |
@@ -95,6 +102,12 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 |---|---|---|---|
 | 1 | Title | Double-tap to activate | "Title" · clickable |
 | 2 | More, Button | Double-tap to activate | "More" · Button |
+
+## B3b-clickable-row-with-cleared-icon-button
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | Morning | Double-tap to activate | "Morning" · clickable |
 
 ## B4-merged-row-with-click-label
 
@@ -360,6 +373,16 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
 | 1 | Unlabelled, Button, disabled |  | ⚠ NO LABEL · Button · disabled |
+
+## D3c-focus-only-views-without-label
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | Before |  | "Before" |
+| 2 |  |  | ⚠ NO LABEL |
+| 3 | Middle |  | "Middle" |
+| 4 |  |  | ⚠ NO LABEL |
+| 5 | After |  | "After" |
 
 ## D4-image-views
 

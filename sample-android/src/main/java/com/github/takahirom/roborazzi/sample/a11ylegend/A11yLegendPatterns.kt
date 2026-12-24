@@ -168,6 +168,14 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
   A11yLegendPattern.Compose("A5b", "disabled-icon-button-without-description") {
     IconButton(onClick = {}, enabled = false) { Icon(painterResource(share), contentDescription = null) }
   },
+  // TalkBack passes over the button: it has a child, and nothing in it to read.
+  A11yLegendPattern.Compose("A5c", "icon-button-with-cleared-text") {
+    Column {
+      Text("Before")
+      IconButton(onClick = {}) { Text("X", modifier = Modifier.clearAndSetSemantics {}) }
+      Text("After")
+    }
+  },
   A11yLegendPattern.Compose("A6", "images") {
     Column {
       Image(painterResource(star), contentDescription = null)
@@ -219,6 +227,12 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       Text("Title")
       Spacer(Modifier.width(16.dp))
       IconButton(onClick = {}) { Icon(painterResource(share), contentDescription = "More") }
+    }
+  },
+  A11yLegendPattern.Compose("B3b", "clickable-row-with-cleared-icon-button") {
+    Row(modifier = Modifier.clickable {}) {
+      Text("Morning")
+      IconButton(onClick = {}) { Text("X", modifier = Modifier.clearAndSetSemantics {}) }
     }
   },
   A11yLegendPattern.Compose("B4", "merged-row-with-click-label") {
@@ -535,6 +549,23 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       setImageResource(share)
       isEnabled = false
     })
+  },
+  // TalkBack stops at both, and says nothing.
+  A11yLegendPattern.Views("D3c", "focus-only-views-without-label") { context ->
+    column(
+      context,
+      label(context, "Before"),
+      View(context).apply {
+        isFocusable = true
+        layoutParams = LinearLayout.LayoutParams(200, 200)
+      },
+      label(context, "Middle"),
+      View(context).apply {
+        ViewCompat.setScreenReaderFocusable(this, true)
+        layoutParams = LinearLayout.LayoutParams(200, 200)
+      },
+      label(context, "After"),
+    )
   },
   A11yLegendPattern.Views("D4", "image-views") { context ->
     column(
