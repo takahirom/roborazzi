@@ -2241,7 +2241,7 @@ For most tests, `roborazzi` is the only Roborazzi module you need, for Compose t
 | With a rule | `RoborazziRule` | `roborazzi-junit-rule` | Works by default and with `LastImage()`; other capture types are not verified |
 | A composable, without a Compose rule | `captureRoboImage { MyScreen() }` | `roborazzi-compose` | **Does not work**: it needs Robolectric and fails with `NoClassDefFoundError`. Use a Compose rule, as below |
 | The whole screen | `captureScreenRoboImage()` | `roborazzi` | **Does not work** |
-| GIFs, videos, and all or the last of the images | `captureRoboGif`, `recordRoboVideo`, `captureRoboAllImage`, `captureRoboLastImage` | `roborazzi` | **Does not work**: throws `UnsupportedOperationException` |
+| GIFs, videos, and all or the last of the images | `captureRoboGif`, `recordRoboVideo`, `captureRoboAllImage`, `captureRoboLastImage` | `roborazzi` | **Does not work**: throws `UnsupportedOperationException`. A compare or a verify without a record skips `captureRoboGif` and its block, as with Robolectric |
 | Compose Previews | `generateComposePreviewRobolectricTests` | `roborazzi-compose-preview-scanner-support` | Runs as unit tests only. Call the preview function in `setContent` instead |
 
 To capture a composable on its own, show it with a Compose rule:
