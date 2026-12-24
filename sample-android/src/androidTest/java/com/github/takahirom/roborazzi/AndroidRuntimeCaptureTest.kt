@@ -53,10 +53,10 @@ private val outOfTheReport = RoborazziOptions.ReportOptions(
 )
 
 @OptIn(ExperimentalRoborazziApi::class)
-private val record = RoborazziOptions(taskType = RoborazziTaskType.Record, reportOptions = outOfTheReport)
+internal val record = RoborazziOptions(taskType = RoborazziTaskType.Record, reportOptions = outOfTheReport)
 
 /** Records to the app's storage and returns the image, whatever the task type of the build is. */
-private fun recorded(capture: (File) -> Unit): Bitmap {
+internal fun recorded(capture: (File) -> Unit): Bitmap {
   val file = File.createTempFile("capture", ".png", instrumentation.targetContext.cacheDir)
   capture(file)
   return requireNotNull(BitmapFactory.decodeFile(file.path)) { "No image in $file" }

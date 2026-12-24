@@ -88,6 +88,7 @@ dependencies {
   androidTestImplementation libs.androidx.test.ext.junit
   androidTestImplementation project(":roborazzi")
   androidTestImplementation project(":roborazzi-compose")
+  androidTestImplementation project(":roborazzi-junit-rule")
   androidTestImplementation libs.androidx.compose.ui.test.junit4
   // Espresso 3.5.1, which Roborazzi brings, cannot wait for the UI on API 36
   androidTestImplementation "androidx.test.espresso:espresso-core:3.7.0"
