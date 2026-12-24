@@ -364,6 +364,10 @@ of the patterns in the `sample-android` module (see `scripts/talkback-oracle`), 
 than the screen, only the items on the screenshot are checked. It works on Android with Robolectric on API 26 or higher
 only.
 
+The legend reads a few internals of Compose UI. If your version of Compose UI doesn't have one it needs, the capture fails
+and names the internal and the version, instead of drawing a legend that could be wrong. Please update Roborazzi, or
+report it if the latest version fails too.
+
 Known limitations:
 
 - TalkBack scrolls a list or a scroll view and reads the elements outside of the screen too. The legend doesn't list
