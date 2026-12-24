@@ -128,6 +128,7 @@ fun View.captureRoboImage(
     } finally {
       runOnMainThreadIfDevice {
         viewGroup.removeView(targetView)
+        layoutParams?.let { targetView.layoutParams = it }
         // The parent may have lost children during the capture.
         targetParent?.let { it.addView(targetView, targetIndex.coerceAtMost(it.childCount), layoutParams) }
       }

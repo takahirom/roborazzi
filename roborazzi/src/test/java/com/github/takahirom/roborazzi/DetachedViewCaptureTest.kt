@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.view.View
 import android.widget.FrameLayout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
@@ -57,10 +58,22 @@ class DetachedViewCaptureTest {
     }
     val parent = FrameLayout(activity).apply { addView(view) }
 
-    assertThrows(IllegalStateException::class.java) {
+    val thrown = assertThrows(IllegalStateException::class.java) {
       view.captureRoboImage(temporaryFolder.newFile("view.png"), RoborazziOptions(taskType = RoborazziTaskType.Record))
     }
 
+    assertEquals("cannot be shown", thrown.message)
     assertEquals(listOf(view), List(parent.childCount, parent::getChildAt))
+  }
+
+  @Test
+  fun keepsTheLayoutParamsOfAViewWithoutAParent() {
+    val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+    val params = FrameLayout.LayoutParams(20, 30)
+    val view = View(activity).apply { minimumWidth = 10; minimumHeight = 10; layoutParams = params }
+
+    view.captureRoboImage(temporaryFolder.newFile("view.png"), RoborazziOptions(taskType = RoborazziTaskType.Record))
+
+    assertSame(params, view.layoutParams)
   }
 }
