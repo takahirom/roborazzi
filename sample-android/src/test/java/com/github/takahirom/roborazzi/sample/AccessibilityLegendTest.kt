@@ -10,6 +10,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.testTag
 import android.widget.FrameLayout
 import android.widget.ScrollView
@@ -1093,6 +1094,52 @@ class AccessibilityLegendTest {
       "1. \"Shown\" · Button",
       accessibilityLegendText(RoboComponent.View(content.getChildAt(0), RoborazziOptions())),
     )
+  }
+
+  @Test
+  fun composeLegendTextReadsAChildOfAHiddenParentThatMergesAsTheComposeVersionDoes() {
+    // From Compose UI 1.13, a hidden parent that merges hides its children too.
+    val hidesChildren = try {
+      Class.forName("androidx.compose.ui.semantics.AdjustedSemanticsNode")
+        .declaredFields.any { it.name == "isInMergingHiddenSubtree" }
+    } catch (e: ClassNotFoundException) {
+      false
+    }
+    composeTestRule.setContent {
+      Column {
+        Text(text = "Shown")
+        Row(modifier = Modifier.semantics(mergeDescendants = true) { hideFromAccessibility() }) {
+          Text(text = "Child", modifier = Modifier.clickable {})
+        }
+      }
+    }
+
+    val text = accessibilityLegendText(
+      RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions()),
+    )
+
+    assertEquals(text, !hidesChildren, "Child" in text)
+  }
+
+  @Test
+  fun composeLegendTextFailsForAnAndroidViewWhoseHolderIsNotFound() {
+    // As when a Compose UI version keeps the holder View somewhere else: without it, the Views in
+    // the AndroidView would be missing from the legend.
+    composeTestRule.setContent {
+      AndroidView(factory = { TextView(it).apply { text = "In a View" } }, modifier = Modifier.size(100.dp))
+    }
+    val node = composeTestRule.onRoot().fetchSemanticsNode()
+    val composeView = (node.root as ViewRootForTest).view as ViewGroup
+    val holders = (0 until composeView.childCount).map(composeView::getChildAt)
+      .single { it.javaClass.simpleName == "AndroidViewsHandler" } as ViewGroup
+    holders.removeAllViewsInLayout()
+
+    val failure = assertThrows(IllegalStateException::class.java) {
+      accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions()))
+    }
+
+    assertTrue(failure.message, failure.message!!.contains("the View of an AndroidView"))
+    assertTrue(failure.message, failure.message!!.contains("not a problem in your app"))
   }
 
   @Test

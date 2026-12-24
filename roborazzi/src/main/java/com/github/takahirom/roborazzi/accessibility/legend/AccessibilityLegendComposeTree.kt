@@ -1,14 +1,11 @@
 package com.github.takahirom.roborazzi.accessibility.legend
 
 import android.graphics.Rect
-import android.view.View
-import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect as ComposeRect
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.LayoutInfo
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.Role
@@ -17,7 +14,6 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.toSize
-import java.lang.reflect.Field
 import kotlin.math.roundToInt
 
 // Compose exposes the traversal order it computes for screen readers to tests through this key.
@@ -46,10 +42,10 @@ internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
   }
   collectInfos(unmergedRoot)
   val positions = traversalPositions(infos)
-  val androidViewHolders = androidViewHolders(root.view)
+  val androidViewHolders = AndroidViewHolders(root.view)
   fun build(node: SemanticsNode): List<A11yNode> {
     val info = infos[node.id]?.let(::factsOf) ?: return listOfNotNull(cutOffNode(node))
-    androidViewHolders[node.layoutInfo]?.let { holder ->
+    androidViewHolders.holderOf(node.layoutInfo)?.let { holder ->
       // Compose gives screen readers the holder View of an AndroidView in place of its node, and
       // TalkBack stops at the Views in it as in a View layout (F4b).
       // A holder View with no size gives the Views drawn outside of it in its place. The first
@@ -190,58 +186,18 @@ internal class SemanticsReads(node: SemanticsNode) {
   }
 }
 
-/**
- * [node] or a parent of it merges its children and hides them with itself, which Compose does from
- * Compose UI 1.13, where the app can turn it off, and always from 1.14.
- */
+/** [node] or a parent of it merges its children and hides them with itself. */
 private fun hidesMergedChildren(node: SemanticsNode): Boolean =
-  MergedChildrenHiding.isSupported && MergedChildrenHiding.flag?.getBoolean(null) != false &&
-    generateSequence(node) { it.parent }.any { parent ->
-      parent.config.isMergingSemanticsOfDescendants &&
-        parent.config.any { (key, _) -> key.name == "HideFromAccessibility" }
-    }
-
-/** In an object, so that a screen without Compose UI doesn't load the Compose UI class. */
-private object MergedChildrenHiding {
-  /** Whether Compose keeps for each node if a merging parent hides it, as from Compose UI 1.13. */
-  val isSupported: Boolean = try {
-    Class.forName("androidx.compose.ui.semantics.AdjustedSemanticsNode")
-      .getDeclaredField("isInMergingHiddenSubtree")
-    true
-  } catch (_: ReflectiveOperationException) {
-    false
-  }
-
-  /** Only in Compose UI 1.13. */
-  val flag: Field? = try {
-    Class.forName("androidx.compose.ui.AndroidComposeUiFlags")
-      .getField("isPropagateHideFromAccessibilityToMergingChildrenEnabled")
-  } catch (_: ReflectiveOperationException) {
-    null
-  }
-}
+  generateSequence(node) { it.parent }.any { parent ->
+    parent.config.isMergingSemanticsOfDescendants &&
+      parent.config.any { (key, _) -> key.name == "HideFromAccessibility" }
+  } && hiddenParentHidesMergedChildren()
 
 /**
  * InvisibleToUser, and HideFromAccessibility, which replaces it since Compose UI 1.8. Matched by
  * name, because HideFromAccessibility is missing before.
  */
 internal val HIDDEN_KEYS = setOf("InvisibleToUser", "HideFromAccessibility")
-
-/**
- * As Compose decides: the node or a parent is drawn with alpha 0. Compose keeps it internal, so it
- * is read by reflection, and no node counts as transparent if that fails.
- */
-internal fun isTransparent(node: SemanticsNode): Boolean =
-  TransparentMethod.method?.invoke(node) as? Boolean ?: false
-
-/** In an object, so that a screen without Compose UI doesn't load the Compose UI class. */
-internal object TransparentMethod {
-  // An internal getter is named after the module, such as isTransparent$ui_release, and the
-  // module name changes between Compose UI versions.
-  val method = SemanticsNode::class.java.declaredMethods
-    .firstOrNull { it.name.startsWith("isTransparent\$") && it.parameterCount == 0 }
-    ?.apply { isAccessible = true }
-}
 
 // Compose gives that child the id of the node plus this.
 internal const val CONTENT_DESCRIPTION_CHILD_ID = 2_000_000_000
@@ -266,17 +222,4 @@ internal fun traversalPositions(infos: Map<Int, AccessibilityNodeInfo>): Map<Int
     current = next[current]
   }
   return positions
-}
-
-/**
- * The holder View of each AndroidView in [composeView] by its layout node: Compose gives the holder
- * to screen readers in place of the node of the AndroidView. Read from the holders, because the map
- * Compose keeps of them is gone in Compose UI 1.14.
- */
-internal fun androidViewHolders(composeView: View): Map<LayoutInfo, View> {
-  val handler = (composeView as? ViewGroup)?.let { group -> (0 until group.childCount).map(group::getChildAt) }
-    ?.firstOrNull { it.javaClass.name == "androidx.compose.ui.platform.AndroidViewsHandler" } as? ViewGroup
-    ?: return emptyMap()
-  return (0 until handler.childCount).map(handler::getChildAt)
-    .associateBy { it.javaClass.getMethod("getLayoutNode").invoke(it) as LayoutInfo }
 }
