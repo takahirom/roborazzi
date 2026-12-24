@@ -20,15 +20,21 @@ import kotlin.math.roundToInt
 internal const val TRAVERSAL_BEFORE =
   "android.view.accessibility.extra.EXTRA_DATA_TEST_TRAVERSALBEFORE_VAL"
 
+/** The tree of a whole Compose root, and [captured], the part of it that is in the image. */
+internal class ComposeTree(val root: A11yNode, val captured: A11yNode)
+
+/** The [A11yNode.key] of a Compose node. The ids are those of one [root]. */
+private data class ComposeKey(val root: ViewRootForTest, val id: Int)
+
 /**
- * The unmerged semantics tree under [startNode], with the node info Compose gives screen readers
+ * The unmerged semantics tree with [startNode], with the node info Compose gives screen readers
  * for each node. TalkBack reads that tree, not the merged one: a merged node keeps an actionable
  * child out of its own text, and the child gets its own focus stop. A captured AndroidView gives the
  * Views in its holder View, which may be more than one.
  */
-internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
-  val root = startNode.root as? ViewRootForTest ?: return emptyList()
-  val provider = root.view.accessibilityNodeProvider ?: return emptyList()
+internal fun buildComposeTree(startNode: SemanticsNode): ComposeTree? {
+  val root = startNode.root as? ViewRootForTest ?: return null
+  val provider = root.view.accessibilityNodeProvider ?: return null
   val unmergedRoot = root.semanticsOwner.unmergedRootSemanticsNode
   val start = unmergedRoot.findById(startNode.id) ?: startNode
   val infos = mutableMapOf<Int, AccessibilityNodeInfo>()
@@ -41,28 +47,35 @@ internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
     node.children.forEach(::collectInfos)
   }
   collectInfos(unmergedRoot)
-  val positions = traversalPositions(infos)
+  fun traversalBefore(node: SemanticsNode): Any? = infos[node.id]?.extras
+    ?.takeIf { it.containsKey(TRAVERSAL_BEFORE) }?.let { ComposeKey(root, it.getInt(TRAVERSAL_BEFORE)) }
   val androidViewHolders = AndroidViewHolders(root.view)
-  fun build(node: SemanticsNode): List<A11yNode> {
-    val info = infos[node.id]?.let(::factsOf) ?: return listOfNotNull(cutOffNode(node))
+  var captured: A11yNode? = null
+  fun build(node: SemanticsNode): A11yNode? {
+    val info = infos[node.id]?.let(::factsOf) ?: return cutOffNode(node)
     androidViewHolders.holderOf(node.layoutInfo)?.let { holder ->
       // Compose gives screen readers the holder View of an AndroidView in place of its node, and
       // TalkBack stops at the Views in it as in a View layout (F4b).
-      // A holder View with no size gives the Views drawn outside of it in its place. The first
-      // takes the place of the holder, and the rest follow it in View order, as [withoutHidden]
-      // does.
+      // A holder View with no size gives the Views drawn outside of it, so the node of the holder
+      // is kept as a hidden one, which has its place in the order.
       val coordinates = node.layoutInfo.coordinates
-      return viewNodes(holder).mapIndexed { index, it ->
-        val views = it.clippedBy(full = fullBoundsInWindow(coordinates), visible = coordinates.boundsInWindow().toRect())
-        if (index == 0) views.copy(traversalPosition = positions[node.id]) else views
-      }
+      return A11yNode(
+        info = info,
+        bounds = node.boundsInWindow.toRect(),
+        children = viewNodes(holder).map {
+          it.clippedBy(full = fullBoundsInWindow(coordinates), visible = coordinates.boundsInWindow().toRect())
+        },
+        source = NodeSource.Compose(role = null, isHidden = true),
+        key = ComposeKey(root, node.id),
+        traversalBefore = traversalBefore(node),
+      ).also { if (node.id == start.id) captured = it }
     }
     val bounds = node.boundsInWindow.toRect()
     val semantics = SemanticsReads(node)
     val children = if (semantics.clearsChildren) {
       mutableListOf()
     } else {
-      node.children.flatMap(::build).toMutableList()
+      node.children.mapNotNull(::build).toMutableList()
     }
     // Read first among the children.
     semantics.contentDescriptionChild?.let { description ->
@@ -73,20 +86,22 @@ internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
         }
       children.add(0, A11yNode(info = factsOf(childInfo), bounds = bounds, children = emptyList(), source = semantics.contentDescriptionChildSource))
     }
-    return listOf(
-      A11yNode(
-        info = info,
-        bounds = bounds,
-        children = children,
-        source = semantics.source,
-        traversalPosition = positions[node.id],
-        isClipped = node.layoutInfo.coordinates.let { !it.boundsInWindow().toRect().contains(fullBoundsInWindow(it)) },
-      ),
-    )
+    return A11yNode(
+      info = info,
+      bounds = bounds,
+      children = children,
+      source = semantics.source,
+      key = ComposeKey(root, node.id),
+      traversalBefore = traversalBefore(node),
+      isClipped = node.layoutInfo.coordinates.let { !it.boundsInWindow().toRect().contains(fullBoundsInWindow(it)) },
+    ).also { if (node.id == start.id) captured = it }
   }
   // The holder of an AndroidView whose node Compose gives no node info, such as one covered by
   // another, is not given to screen readers either (F4c).
-  return build(start).map { it.copy(ordersTraversal = true) }
+  val tree = build(unmergedRoot)
+  // Compose may give no node info for a node around the captured one, which is then not in [tree].
+  val capturedNode = captured ?: build(start) ?: return null
+  return ComposeTree(root = tree?.takeIf { captured != null } ?: capturedNode, captured = capturedNode)
 }
 
 private fun ComposeRect.toRect() =
@@ -204,22 +219,3 @@ internal const val CONTENT_DESCRIPTION_CHILD_ID = 2_000_000_000
 
 internal fun SemanticsNode.findById(id: Int): SemanticsNode? =
   if (this.id == id) this else children.firstNotNullOfOrNull { it.findById(id) }
-
-/**
- * Position of each node id in the order Compose reports to screen readers. Compose links the
- * nodes only when there are two or more, so a screen with one focus stop has no positions.
- */
-internal fun traversalPositions(infos: Map<Int, AccessibilityNodeInfo>): Map<Int, Int> {
-  val next = infos.mapNotNull { (id, info) ->
-    info.extras.takeIf { it.containsKey(TRAVERSAL_BEFORE) }?.let { id to it.getInt(TRAVERSAL_BEFORE) }
-  }.toMap()
-  val linkedTo = next.values.toSet()
-  val head = next.keys.firstOrNull { it !in linkedTo } ?: return emptyMap()
-  val positions = mutableMapOf<Int, Int>()
-  var current: Int? = head
-  while (current != null && current !in positions) {
-    positions[current] = positions.size
-    current = next[current]
-  }
-  return positions
-}

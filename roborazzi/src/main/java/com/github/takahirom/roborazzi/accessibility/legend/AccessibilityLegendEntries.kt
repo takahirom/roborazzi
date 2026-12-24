@@ -120,13 +120,16 @@ internal fun collectAccessibilityLegendEntries(
       val trees = when (source) {
         is LegendSource.View -> {
           walk.origin = source.origin
-          viewNodes(view = source.view)
+          viewNodes(view = source.view).also { walk.order = talkBackOrder(it) }
         }
 
         is LegendSource.Compose -> {
           val nodeBounds = source.node.boundsInWindow
           walk.origin = Rect(nodeBounds.left.roundToInt(), nodeBounds.top.roundToInt(), 0, 0)
-          buildComposeTree(startNode = source.node)
+          val tree = buildComposeTree(startNode = source.node)
+          // From the whole root, as the nodes captured can be linked through ones that are not.
+          walk.order = talkBackOrder(listOfNotNull(tree?.root))
+          listOfNotNull(tree?.captured)
         }
       }
       trees.forEach { tree -> collectStops(tree = tree, walk = walk) }
@@ -143,6 +146,9 @@ internal sealed interface LegendSource {
 internal class LegendWalk(val screen: Rect) {
   /** Window coordinates of the captured image's top-left corner. */
   var origin = Rect()
+
+  /** The place of each node, by its key, in the order TalkBack reads them in (see [talkBackOrder]). */
+  var order: Map<Any, Int> = emptyMap()
   val entries = mutableListOf<AccessibilityLegendEntry>()
 }
 

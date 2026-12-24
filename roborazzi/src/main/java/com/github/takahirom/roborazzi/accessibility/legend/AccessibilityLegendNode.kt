@@ -14,10 +14,8 @@ import com.github.takahirom.roborazzi.accessibility.legend.NodeFacts.ActionKind
  *
  * The TalkBack rules read [info], and [source] for what TalkBack knows that [info] doesn't carry
  * in Robolectric. For Compose, [info] is the node info Compose builds from the unmerged semantics,
- * never the merged semantics. [traversalPosition] is the position Compose reports for screen
- * readers, null when Compose reports none for this node. [ordersTraversal] marks the root of a
- * Compose tree: the positions under it count from its own first node, and the whole tree is read
- * where it is in the tree around it. [bounds] is empty for a node that is out of view, such as
+ * never the merged semantics. [traversalBefore] is the [key] of the node Compose tells screen
+ * readers to read this one before, null when it gives none (see [talkBackOrder]). [bounds] is empty for a node that is out of view, such as
  * scrolled out. [isClipped] is whether a parent, such as a scroll view, clips any of the node.
  */
 internal data class A11yNode(
@@ -25,8 +23,8 @@ internal data class A11yNode(
   val bounds: Rect,
   val children: List<A11yNode>,
   val source: NodeSource,
-  val traversalPosition: Int? = null,
-  val ordersTraversal: Boolean = false,
+  val key: Any = Any(),
+  val traversalBefore: Any? = null,
   val isClipped: Boolean = false,
 ) {
   // The rules call each other down the tree, so each is worked out once per node.

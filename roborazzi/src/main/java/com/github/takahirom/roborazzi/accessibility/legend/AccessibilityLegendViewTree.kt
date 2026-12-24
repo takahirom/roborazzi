@@ -15,8 +15,7 @@ private fun buildViewTree(view: View): A11yNode? {
   // View that is not important for accessibility, which the tree skips.
   if (view.visibility != View.VISIBLE || isTransparent(view)) return null
   if (hasCompose && view is ViewRootForTest) {
-    // The root node is never an AndroidView, so it gives one tree at most.
-    return buildComposeTree(startNode = view.semanticsOwner.unmergedRootSemanticsNode).singleOrNull()
+    return buildComposeTree(startNode = view.semanticsOwner.unmergedRootSemanticsNode)?.captured
       ?.clippedBy(full = boundsInWindow(view), visible = visibleBounds(view))
   }
   // An accessibility node provider can give no node for its View, and then TalkBack reaches

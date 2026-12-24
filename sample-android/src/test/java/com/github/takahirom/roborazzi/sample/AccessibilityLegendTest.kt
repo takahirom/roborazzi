@@ -1345,6 +1345,29 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun composeLegendTextFollowsTheTraversalOrderThroughAnElementOutsideOfTheCapturedNode() {
+    composeTestRule.setContent {
+      Column {
+        Column(modifier = Modifier.testTag("captured")) {
+          Text(text = "Third", modifier = Modifier.semantics { traversalIndex = 2f })
+          Text(text = "First", modifier = Modifier.semantics { traversalIndex = 0f })
+        }
+        Text(text = "Second", modifier = Modifier.semantics { traversalIndex = 1f })
+      }
+    }
+
+    val node = composeTestRule.onNodeWithTag("captured").fetchSemanticsNode()
+
+    assertEquals(
+      """
+      1. "First"
+      2. "Third"
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(node, RoborazziOptions())),
+    )
+  }
+
+  @Test
   fun composeLegendTextReadsTheViewsOfACapturedAndroidView() {
     // Compose hides the holder View of the AndroidView, the root of the captured tree here, but
     // TalkBack stops at the Views in it.

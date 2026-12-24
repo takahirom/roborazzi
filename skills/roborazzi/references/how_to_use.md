@@ -353,8 +353,9 @@ The legend follows the rules TalkBack uses to choose its focus stops and what it
 `AccessibilityNodeInfo` tree that TalkBack reads: the one of each View, so `AccessibilityDelegate`s are taken into
 account, and the one Compose builds for each node of its unmerged semantics tree. Views and Compose follow the same
 rules, so, as with TalkBack, a clickable element inside a merged row gets its own focus stop, and a dialog hides the
-screen below it. Compose content is ordered the way Compose reports to screen readers. Compose computes the order only
-while a screen reader is on, so the capture turns one on in Robolectric while it reads the tree and restores the
+screen below it. Compose content is ordered the way Compose reports to screen readers. Compose reports no order for some
+elements, such as a layout with only a content description, and TalkBack can read one before what is above it on the
+screen; the legend puts it where TalkBack does. Compose computes the order only while a screen reader is on, so the capture turns one on in Robolectric while it reads the tree and restores the
 previous state afterwards. The screenshot itself is taken before that. `RecyclerView` prepares its items for screen
 readers only when it binds them while one is on, as it always is with TalkBack, so the legend reads its items as they
 would be then.

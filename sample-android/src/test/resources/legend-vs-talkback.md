@@ -184,6 +184,22 @@ A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.
 | 3 | Right top |  | "Right top" |
 | 4 | Right bottom |  | "Right bottom" |
 
+## B11c-elements-without-traversal-order
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 |  |  | ⚠ NO LABEL |
+| 2 | Outer |  | "Outer" |
+| 3 | Inner |  | "Inner" |
+| 4 | Card |  | "Card" |
+| 5 | Before |  | "Before" |
+| 6 | Title |  | "Title" |
+| 7 | Subtitle |  | "Subtitle" |
+| 8 | One |  | "One" |
+| 9 | Two |  | "Two" |
+| 10 | View |  | "View" |
+| 11 | After |  | "After" |
+
 ## B12-lazy-column
 
 | # | TalkBack says | TalkBack hints | Legend |

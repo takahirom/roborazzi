@@ -25,6 +25,7 @@ import androidx.appcompat.widget.SwitchCompat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
@@ -323,6 +324,24 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
         Text("Right top")
         Text("Right bottom")
       }
+    }
+  },
+  A11yLegendPattern.Compose("B11c", "elements-without-traversal-order") {
+    // Compose gives TalkBack no order for the empty box and the columns with a description, so where
+    // TalkBack reads them comes from how it puts the others in order.
+    Column {
+      Text("Before")
+      Box(modifier = Modifier.size(48.dp).focusable())
+      Column(modifier = Modifier.semantics { contentDescription = "Outer" }) {
+        Column(modifier = Modifier.semantics { contentDescription = "Inner" }) { Text("Title") }
+        Text("Subtitle")
+      }
+      Column(modifier = Modifier.semantics { isTraversalGroup = true }) {
+        Text("One")
+        Column(modifier = Modifier.semantics { contentDescription = "Card" }) { Text("Two") }
+      }
+      AndroidView(factory = { TextView(it).apply { text = "View" } })
+      Text("After")
     }
   },
   A11yLegendPattern.Compose("B12", "lazy-column") {
