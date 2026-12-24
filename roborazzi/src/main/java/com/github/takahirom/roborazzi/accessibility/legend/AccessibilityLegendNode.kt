@@ -121,7 +121,7 @@ internal data class NodeFacts(
   val actions: List<Action>,
 ) {
   data class Range(val current: Float, val min: Float, val max: Float)
-  data class Collection(val rowCount: Int, val columnCount: Int)
+  data class Collection(val rowCount: Int, val columnCount: Int, val isHierarchical: Boolean)
   data class CollectionItem(val rowIndex: Int, val columnIndex: Int)
   data class Action(val kind: ActionKind, val label: String?)
 
@@ -185,7 +185,9 @@ internal fun factsOf(info: AccessibilityNodeInfo): NodeFacts = NodeFacts(
   isVisibleToUser = info.isVisibleToUser,
   liveRegion = info.liveRegion,
   rangeInfo = info.rangeInfo?.let { NodeFacts.Range(current = it.current, min = it.min, max = it.max) },
-  collectionInfo = info.collectionInfo?.let { NodeFacts.Collection(rowCount = it.rowCount, columnCount = it.columnCount) },
+  collectionInfo = info.collectionInfo?.let {
+    NodeFacts.Collection(rowCount = it.rowCount, columnCount = it.columnCount, isHierarchical = it.isHierarchical)
+  },
   collectionItemInfo = info.collectionItemInfo?.let {
     NodeFacts.CollectionItem(rowIndex = it.rowIndex, columnIndex = it.columnIndex)
   },

@@ -588,12 +588,19 @@ or an element that can be clicked but TalkBack passes over, as it has nothing to
 | 1 | Title 0, Detail 0, 1 of 2, In list, 2 items |  | "Title 0, Detail 0" · 1 of 2 |
 | 2 | Title 1, Detail 1, 2 of 2 |  | "Title 1, Detail 1" · 2 of 2 |
 
-## E11e-recycler-view-with-description
+## E11e-nested-recycler-views
 
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
-| 1 | Item 0, 1 of 2, In list Feed, 2 items |  | "Item 0" · 1 of 2 |
-| 2 | Item 1, 2 of 2 |  | "Item 1" · 2 of 2 |
+| 1 | Before |  | "Before" |
+| 2 | First row |  | "First row" |
+| 3 | Second row |  | "Second row" |
+| 4 | Item 0. 1 of 2. In list Feed. 2 items |  | "Item 0" · 1 of 2 |
+| 5 | Item 1. 2 of 2 |  | "Item 1" · 2 of 2 |
+| 6 | Third row. Out of list Feed |  | "Third row" |
+| 7 | Only item |  | "Only item" |
+| 8 | Last row |  | "Last row" |
+| 9 | After |  | "After" |
 
 ## E11c-lazy-column-rows-of-texts
 

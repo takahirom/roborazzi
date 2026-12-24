@@ -152,16 +152,36 @@ internal fun classNameRole(className: String): String? = when {
   else -> null
 }
 
-/** Such as "2 of 3" for an item of a collection with a single row or column. */
+/**
+ * Such as "2 of 3" for an item of a collection with a single row or column. TalkBack reads no position
+ * in a collection of one item, or in one with other collections inside, such as a list of carousels:
+ * only in the inner ones (E11e). It does for one marked as hierarchical.
+ */
 internal fun positionIn(collection: A11yNode, item: A11yNode): String? {
   val itemInfo = item.info.collectionItemInfo ?: return null
   val info = collection.info.collectionInfo ?: return null
+  if (info.rowCount * info.columnCount == 1) return null
+  if (!info.isHierarchical && collection.hasFlatCollectionInside()) return null
   return when {
     info.columnCount == 1 && info.rowCount > 0 -> "${itemInfo.rowIndex + 1} of ${info.rowCount}"
     info.rowCount == 1 && info.columnCount > 0 -> "${itemInfo.columnIndex + 1} of ${info.columnCount}"
     else -> null
   }
 }
+
+private fun A11yNode.hasFlatCollectionInside(): Boolean = children.any {
+  isFlatCollection(it) || it.hasFlatCollectionInside()
+}
+
+private fun isFlatCollection(node: A11yNode): Boolean =
+  isSeenCollection(node) && node.info.collectionInfo?.isHierarchical == false
+
+/**
+ * TalkBack doesn't see a collection that is not important for accessibility, such as a RadioGroup, so
+ * it reads no position in it.
+ */
+internal fun isSeenCollection(node: A11yNode): Boolean =
+  node.info.collectionInfo != null && node.info.isImportantForAccessibility
 
 internal fun entryOf(
   node: A11yNode,

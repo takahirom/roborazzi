@@ -61,11 +61,7 @@ internal fun collectVisibleStops(trees: List<A11yNode>, walk: LegendWalk) {
     } else if (isPassedOverClickable(node)) {
       stops += Stop(node = node, collection = collection, liveRegion = nodeLiveRegion, isPassedOver = true)
     }
-    // TalkBack doesn't see a collection that is not important for accessibility, such as a
-    // RadioGroup, so it reads no position in it.
-    val childCollection =
-      node.takeIf { it.info.collectionInfo != null && it.info.isImportantForAccessibility }
-        ?: collection
+    val childCollection = node.takeIf(::isSeenCollection) ?: collection
     // TalkBack reads the descendants with an actionable stop or a scroll item, but gives the texts
     // in a stop it can't act on, such as a group with a content description, stops of their own
     // (G4a).

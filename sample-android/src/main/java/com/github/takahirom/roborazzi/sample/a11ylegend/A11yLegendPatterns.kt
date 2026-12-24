@@ -835,22 +835,26 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       }
     }
   },
-  A11yLegendPattern.Views("E11e", "recycler-view-with-description") { context ->
-    // A short list with a description of its own.
-    RecyclerView(context).apply {
-      contentDescription = "Feed"
-      layoutManager = LinearLayoutManager(context)
-      adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-          object : RecyclerView.ViewHolder(label(context, "").apply { setPadding(0, 32, 0, 32) }) {}
-
-        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-          (holder.itemView as TextView).text = "Item $position"
-        }
-
-        override fun getItemCount() = 2
-      }
-    }
+  // A list with lists inside, a list with a description, and a list of one item.
+  A11yLegendPattern.Views("E11e", "nested-recycler-views") { context ->
+    val feed = shortList(context, LinearLayoutManager.HORIZONTAL, listOf(label(context, "Item 0"), label(context, "Item 1")))
+    feed.contentDescription = "Feed"
+    val single = shortList(context, LinearLayoutManager.HORIZONTAL, listOf(label(context, "Only item")))
+    column(
+      context,
+      label(context, "Before"),
+      shortList(
+        context,
+        LinearLayoutManager.VERTICAL,
+        listOf(
+          label(context, "First row"),
+          column(context, label(context, "Second row"), feed),
+          column(context, label(context, "Third row"), single),
+          label(context, "Last row"),
+        ),
+      ),
+      label(context, "After"),
+    )
   },
   A11yLegendPattern.Compose("E11c", "lazy-column-rows-of-texts") {
     // The same in a LazyColumn.
@@ -1119,3 +1123,18 @@ private fun linear(context: Context, orientation: Int, children: Array<out View>
     this.orientation = orientation
     children.forEach(::addView)
   }
+
+/** A list that shows [items], each as a row or a column of its own. */
+private fun shortList(context: Context, orientation: Int, items: List<View>) = RecyclerView(context).apply {
+  layoutManager = LinearLayoutManager(context, orientation, false)
+  adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+    override fun getItemViewType(position: Int) = position
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+      object : RecyclerView.ViewHolder(items[viewType].apply { setPadding(24, 32, 24, 32) }) {}
+
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
+
+    override fun getItemCount() = items.size
+  }
+}
