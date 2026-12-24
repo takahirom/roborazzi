@@ -700,9 +700,8 @@ Please refer to [Accessibility Check](https://github.com/takahirom/roborazzi/blo
 
 ## Accessibility legend
 
-The `AccessibilityLegend` capture type (experimental) renders the screenshot next to a legend of the elements a screen
-reader focuses, numbered in traversal order. It is recorded and verified like any other screenshot, so a changed label,
-role, state or order shows up as a golden diff.
+`AccessibilityLegend` (experimental) puts a numbered list next to the screenshot: what a screen reader focuses, in order.
+Use it to spot missing labels and wrong roles in review. Changes show up as golden diffs.
 
 ```kotlin
 composeTestRule.onRoot().captureRoboImage(
@@ -714,67 +713,30 @@ composeTestRule.onRoot().captureRoboImage(
 
 <img src="https://github.com/user-attachments/assets/0a05ee3d-befb-46ca-8554-187df0dacd53" alt="Accessibility legend example" width="600" />
 
-For each element the legend shows:
+### What it shows
 
-- the label: content description or text; for a clickable container, the texts of its descendants;
-- the role (Button, Checkbox, Switch, Tab, Slider, Heading, EditText, …), the state (checked, selected, disabled,
-  collapsed or expanded, or a state description) and the value of sliders and progress bars;
-- the actions: `clickable`, click and long click labels, custom actions and links in text, and `not clickable` for an
-  element such as a selected tab, which does nothing when tapped;
-- for text fields, the value, hint, error and whether it is a password;
-- live regions and pane titles;
-- `⚠ NO LABEL` for an element that TalkBack can focus or act on, but that has no label;
-- the position in a list or a group, such as `2 of 3` for the second of three tabs.
+| Item | Examples |
+|---|---|
+| Label | content description, text, or `⚠ NO LABEL` if there is none |
+| Role | `Button`, `Switch`, `Tab`, `Heading` |
+| State and value | `checked`, `disabled`, `30 percent.` |
+| Actions | `clickable`, `not clickable`, `long click`, custom actions, links |
+| Text field | value, hint, error, password |
+| Position | `2 of 3` |
+| Other | live region, pane title |
 
-The legend lists only the elements in the captured image, so every number has its frame. An element that is partly in the
-image is listed too, with the texts in the image as its label, or the texts that are cut off when there are no others. To
-check the elements further down a screen that scrolls, capture it scrolled or with a taller size.
+### What to know
 
-The numbers sit in a column next to the screenshot, so they don't cover the UI. Colors come from a hash of the element's
-text, so inserting an element rarely recolors the others.
+- **Requirements**: Android with Robolectric, API 26 or higher.
+- **Accuracy**: close to TalkBack, but not an exact copy. Check important screens with TalkBack too.
+- **Range**: only elements in the image. For the rest of a scrolling screen, scroll it or capture it with a taller size.
+- **Compose UI updates**: if the capture fails and names a missing Compose internal, update Roborazzi or report it.
 
-The legend is there to help you notice accessibility problems, such as a missing label, while you review a screenshot. It
-is close to what TalkBack reads, but it is not an exact copy of it, so check important screens with TalkBack too.
+### Not supported
 
-The legend follows the rules TalkBack uses to choose its focus stops and what it reads for each one, applied to the
-`AccessibilityNodeInfo` tree that TalkBack reads: the one of each View, so `AccessibilityDelegate`s are taken into
-account, and the one Compose builds for each node of its unmerged semantics tree. Views and Compose follow the same
-rules, so, as with TalkBack, a clickable element inside a merged row gets its own focus stop, and a dialog hides the
-screen below it. Compose content is ordered the way Compose reports to screen readers. Compose reports no order for some
-elements, such as a layout with only a content description, and TalkBack can read one before what is above it on the
-screen; the legend does the same. Compose computes the order only while a screen reader is on, so the capture turns one on in Robolectric while it reads the tree and restores the
-previous state afterwards. The screenshot itself is taken before that. `RecyclerView` prepares its items for screen
-readers only when it binds them while one is on, as it always is with TalkBack, so the legend adds what `RecyclerView`
-gives them then. It doesn't bind them again, so it doesn't show what your adapter sets only while a screen reader is on.
-
-The legend doesn't run TalkBack. Its focus stops, labels, states and actions are checked against TalkBack 16 recordings
-of the patterns in the `sample-android` module (see `scripts/talkback-oracle`), not word for word. For a list longer
-than the screen, only the items on the screenshot are checked. It works on Android with Robolectric on API 26 or higher
-only.
-
-The legend reads a few internals of Compose UI. If your version of Compose UI doesn't have one it needs, the capture fails
-and names the internal and the version, instead of drawing a legend that could be wrong. Please update Roborazzi, or
-report it if the latest version fails too.
-
-Known limitations:
-
-- TalkBack scrolls a list or a scroll view and reads the elements outside of the screen too. The legend doesn't list
-  them, so a missing label on one of them is not reported.
-- A View that is a live region announces the changes of its children too, so the legend shows it on the focus stops
-  inside it. Compose announces a change from the node that changed, so a Compose live region is shown only on a focus
-  stop that declares it. The recordings check where TalkBack stops in a live region, not what it says when the region
-  changes.
-- A `ListView` or a `GridView` is not read as a list: its items get no position and no click action. Like
-  `RecyclerView`, it prepares its items for screen readers only when it binds them while one is on, but the legend
-  doesn't redo that for it.
-- Views that expose virtual children through their own `AccessibilityNodeProvider` (for example charts or custom
-  widgets) are not expanded: their virtual children don't appear in the legend.
-- A View is read in the order of the View tree: `accessibilityTraversalBefore` and `accessibilityTraversalAfter` are not
-  taken into account.
-
-The legend shows the position only in a list or a group with a single row or column. TalkBack also says the size of a
-list ("In list, 30 items"), and its description, when the focus moves into it from outside; the legend leaves that
-out, as it depends on where the focus comes from.
+- **Virtual children**: elements a View exposes through its own `AccessibilityNodeProvider`, such as chart points.
+- **Custom View order**: `accessibilityTraversalBefore` and `accessibilityTraversalAfter`.
+- **`ListView` and `GridView`**: item positions, and clicks set with `setOnItemClickListener`.
 
 ## Roborazzi options
 
