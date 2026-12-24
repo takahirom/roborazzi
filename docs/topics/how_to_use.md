@@ -356,8 +356,8 @@ screen below it. Compose content is ordered the way Compose reports to screen re
 elements, such as a layout with only a content description, and TalkBack can read one before what is above it on the
 screen; the legend puts it where TalkBack does. Compose computes the order only while a screen reader is on, so the capture turns one on in Robolectric while it reads the tree and restores the
 previous state afterwards. The screenshot itself is taken before that. `RecyclerView` prepares its items for screen
-readers only when it binds them while one is on, as it always is with TalkBack, so the legend reads its items as they
-would be then.
+readers only when it binds them while one is on, as it always is with TalkBack, so the legend adds what `RecyclerView`
+gives them then. It doesn't bind them again, so it doesn't show what your adapter sets only while a screen reader is on.
 
 The legend doesn't run TalkBack. Its focus stops, labels, states and actions are checked against TalkBack 16 recordings
 of the patterns in the `sample-android` module (see `scripts/talkback-oracle`), not word for word. For a list longer

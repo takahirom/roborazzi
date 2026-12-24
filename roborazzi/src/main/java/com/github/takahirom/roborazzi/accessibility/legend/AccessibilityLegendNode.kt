@@ -76,11 +76,10 @@ internal sealed interface NodeSource {
   data class Compose(val role: String?, val isHidden: Boolean) : NodeSource
 
   /**
-   * [text] is what a TextView shows, null for other Views: TalkBack reads it as the value of an
-   * EditText. [labeledBy] is the text of the View that names this one with android:labelFor, which
+   * [labeledBy] is the text of the View that names this one with android:labelFor, which
    * Android links in the node info only through a service connection.
    */
-  data class View(val text: CharSequence?, val labeledBy: String?) : NodeSource
+  data class View(val labeledBy: String?) : NodeSource
 }
 
 /**

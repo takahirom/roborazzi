@@ -575,6 +575,57 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun viewLegendTextShowsTheValueOfAFieldThatADelegateReplaces() {
+    // TalkBack reads the text of the node info, which a delegate can change.
+    composeTestRule.runOnUiThread {
+      composeTestRule.activity.setContentView(
+        EditText(composeTestRule.activity).apply {
+          hint = "Code"
+          setText("secret")
+          ViewCompat.setAccessibilityDelegate(this, object : AccessibilityDelegateCompat() {
+            override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
+              super.onInitializeAccessibilityNodeInfo(host, info)
+              info.text = "replaced"
+            }
+          })
+        },
+      )
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+    val text = accessibilityLegendText(RoboComponent.View(content, RoborazziOptions()))
+
+    assertEquals(text, true to false, text.contains("replaced") to text.contains("secret"))
+  }
+
+  @Test
+  fun legendStopShowsNoClickLabelsForADisabledStop() {
+    composeTestRule.runOnUiThread {
+      composeTestRule.activity.setContentView(
+        TextView(composeTestRule.activity).apply {
+          text = "More"
+          isEnabled = false
+          // Android gives a disabled View no click actions itself.
+          ViewCompat.setAccessibilityDelegate(this, object : AccessibilityDelegateCompat() {
+            override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
+              super.onInitializeAccessibilityNodeInfo(host, info)
+              info.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat(AccessibilityNodeInfoCompat.ACTION_CLICK, "Open"))
+              info.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat(AccessibilityNodeInfoCompat.ACTION_LONG_CLICK, "Copy"))
+            }
+          })
+        },
+      )
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+    val stop = accessibilityLegendStops(RoboComponent.View(content, RoborazziOptions())).single()
+
+    assertEquals(emptyList<String>() to false, stop.actions to stop.hasAction)
+  }
+
+  @Test
   fun viewLegendTextShowsTheValueOfAFieldThatIsTheSameAsItsHint() {
     // TalkBack reads the typed text of a field and only reads the hint of an empty one.
     composeTestRule.runOnUiThread {

@@ -36,18 +36,14 @@ internal fun fieldLabel(node: A11yNode): String? {
   if (source is NodeSource.Compose) node.info.contentDescription.toLabel()?.let { return it }
   descendantTexts(node).takeIf { it.isNotEmpty() }?.let { return it.joinToString(", ") }
   hintOf(node.info)?.let { return it }
-  val emptyTextView = source is NodeSource.View && source.text?.isEmpty() == true
-  return if (emptyTextView) node.info.contentDescription.toLabel() else null
+  val emptyView = source is NodeSource.View && fieldValue(node) == null
+  return if (emptyView) node.info.contentDescription.toLabel() else null
 }
 
 internal fun hintOf(info: NodeFacts): String? = info.hintText.toLabel()
 
-internal fun fieldValue(node: A11yNode): String? {
-  val text = (node.source as? NodeSource.View)?.text ?: node.info.text
-  // TalkBack doesn't read the characters of a password.
-  if (node.info.isPassword) return text?.takeIf { it.isNotEmpty() }?.let { "•".repeat(it.length) }
-  return text.toLabel()
-}
+/** The typed text. An empty field gives its hint as the text. */
+internal fun fieldValue(node: A11yNode): String? = node.info.text.takeUnless { node.info.isShowingHintText }.toLabel()
 
 internal fun stateDescriptionOf(info: NodeFacts): String? =
   info.stateDescription.toLabel()?.takeUnlessSameValue(info.rangeInfo?.current)
@@ -70,13 +66,14 @@ internal fun ownStates(info: NodeFacts): List<String> = buildList {
   if (info.has(ActionKind.Collapse)) add("expanded")
 }
 
-/** What double tap and the other gestures do, as TalkBack hints at them. */
+/** What double tap and the other gestures do, as TalkBack hints at them, which it doesn't for a disabled stop. */
 internal fun actions(info: NodeFacts): List<String> = buildList {
   info.links.forEach { add("$LINK$it") }
   info.actions.forEach { action ->
     when (action.kind) {
-      ActionKind.Click -> action.label?.let { add("click: $it") }
+      ActionKind.Click -> action.label?.takeIf { info.isEnabled }?.let { add("click: $it") }
       ActionKind.LongClick -> when {
+        !info.isEnabled -> Unit
         action.label != null -> add("long click: ${action.label}")
         // Long press of a text field is the system text selection, not an action of the app.
         !info.isEditable -> add("long click")

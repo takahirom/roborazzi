@@ -4,7 +4,6 @@ import android.graphics.Rect
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
-import android.widget.TextView
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.recyclerview.widget.RecyclerView
@@ -28,10 +27,7 @@ private fun buildViewTree(view: View): A11yNode? {
     info = factsOf(info),
     bounds = if (visible.isEmpty) Rect() else full,
     children = childrenForAccessibility(view).flatMap(::viewNodes),
-    source = NodeSource.View(
-      text = (view as? TextView)?.text,
-      labeledBy = if (info.isEditable) labeledBy(view) else null,
-    ),
+    source = NodeSource.View(labeledBy = if (info.isEditable) labeledBy(view) else null),
     isClipped = !visible.contains(full),
   )
 }
