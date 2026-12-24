@@ -36,8 +36,24 @@ private const val RED = 0xffff0000.toInt()
 
 private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
 
+/** Reports as usual, then removes the result: the images are in the app's storage, so the report could not show them. */
 @OptIn(ExperimentalRoborazziApi::class)
-private val record = RoborazziOptions(taskType = RoborazziTaskType.Record)
+private val outOfTheReport = RoborazziOptions.ReportOptions(
+  captureResultReporter = object : RoborazziOptions.CaptureResultReporter {
+    override fun report(captureResult: CaptureResult, roborazziTaskType: RoborazziTaskType) {
+      val results = File(roborazziSystemPropertyResultDirectory())
+      val before = results.list().orEmpty().toSet()
+      try {
+        RoborazziOptions.CaptureResultReporter().report(captureResult, roborazziTaskType)
+      } finally {
+        results.listFiles().orEmpty().filter { it.name !in before }.forEach { check(it.delete()) { "Could not delete $it" } }
+      }
+    }
+  }
+)
+
+@OptIn(ExperimentalRoborazziApi::class)
+private val record = RoborazziOptions(taskType = RoborazziTaskType.Record, reportOptions = outOfTheReport)
 
 /** Records to the app's storage and returns the image, whatever the task type of the build is. */
 private fun recorded(capture: (File) -> Unit): Bitmap {
@@ -180,6 +196,7 @@ class AndroidRuntimeComposableTest {
     captureRoboImage(file, record) { Box(Modifier.size(40.dp).background(Color.Red)) }
     val verify = RoborazziOptions(
       taskType = RoborazziTaskType.Verify,
+      reportOptions = outOfTheReport,
       // Keeps the comparison images of this expected failure out of the build's output
       compareOptions = RoborazziOptions.CompareOptions(outputDirectoryPath = file.parent!!),
     )
