@@ -107,24 +107,32 @@ fun View.captureRoboImage(
 
     val activity = requireNotNull(targetView.context.getActivity()) { "View should have Activity" }
     val targetParent = targetView.parent as? ViewGroup
+    val targetIndex = targetParent?.indexOfChild(targetView) ?: -1
     val layoutParams = targetView.layoutParams
-    targetParent?.removeView(targetView)
-
     val viewGroup = activity.window.decorView
       .findViewById(android.R.id.content) as ViewGroup
-    viewGroup.addView(
-      targetView, ViewGroup.LayoutParams(
-        ViewGroup.LayoutParams.WRAP_CONTENT,
-        ViewGroup.LayoutParams.WRAP_CONTENT
-      )
-    )
-    InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+    try {
+      runOnMainThreadIfDevice {
+        targetParent?.removeView(targetView)
+        viewGroup.addView(
+          targetView, ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+          )
+        )
+      }
+      InstrumentationRegistry.getInstrumentation().waitForIdleSync()
 
-    // If we use Espresso.onView(), the image will have window background color.
-    targetView.drawToBitmap().captureRoboImage(file, roborazziOptions)
-    viewGroup.removeView(targetView)
-
-    targetParent?.addView(targetView, layoutParams)
+      // If we use Espresso.onView(), the image will have window background color.
+      runOnMainThreadIfDevice { targetView.drawToBitmap() }.captureRoboImage(file, roborazziOptions)
+    } finally {
+      runOnMainThreadIfDevice {
+        viewGroup.removeView(targetView)
+        layoutParams?.let { targetView.layoutParams = it }
+        // The parent may have lost children during the capture.
+        targetParent?.let { it.addView(targetView, targetIndex.coerceAtMost(it.childCount), layoutParams) }
+      }
+    }
   }
 }
 
@@ -169,21 +177,26 @@ fun captureRootsInternal(
   roborazziOptions: RoborazziOptions,
   file: File
 ) {
-  val uiTreeDump = writeUiTreeDumpIfEnabled(
-    serializationTree = {
+  // The tree reads the views lazily, so all of the dump has to be on the main thread.
+  val uiTreeDump = runOnMainThreadIfDevice {
+    writeUiTreeDumpIfEnabled(
+      serializationTree = {
+        RoboComponent.Screen(
+          rootsOrderByDepth = roots,
+          roborazziOptions = roborazziOptions.copy(captureType = UiTreeTraversalCaptureType())
+        )
+      },
+      goldenFile = file,
+      roborazziOptions = roborazziOptions,
+    )
+  }
+  capture(
+    rootComponent = runOnMainThreadIfDevice {
       RoboComponent.Screen(
         rootsOrderByDepth = roots,
-        roborazziOptions = roborazziOptions.copy(captureType = UiTreeTraversalCaptureType())
+        roborazziOptions = roborazziOptions
       )
     },
-    goldenFile = file,
-    roborazziOptions = roborazziOptions,
-  )
-  capture(
-    rootComponent = RoboComponent.Screen(
-      rootsOrderByDepth = roots,
-      roborazziOptions = roborazziOptions
-    ),
     roborazziOptions = roborazziOptions,
   ) { canvas ->
     var actualImageWritten = false
@@ -212,13 +225,17 @@ fun captureScreenIfMultipleWindows(
 ) {
   // We need to wait for the main looper to be idle because the dialogs will be added to the window
   // https://github.com/takahirom/roborazzi/issues/694
-  try {
-    ShadowLooper.shadowMainLooper().idle()
-  } catch (e: NoClassDefFoundError) {
-    // This should not happen if you are using Robolectric.
-    // If you have a use case where you need to capture the screen without Robolectric,
-    // let us know.
-    e.printStackTrace()
+  if (isOnAndroidRuntime()) {
+    Espresso.onIdle()
+  } else {
+    try {
+      ShadowLooper.shadowMainLooper().idle()
+    } catch (e: NoClassDefFoundError) {
+      // This should not happen if you are using Robolectric.
+      // If you have a use case where you need to capture the screen without Robolectric,
+      // let us know.
+      e.printStackTrace()
+    }
   }
 
   if (fetchRobolectricWindowRoots().size > 1) {
@@ -236,26 +253,33 @@ fun captureScreenIfMultipleWindows(
 
 @InternalRoborazziApi
 fun fetchRobolectricWindowRoots(): List<Root> {
+  if (isOnAndroidRuntime()) {
+    // The window of a stopped activity stays in the list, invisible and without a surface to copy.
+    return runOnMainThreadIfDevice { listActiveRoots().filter { it.decorView.isShown } }
+  }
   try {
-    val factory: Any = RootsOracle_Factory({ Looper.getMainLooper() })
-    val rootsOracle: Any = factory.javaClass.getMethod("get").invoke(factory)!!
-    // Invoke rootOracle.listActiveRoots() via reflection
-    @Suppress("INACCESSIBLE_TYPE") val listActiveRoots =
-      rootsOracle.javaClass.getMethod("listActiveRoots")
-    listActiveRoots.isAccessible = true
-    @Suppress("UNCHECKED_CAST", "INACCESSIBLE_TYPE") val roots: List<Root> =
-      (listActiveRoots.invoke(rootsOracle) as List<Root>)
-        // RootsOracle.listActiveRoots() returns roots ordered top-most first.
-        // Restore the window addition order (bottom-most first) so that the stable
-        // sort below keeps the correct z-order for windows of the same type.
-        // https://github.com/takahirom/roborazzi/issues/842
-        .reversed()
-        .sortedBy { it.windowLayoutParams.get()?.type }
-    return roots
+    return listActiveRoots()
   } catch (e: Throwable) {
     e.printStackTrace()
     return emptyList()
   }
+}
+
+private fun listActiveRoots(): List<Root> {
+  val factory: Any = RootsOracle_Factory({ Looper.getMainLooper() })
+  val rootsOracle: Any = factory.javaClass.getMethod("get").invoke(factory)!!
+  // Invoke rootOracle.listActiveRoots() via reflection
+  @Suppress("INACCESSIBLE_TYPE") val listActiveRoots =
+    rootsOracle.javaClass.getMethod("listActiveRoots")
+  listActiveRoots.isAccessible = true
+  @Suppress("UNCHECKED_CAST", "INACCESSIBLE_TYPE")
+  return (listActiveRoots.invoke(rootsOracle) as List<Root>)
+    // RootsOracle.listActiveRoots() returns roots ordered top-most first.
+    // Restore the window addition order (bottom-most first) so that the stable
+    // sort below keeps the correct z-order for windows of the same type.
+    // https://github.com/takahirom/roborazzi/issues/842
+    .reversed()
+    .sortedBy { it.windowLayoutParams.get()?.type }
 }
 
 fun Bitmap.captureRoboImage(

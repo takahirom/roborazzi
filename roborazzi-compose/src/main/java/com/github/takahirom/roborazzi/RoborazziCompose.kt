@@ -64,6 +64,15 @@ fun captureRoboImage(
 ) {
   if (!roborazziOptions.taskType.isEnabled()) return
   runWithRoborazziComposeActivity(roborazziComposeOptions, content) { activityScenario, configuredContent ->
+    if (isOnAndroidRuntime()) {
+      activityScenario.captureRoboImageOnAndroidRuntime(
+        file = file,
+        roborazziOptions = roborazziOptions,
+        doBeforeCapture = { roborazziComposeOptions.beforeCapture() },
+        content = { configuredContent() }
+      )
+      return@runWithRoborazziComposeActivity
+    }
     activityScenario.captureRoboImage(
       file = file,
       roborazziOptions = roborazziOptions,
@@ -91,9 +100,7 @@ fun runWithRoborazziComposeActivity(
     configuredContent: @Composable () -> Unit,
   ) -> Unit,
 ) {
-  val savedQualifiers = RuntimeEnvironment.getQualifiers()
-  val savedFontScale = RuntimeEnvironment.getFontScale()
-  try {
+  fun launchAndRun() {
     // Apply the environment before launch; changing it afterwards recreates the Activity.
     roborazziComposeOptions.applySetup()
     launchRoborazziActivity(roborazziComposeOptions) { activityScenario ->
@@ -105,6 +112,16 @@ fun runWithRoborazziComposeActivity(
         roborazziComposeOptions.afterCapture()
       }
     }
+  }
+  if (isOnAndroidRuntime()) {
+    // The options that change the environment are rejected there, so there is nothing to restore.
+    launchAndRun()
+    return
+  }
+  val savedQualifiers = RuntimeEnvironment.getQualifiers()
+  val savedFontScale = RuntimeEnvironment.getFontScale()
+  try {
+    launchAndRun()
   } finally {
     // Restore only after the scenario has closed, so cleanup does not recreate its activity.
     RuntimeEnvironment.setQualifiers(savedQualifiers)
@@ -154,7 +171,9 @@ private fun launchRoborazziActivity(
   return activityScenario.use { block(activityScenario) }
 }
 
+@OptIn(InternalRoborazziApi::class)
 internal fun createActivityScenario(theme: Int): ActivityScenario<out ComponentActivity> {
+  if (isOnAndroidRuntime()) return launchActivityOnAndroidRuntime()
   registerRoborazziActivityToRobolectricIfNeeded()
   return ActivityScenario.launch(
     RoborazziActivity.createIntent(
