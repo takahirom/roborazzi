@@ -159,12 +159,6 @@ adb shell am instrument -w \
   on an emulator or a real device, `adb pull` the files and rewrite the paths first.
 - The report is written to `app/build/reports/roborazzi-generated/index.html`.
 
-## The compare image
-
-The compare image puts three images side by side: reference image, diff, and actual. In the diff, pixels that
-differ are red and the others are the reference image, faded. The dp grid and the comparison styles of the
-JVM compare image are not drawn.
-
 ## What is not supported yet
 
 Compared with Roborazzi in unit tests, these are the main gaps:
@@ -197,8 +191,9 @@ These throw `UnsupportedOperationException` on an Android runtime:
 - Capture types other than the default screenshot, such as `Dump`
 
 These options are ignored on an Android runtime: `imageIoFormat` (beyond requiring PNG),
-`contextData` (no PNG metadata is written), `pixelBitConfig`, `comparisonStyle`, and the annotated
-image of the UI tree dump.
+`contextData` (no PNG metadata is written), and the annotated image of the UI tree dump.
+`pixelBitConfig` is used only while a view or a Compose node is drawn: the saved image is always
+`ARGB_8888`, and `Bitmap.captureRoboImage` ignores the option.
 
 Other limitations:
 

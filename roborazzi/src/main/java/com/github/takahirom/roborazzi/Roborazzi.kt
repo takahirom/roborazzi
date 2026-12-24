@@ -842,25 +842,23 @@ fun processOutputImageAndReportWithDefaults(
         golden = goldenCanvas as BitmapRoboCanvas,
         actual = actualCanvas as BitmapRoboCanvas,
         actualResizeScale = resizeScale,
+        // The display of the device, so a test whose runner does not register with AndroidX,
+        // which ApplicationProvider needs, can still compare.
+        oneDpPx = oneDpPx(Resources.getSystem(), resizeScale),
+        comparisonStyle = roborazziOptions.compareOptions.comparisonStyle,
       ) else AwtRoboCanvas.generateCompareCanvas(
         AwtRoboCanvas.Companion.ComparisonCanvasParameters.create(
           goldenCanvas = goldenCanvas as AwtRoboCanvas,
           newCanvas = actualCanvas as AwtRoboCanvas,
           newCanvasResize = resizeScale,
           bufferedImageType = bufferedImageType,
-          oneDpPx = run {
-            val dip = 1f
-            val r: Resources = ApplicationProvider.getApplicationContext<Context>().resources
-            val px = TypedValue.applyDimension(
-              TypedValue.COMPLEX_UNIT_DIP,
-              dip,
-              r.getDisplayMetrics()
-            )
-            (px * resizeScale).toFloat()
-          },
+          oneDpPx = oneDpPx(ApplicationProvider.getApplicationContext<Context>().resources, resizeScale),
           comparisonComparisonStyle = roborazziOptions.compareOptions.comparisonStyle
         )
       )
     }
   )
 }
+
+private fun oneDpPx(resources: Resources, resizeScale: Double): Float =
+  (TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 1f, resources.displayMetrics) * resizeScale).toFloat()
