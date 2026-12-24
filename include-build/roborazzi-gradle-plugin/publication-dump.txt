@@ -1,0 +1,46 @@
+publication pluginMaven
+  artifact io.github.takahirom.roborazzi:roborazzi-gradle-plugin:${VERSION}
+  dependency io.github.takahirom.roborazzi:roborazzi-core-jvm:${VERSION} scope=compile
+    exclusion junit:junit
+  dependency org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.6.3 scope=runtime
+  dependency org.webjars:webjars-locator-lite:0.0.6 scope=runtime
+  dependency org.webjars:materializecss:1.0.0 scope=runtime
+  dependency org.webjars:material-design-icons:4.0.0 scope=runtime
+  component io.github.takahirom.roborazzi:roborazzi-gradle-plugin:${VERSION}
+  variant apiElements
+    attribute org.gradle.category=library
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.jvm.version=11
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-api
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
+      exclude junit:junit
+    file roborazzi-gradle-plugin-${VERSION}.jar url=roborazzi-gradle-plugin-${VERSION}.jar
+  variant runtimeElements
+    attribute org.gradle.category=library
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.jvm.version=11
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
+    dependency org.webjars:webjars-locator-lite requires=0.0.6
+    dependency org.webjars:materializecss requires=1.0.0
+    dependency org.webjars:material-design-icons requires=4.0.0
+    dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
+      exclude junit:junit
+    file roborazzi-gradle-plugin-${VERSION}.jar url=roborazzi-gradle-plugin-${VERSION}.jar
+  variant sourcesElements
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.usage=java-runtime
+    file roborazzi-gradle-plugin-${VERSION}-sources.jar url=roborazzi-gradle-plugin-${VERSION}-sources.jar
+
+publication roborazziPluginMarkerMaven
+  artifact io.github.takahirom.roborazzi:io.github.takahirom.roborazzi.gradle.plugin:${VERSION}
+  packaging pom
+  dependency io.github.takahirom.roborazzi:roborazzi-gradle-plugin:${VERSION} scope=compile

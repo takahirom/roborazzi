@@ -1174,7 +1174,10 @@ delay, it pauses the Compose main clock and drives it frame by frame, so interme
 frames are captured with faithful timing. Interactions in the block run with the clock paused;
 call `delay()` in the scope to advance virtual time while frames are recorded. After the block
 returns, recording continues until the UI settles, so a block that only performs a click still
-records the whole animation the click starts.
+records the whole animation the click starts. The UI counts as settled once it has stayed
+unchanged for more than three frames (48ms with a Compose test), because an animation usually shows
+its first change only that long after the state change that starts it. The unchanged frames at the end are
+dropped.
 
 ```kotlin
 @OptIn(ExperimentalRoborazziApi::class)
@@ -1197,10 +1200,44 @@ fun recordVideo() {
 }
 ```
 
+Tests that use `runComposeUiTest { }` instead of a `ComposeTestRule` call the same functions and
+pass the test (`this`) where those take the rule. `setup` runs before the first frame, so content
+set there has its entrance animations (the animations that start when it appears) recorded. The
+node is looked up again for every frame, so you can take it before `setup` sets the content. To
+record a single node instead of the whole root, use `onNodeWithTag(...)` in place of `onRoot()`:
+
+```kotlin
+@OptIn(ExperimentalRoborazziApi::class, ExperimentalTestApi::class)
+@Test
+fun recordVideoWithRunComposeUiTest() = runComposeUiTest {
+  onRoot().recordRoboVideo(
+    composeUiTest = this,
+    filePath = "build/outputs/roborazzi/video.gif",
+    setup = { setContent { AnimatedBoxContent() } },
+  ) {
+    onNodeWithTag("toggle").performClick()
+    delay(300)
+  }
+}
+```
+
+You can also call `setContent` before `recordRoboVideo` instead of in `setup`. The content is
+recorded the same way, but the test clock advances on its own until the UI is idle, so its entrance
+animations have already finished in the first frame. Use that when you only need what happens in
+the block (such as the toggle animation above), and use `setup` when the video should start with the
+content appearing.
+
+Like the `ComposeTestRule` functions, these functions do nothing when no Roborazzi task is enabled
+(for example, in a plain `test` run): neither `setup` nor the block runs. Content set in `setup` is
+then not there, so don't assert on it after the recording. Content set before `recordRoboVideo` is
+still there.
+
 - `RoboVideoOptions`: `fps` (default `10`), `settleTimeoutMillis` (additional virtual time to
-  keep recording while the UI is still changing after the block ends; default `3000`), and
+  keep recording while the UI is still changing after the block ends; default `3000`; an
+  infinite animation never settles, so it is recorded until this timeout), and
   `backgroundColor` (ARGB fill for the fixed recording viewport when frames have different
-  sizes; default white).
+  sizes; default white), and `onAdvanceTime` (called with each step before the recording
+  advances virtual time; see below).
 - **Output format is chosen by the file extension:** `.gif` produces a GIF (256 colors; the
   default), `.png` a lossless, full-color APNG (Animated PNG) -- prefer `.png` when color
   fidelity matters. Only these animated-image formats are supported for now; the "video" name
@@ -1209,9 +1246,13 @@ fun recordVideo() {
 - GIF stores frame delays in centiseconds (10ms resolution), so prefer an `fps` whose frame step
   (`1000 / fps`) is a multiple of 10ms (e.g. 10, 20, 25, 50) for exact GIF timing. APNG encodes
   the step exactly.
-- The API is experimental (`@ExperimentalRoborazziApi`) and currently only supports recording:
-  when the Roborazzi task runs in compare/verify mode it is a complete no-op -- the block is not
-  executed and no image is recorded or verified.
+- Every frame plays back for one frame step. When you `delay()` by a time that is not a multiple
+  of the step, the last step is shorter but still plays for a full step, so that part plays
+  slower. Delay by multiples of `1000 / fps` (for example `delay(300)` at fps 10) to keep
+  playback even.
+- The Compose test clock draws a new frame only every 16ms, so an `fps` above 64 (a step below
+  16ms) adds duplicate frames, not new ones.
+- The API is experimental (`@ExperimentalRoborazziApi`).
 
 `recordScreenRoboVideo()` records all window roots instead of a single node, mirroring how
 `captureScreenRoboImage()` relates to `captureRoboImage()`. Prefer it when you want a stable,
@@ -1227,6 +1268,34 @@ recordScreenRoboVideo(
 ) {
   composeTestRule.onNodeWithTag("toggle").performClick()
   delay(300)
+}
+```
+
+To record an Activity with `runComposeUiTest`-style tests, use `runAndroidComposeUiTest<MyActivity>`
+and `recordScreenRoboVideo()`. It also records classic Views next to Compose, and Espresso
+clicks work in the block. The Activity is launched before your test body runs, so an entrance
+animation has already finished by the first frame. View animators such as `ObjectAnimator` are not
+recorded step by step: with Robolectric's default (not paused) Choreographer, each frame advances
+the clock and runs right away, so they jump to their end value at the next frame. This also
+happens outside a recording and with a `ComposeTestRule`. To record an entrance animation, start
+without an Activity and launch it in `setup`:
+
+```kotlin
+@OptIn(ExperimentalRoborazziApi::class, ExperimentalTestApi::class)
+@Test
+fun recordActivityEntrance() = runEmptyComposeUiTest {
+  var scenario: ActivityScenario<MyActivity>? = null
+  try {
+    recordScreenRoboVideo(
+      composeUiTest = this,
+      filePath = "build/outputs/roborazzi/entrance.gif",
+      setup = { scenario = ActivityScenario.launch(MyActivity::class.java) },
+    ) {
+      delay(500)
+    }
+  } finally {
+    scenario?.close()
+  }
 }
 ```
 
@@ -1249,6 +1318,138 @@ recordScreenRoboVideo(
   delay(1000)
 }
 ```
+
+### Record without a Compose test
+
+A test that launches its Activity with `ActivityScenario` and has neither a `ComposeTestRule` nor
+`runComposeUiTest { }` passes `NoComposeTestEnvironment` instead. Both classic Views and Compose
+content are recorded:
+
+```kotlin
+@OptIn(ExperimentalRoborazziApi::class)
+@Test
+fun recordWithoutComposeTest() {
+  ActivityScenario.launch(MyActivity::class.java).use { scenario ->
+    recordScreenRoboVideo(
+      environment = NoComposeTestEnvironment,
+      filePath = "build/outputs/roborazzi/video.gif",
+    ) {
+      scenario.onActivity { it.findViewById<View>(R.id.button).performClick() }
+      delay(300)
+    }
+  }
+}
+```
+
+To record a single View, use `view.recordRoboVideo(NoComposeTestEnvironment) { }`. Like
+`view.captureRoboImage()`, it doesn't include dialogs or other windows.
+
+- **Click with `performClick()`, not Espresso's `click()`**, which moves the clock by about 300ms,
+  so the video misses the start of the animation.
+- **If the test hangs on content that animates forever** (or an open Compose `Popup`), call
+  `ShadowChoreographer.setPaused(true)` after launching the Activity and before showing that
+  content. Robolectric otherwise never becomes idle.
+
+### Advance your app's clocks with the recording
+
+The recording advances the Compose main clock (if you pass a Compose test) and the Robolectric main
+Looper, but not clocks it doesn't know about, such as the `TestCoroutineScheduler` behind your app's coroutines. Work your
+app schedules with `delay` then doesn't run during the recording, and after it the app lags behind
+the UI by the recorded time. `onAdvanceTime` is called with each step before the recording advances
+virtual time, in `delay()` and while it waits for the UI to settle, so you can advance those clocks
+by the same amount:
+
+```kotlin
+val appDispatcher = StandardTestDispatcher() // the dispatcher you inject into your app
+
+recordScreenRoboVideo(
+  composeRule = composeTestRule,
+  filePath = "build/outputs/roborazzi/video.gif",
+  videoOptions = RoboVideoOptions(
+    onAdvanceTime = { stepMillis ->
+      appDispatcher.scheduler.advanceTimeBy(stepMillis)
+      // advanceTimeBy doesn't run work due exactly at the new time
+      appDispatcher.scheduler.runCurrent()
+    },
+  ),
+) {
+  composeTestRule.onNodeWithTag("toggle").performClick()
+  delay(300)
+}
+```
+
+If your Compose rule was created with the same dispatcher (`createComposeRule(appDispatcher)`),
+advancing it in the hook also advances the Compose main clock, and the recording advances the main
+clock only by the rest of the step. Don't idle the main Looper or call `waitForIdle` in the hook. It
+is also better not to move the main Looper's clock in it: with `NoComposeTestEnvironment` only one
+UI frame then runs per step, so animations start late. An exception thrown from it fails the
+recording.
+
+### Compare and verify videos
+
+`compareRoborazzi*` and `verifyRoborazzi*` record the video again and compare it with the golden
+frame by frame, like a screenshot:
+
+- Frames are matched by index. A frame whose pixels differ (judged by your
+  `RoborazziOptions.compareOptions`), a different frame count, a different frame size, or a
+  different frame delay makes the video changed.
+  Frames are not re-aligned: if a frame is inserted, every later frame is compared with the
+  golden frame one position earlier, so the later frames are changed unless they happen to look
+  the same (for example, the settled frames at the end).
+- When the video changed, a `_compare` video and an `_actual` video are written next to the
+  golden (or to the compare output directory). Each `_compare` frame shows golden | diff | actual,
+  a header with the frame number, its time and its verdict, and a strip at the bottom that marks
+  every changed frame (red), every frame present on one side only (orange), and the current frame
+  (blue border). The log also lists the changed frames with their time.
+
+  <img width="600" alt="A _compare video: golden, diff and actual side by side, with a strip at the bottom that marks the changed frames" src="https://github.com/user-attachments/assets/567b9921-af5d-4efb-b2d3-222369ea9dc2" />
+
+- `verifyRoborazzi*` fails when the video changed or the golden is missing. `*AndRecord` tasks
+  overwrite the golden with the new video when it changed.
+- If the block throws while comparing or verifying, nothing is written and the exception is
+  rethrown.
+- **Ripples follow Robolectric's clock while a video is recorded (experimental).** Ripples animate
+  on the RenderThread. With Robolectric's native graphics, the RenderThread follows the host's real
+  time instead of Robolectric's clock
+  ([robolectric/robolectric#11973](https://github.com/robolectric/robolectric/issues/11973); seen on
+  Robolectric 4.16.1 and later), so a ripple (including the one a Material `Button` shows when
+  clicked) would progress differently in each run and verifying its video would fail. While
+  recording, Roborazzi passes the frame time from Robolectric's clock to the RenderThread instead,
+  so the same recording gives the same video in every run.
+  - A ripple's sparkle pattern depends on Robolectric's current time. Recording the same
+    interaction at a different point in a test, for example after a recording or a `delay` added
+    before it, can give a different video.
+  - RenderThread animations that started before the recording jump ahead when it starts, so they
+    have usually finished by its first frame.
+  - Only ripples have been checked. `AnimatedVectorDrawable` and `AnimatedImageDrawable` (animated
+    GIF or WebP) also animate on the RenderThread and may still make videos differ between runs.
+  - Outside recordings, tests that run before the first recording in the test JVM keep Robolectric's
+    own behavior. The RenderThread never lets its time go back, so after a recording, later frames
+    in the same JVM get a time shifted ahead of the recording. On Robolectric before 4.17, their
+    RenderThread animations then follow Robolectric's clock instead of the host's time.
+  - If Roborazzi cannot do this with your Robolectric version or setup (for example, when a test
+    configures its own `HardwareRenderer` shadow, or runs in `LooperMode.Mode.LEGACY`), the
+    recording fails at its first frame, before it writes anything. The message names the Gradle
+    property `roborazzi.video.syncRenderThreadClock`; set it to `false` to record with Robolectric's
+    own behavior. When the tests don't run through the Roborazzi Gradle plugin (no plugin, or an
+    IDE that starts JUnit directly), set it as a system property of the test JVM, for example
+    `-Droborazzi.video.syncRenderThreadClock=false`.
+    See the [Gradle properties](https://takahirom.github.io/roborazzi/gradle-properties-options.html) page.
+  - Recordings that don't use the RenderThread are not affected: below SDK 29,
+    `GraphicsMode.Mode.LEGACY`, and `robolectric.pixelCopyRenderMode=software`.
+- Prefer `.png` for videos you verify. APNG is lossless. A GIF picks a 256-color palette for each
+  frame from that frame's pixels. The encoding is deterministic, so the same frame always gives the
+  same output. However, when part of a frame really changes, its palette changes too, and the
+  colors of unchanged areas (mostly anti-aliased edges) can shift. They then appear in the diff
+  image and count toward the frame's diff ratio. With a `changeThreshold` above zero, this can make
+  a small real change fail verification.
+- Whether the UI has settled after the block is always judged with Roborazzi's default image
+  comparator, independent of your `compareOptions`, so a lenient comparator does not cut the
+  recording short.
+
+### Record a video from a Compose Preview
+
+To record a video of a `@Preview` without writing a test, use `videoOptions` in `@RoboComposePreviewOptions`. See the "Record a video of a preview" section of the Compose Preview support page.
 
 <!-- end -->
 <!-- topic_preview_support -->
@@ -1568,6 +1769,7 @@ harness is function-scoped (`runDesktopComposeUiTest`), not rule-based.
 | `annotationFilter` (`@RoboPreviewInclude` / `@RoboPreviewExclude`) | ✅ | ✅ |
 | `@PreviewParameter` (`PreviewParameterProvider`, one capture per value) | ✅ | ✅ |
 | `@RoboComposePreviewOptions` (`manualClockOptions`, one test per variation) | ✅ | ✅ |
+| `@RoboComposePreviewOptions` (`videoOptions`, one animated image per entry) | ✅ | ✅ |
 | Custom JUnit `TestRule` around generated tests (`testRuleFactory`) | ✅ | ✅ |
 | Compose rule factory (`composeRuleFactory`) | ✅ | Not applicable (function-scoped harness) |
 | `@Preview` annotation options (`widthDp`/`heightDp`, `fontScale`, `showBackground`/`backgroundColor`, `locale`, `uiMode` dark bit) | ✅ (see below) | ✅ |
@@ -1612,6 +1814,28 @@ fun DelayedPreview() {
 ```
 
 This annotation enables capturing screenshots at specific time intervals, particularly useful for testing animated components or delayed state changes.
+
+### Record a video of a preview (experimental)
+
+Add `videoOptions` to `@RoboComposePreviewOptions` to record an animated image of a preview instead of its screenshot. This works for both the Android (Robolectric) and the Compose Desktop preview tests:
+
+```kotlin
+@RoboComposePreviewOptions(
+  videoOptions = [PreviewVideoOptions(durationMillis = 1000L, fps = 10)]
+)
+@Preview
+@Composable
+fun DelayedPreview() { /* ... */ }
+```
+
+- The preview's regular screenshot is not taken. Each entry records one video: the first is named `<name>_video.png`, and the next ones `<name>_video_2.png`, `<name>_video_3.png`, ..., like repeated `captureRoboImage()` calls. It is a lossless APNG (Animated PNG) by default, so verifying it flags only the pixels that really changed. Use `format = PreviewVideoFormat.GIF` for a smaller `.gif` file with 256 colors per frame.
+- `durationMillis` is the length of the clip in virtual time, and `fps` is the frame rate. The clock is paused and driven frame by frame, so the recording does not depend on wall-clock timing. The video also has a frame at 0ms, and every frame plays for one step, so the file plays one step longer than the recorded time: 1000ms at fps 10 has 11 frames and plays for 1100ms.
+- `durationMillis` is rounded up to a whole number of frame steps (1000 / `fps` ms), so the last frame is a full step like the others. For example, 1000ms at fps 30 (33ms steps) records 1023ms. 1000ms at fps 10, 20, 25 or 50 is kept as is.
+- GIF stores frame delays in 10ms units, so with GIF a 33ms step plays for 30ms. For exact GIF timing, use an `fps` whose step is a multiple of 10ms, such as 10, 20, 25 or 50. APNG keeps each step exactly.
+- The video shows the preview itself, framed the same way as the screenshot. On Android, as with the screenshot, frames taken while a dialog (or another window) is open show the whole screen, so the dialog appears in the video.
+- `compareRoborazzi*` and `verifyRoborazzi*` compare each video with its golden frame by frame, like a screenshot. See "Compare and verify videos" on the GIF and video page.
+- You can combine `videoOptions` with `manualClockOptions` to take screenshots too: `manualClockOptions` applies only to the screenshots (`<name>_TIME_<n>ms`), and each video starts at 0ms. `durationMillis` must be positive, and `fps` must be 1 to 100.
+- Recorded videos are kept by `roborazzi.cleanupOldScreenshots`, also in `verifyRoborazzi*` and `compareRoborazzi*` runs, which report each video like a screenshot.
 
 ## PreviewWrapper support
 
@@ -2075,16 +2299,6 @@ This option enables you to define the naming strategy for the recorded image. Th
 roborazzi.record.namingStrategy=testClassAndMethod
 ```
 
-### roborazzi.record.skipSavingUnchangedImage
-
-Experimental. When `true`, recording first reads the existing image at the output path and, if the new capture has exactly the same pixels, skips saving it and leaves the file untouched. The screenshot is still captured; only the image encode and the file write are skipped. This mainly speeds up formats with slow encoders such as lossless WebP. It only helps when the images are already on disk when recording (for example, committed to the repository); without an existing image, the image is saved as usual. It applies only to recording on its own. Recording combined with comparing or verifying doesn't use this option, because it already leaves the image untouched when the comparison finds no change. The default value is `false`. It will change to `true` soon; set `false` to keep saving every image.
-
-For PNG, the context data embedded in the file is compared too, so an image whose context data changed is saved again. Other changes that do not affect pixels are not applied, such as a different encoder setting for the same file path. Delete the image to force it to be saved again.
-
-```properties
-roborazzi.record.skipSavingUnchangedImage=true
-```
-
 ### roborazzi.record.image.png.writer
 
 **Experimental.** Selects the writer for PNG images. The default value is `imageio`. It will change to `roborazzi` soon; set `imageio` to keep the current writer.
@@ -2118,6 +2332,19 @@ never participates in image diffing and never fails verification.
 
 ```properties
 roborazzi.dumpUiTree=true
+```
+
+## roborazzi.video.syncRenderThreadClock
+
+While a video is recorded on Robolectric, Roborazzi makes animations that run on the RenderThread,
+such as ripples, follow Robolectric's clock, so the same recording gives the same video in every
+run. This is experimental, and the option may change. See [Record a video of the UI](https://takahirom.github.io/roborazzi/gif-and-video.html). If Roborazzi
+cannot do this with your Robolectric version or setup, the recording fails at its first
+frame, before it writes anything. Set this option to `false` to record with Robolectric's own behavior instead; then
+RenderThread animations may differ in every run. By default this option is set to true.
+
+```properties
+roborazzi.video.syncRenderThreadClock=false
 ```
 
 ## roborazzi.problemSeverity
@@ -2265,6 +2492,16 @@ See [Separate output directories per variant/target](build_setup.md#separate-out
 **A:** This is a known issue caused by variations in how graphics libraries render components on different platforms.
 As we've seen with [Now in Android](https://github.com/android/nowinandroid/issues/1242#issuecomment-2032962982), there are no guarantees for identical rendering across all environments. 
 To ensure more consistent results, consider configuring your continuous integration (CI) environment to both record and test screenshots. This setup minimizes discrepancies by using the same settings and resources for all tests.
+
+## Q: Can I run Roborazzi on Linux arm64 (e.g. GitHub Actions `ubuntu-24.04-arm`)?
+
+**A:** Yes, with Robolectric 4.18 or later. Earlier versions have no Linux arm64 native runtime and fail with `The Robolectric native runtime is not supported on Linux (aarch64)`.
+
+Keep the following in mind:
+
+- **Record and verify on the same CPU architecture.** Screenshots recorded on Linux arm64 differ slightly from those recorded on Linux x86_64, even with the same Robolectric version. The differences are small (a channel value off by 1 or 2), but large enough to fail `verify` with the default settings. If you mix architectures, for example arm64 CI runners and x86_64 developer machines, pick one architecture for recording and verifying.
+- **aapt2 must be the arm64 build.** AGP versions before 9.5.0 always download the x86_64 aapt2, which cannot run on Linux arm64. Upgrade AGP, or download the `linux_arm64` aapt2 jar from Google's Maven repository, extract the whole jar (it contains a loader library next to the `aapt2` binary), and pass the binary with `-Pandroid.aapt2FromMavenOverride=/path/to/aapt2`.
+- **iOS targets cannot be built on Linux arm64**, because Kotlin/Native does not support it as a host. In a Kotlin Multiplatform project, declare iOS targets only on supported hosts if you want to run Android or JVM screenshot tests there.
 
 ## Q: The images taken from Roborazzi seem broken
 

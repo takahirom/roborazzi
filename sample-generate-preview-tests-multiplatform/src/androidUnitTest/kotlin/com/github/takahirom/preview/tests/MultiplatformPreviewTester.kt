@@ -1,6 +1,3 @@
-// TODO: Migrate off the deprecated :common module before ComposablePreviewScanner 0.10.0
-@file:Suppress("DEPRECATION")
-
 package com.github.takahirom.preview.tests
 
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -10,11 +7,11 @@ import com.github.takahirom.roborazzi.*
 import com.github.takahirom.roborazzi.ComposePreviewTester.TestParameter.JUnit4TestParameter
 import org.junit.rules.RuleChain
 import org.junit.rules.TestWatcher
-import sergio.sastre.composable.preview.scanner.common.CommonComposablePreviewScanner
-import sergio.sastre.composable.preview.scanner.common.CommonPreviewInfo
+import sergio.sastre.composable.preview.scanner.android.AndroidComposablePreviewScanner
+import sergio.sastre.composable.preview.scanner.android.AndroidPreviewInfo
 
 @OptIn(ExperimentalRoborazziApi::class, ExperimentalTestApi::class)
-class MultiplatformPreviewTester : ComposePreviewTester<JUnit4TestParameter<CommonPreviewInfo>> {
+class MultiplatformPreviewTester : ComposePreviewTester<JUnit4TestParameter<AndroidPreviewInfo>> {
   override fun options(): ComposePreviewTester.Options = super.options().copy(
     testLifecycleOptions = ComposePreviewTester.Options.JUnit4TestLifecycleOptions(
       composeRuleFactory = {
@@ -33,10 +30,10 @@ class MultiplatformPreviewTester : ComposePreviewTester<JUnit4TestParameter<Comm
     )
   )
 
-  override fun testParameters(): List<JUnit4TestParameter<CommonPreviewInfo>> {
+  override fun testParameters(): List<JUnit4TestParameter<AndroidPreviewInfo>> {
     val options = options()
     val junit4Options = options.testLifecycleOptions as ComposePreviewTester.Options.JUnit4TestLifecycleOptions
-    return CommonComposablePreviewScanner()
+    return AndroidComposablePreviewScanner()
       .scanPackageTrees(*options.scanOptions.packages.toTypedArray())
       .getPreviews()
       .map {
@@ -47,7 +44,7 @@ class MultiplatformPreviewTester : ComposePreviewTester<JUnit4TestParameter<Comm
       }
   }
 
-  override fun test(testParameter: JUnit4TestParameter<CommonPreviewInfo>) {
+  override fun test(testParameter: JUnit4TestParameter<AndroidPreviewInfo>) {
     val preview = testParameter.preview
     val screenshotNameSuffix = preview.previewIndex?.let { "_" + preview.previewIndex }.orEmpty()
 

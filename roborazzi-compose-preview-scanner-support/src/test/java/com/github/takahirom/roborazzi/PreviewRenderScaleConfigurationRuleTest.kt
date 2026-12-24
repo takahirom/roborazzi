@@ -44,10 +44,10 @@ class PreviewRenderScaleConfigurationRuleTest {
   @Test fun blankDeviceIsScaledOnlyOnce() = capture(0.5)
   @Test fun blankDeviceWithRoundedDensityIsScaledOnlyOnce() = capture(1.0 / 3)
   @Test fun namedDeviceIsConfiguredBeforeLaunch() = capture(
-    1.0 / 3, device = "id:pixel_5", widthDp = 392, heightDp = 850, dpi = 440
+    1.0 / 3, device = "id:pixel_5", widthDp = 393, heightDp = 851, dpi = 440
   )
   @Test fun pixelDeviceIsConfiguredBeforeLaunch() = capture(
-    0.5, device = "spec:width=1080px,height=2340px,dpi=440", widthDp = 392, heightDp = 850, dpi = 440
+    0.5, device = "spec:width=1080px,height=2340px,dpi=440", widthDp = 393, heightDp = 851, dpi = 440
   )
 
   private fun capture(

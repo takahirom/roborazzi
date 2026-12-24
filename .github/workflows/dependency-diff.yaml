@@ -52,9 +52,11 @@ jobs:
             roborazzi-compose-preview-scanner-support
 
       - name: Save report-library outputs
+        env:
+          EXISTS_DIFF: ${{ steps.report-library.outputs.exists-diff }}
         run: |
           mkdir -p outputs
-          echo "exists-diff=${{ steps.report-library.outputs.exists-diff }}" > outputs/report-library.txt
+          echo "exists-diff=$EXISTS_DIFF" > outputs/report-library.txt
 
       - name: Generate dependency diff report for plugin
         # Temporarily pinned to our fork carrying the base64-newline fix.
@@ -73,8 +75,10 @@ jobs:
           project-dir: 'include-build'
 
       - name: Save report-plugin outputs
+        env:
+          EXISTS_DIFF: ${{ steps.report-plugin.outputs.exists-diff }}
         run: |
-          echo "exists-diff=${{ steps.report-plugin.outputs.exists-diff }}" > outputs/report-plugin.txt
+          echo "exists-diff=$EXISTS_DIFF" > outputs/report-plugin.txt
 
       - name: Save PR number
         if: ${{ github.event_name == 'pull_request' }}

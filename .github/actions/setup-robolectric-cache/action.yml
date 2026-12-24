@@ -1,0 +1,42 @@
+name: Set up Robolectric SDK cache
+description: Restore the shared local Maven cache and prefetch missing RenderThread SDKs.
+outputs:
+  cache-key:
+    description: Exact key for the cache producer.
+    value: ${{ steps.key.outputs.key }}
+  cache-hit:
+    description: Whether the shared cache restored the exact key.
+    value: ${{ steps.restore.outputs.cache-hit }}
+  prefetch-ok:
+    description: Whether all SDKs in the manifest were present or fetched.
+    value: ${{ steps.prefetch.outputs.ok }}
+runs:
+  using: composite
+  steps:
+    - name: Compute Robolectric cache key
+      id: key
+      shell: bash
+      run: |
+        set -euo pipefail
+        version_lines=$(grep -E '^robolectric(-android-all)? = ' gradle/libs.versions.toml)
+        hash=$({ printf '%s\n' "$version_lines"; cat "$GITHUB_ACTION_PATH/sdk-versions.txt"; } | shasum -a 256 | cut -c1-16)
+        echo "key=robolectric-v2-$hash" >> "$GITHUB_OUTPUT"
+    - name: Restore Robolectric jars
+      id: restore
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: ~/.m2/repository/org/robolectric
+        key: ${{ steps.key.outputs.key }}
+        restore-keys: |
+          robolectric-v2-
+          robolectric-
+    - name: Prefetch missing RenderThread Robolectric SDK jars
+      id: prefetch
+      shell: bash
+      run: |
+        if bash "$GITHUB_ACTION_PATH/prefetch-sdks.sh" "$GITHUB_ACTION_PATH/sdk-versions.txt"; then
+          echo 'ok=true' >> "$GITHUB_OUTPUT"
+        else
+          echo 'ok=false' >> "$GITHUB_OUTPUT"
+          echo '::warning::Robolectric SDK prefetch failed; the test JVM may retry missing SDKs.'
+        fi

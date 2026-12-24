@@ -10,6 +10,7 @@ import androidx.test.ext.junit.rules.ActivityScenarioRule
 import com.github.takahirom.roborazzi.ComposePreviewTester.TestParameter
 import com.github.takahirom.roborazzi.ComposePreviewTester.TestParameter.JUnit4TestParameter.AndroidPreviewJUnit4TestParameter
 import com.github.takahirom.roborazzi.annotations.ManualClockOptions
+import com.github.takahirom.roborazzi.annotations.PreviewVideoOptions
 import com.github.takahirom.roborazzi.annotations.RoboComposePreviewOptions
 import com.github.takahirom.roborazzi.annotations.INHERIT_RENDER_SCALE
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -100,6 +101,71 @@ fun ComposablePreview<AndroidPreviewInfo>.captureRoboImage(
   val composablePreview = this
   captureRoboImage(filePath, roborazziOptions, roborazziComposeOptions) {
     composablePreview()
+  }
+}
+
+/**
+ * The [ComposeTestRule] registered through [RoborazziComposeOptions.Builder.composeTestRule], or
+ * null when these options carry none.
+ */
+@ExperimentalRoborazziApi
+fun RoborazziComposeOptions.composeTestRuleOrNull(): ComposeTestRule? =
+  allOptions().filterIsInstance<RoborazziComposeTestRuleOption>().lastOrNull()?.rule
+
+/**
+ * Records this preview as a video (an animated image), the video counterpart of [captureRoboImage].
+ * Only the preview itself is recorded (the same view [captureRoboImage] captures), so the video
+ * has the framing of the still screenshot. As in [captureRoboImage], frames taken while a dialog or
+ * another window is open record the whole screen instead, so the dialog appears in the video.
+ *
+ * The preview is rendered with [roborazziComposeOptions], and its Compose clock is driven through
+ * [composeRule]. Any rule of the running test works, for example `createEmptyComposeRule()`; it
+ * does not have to be the rule that launches the activity. By default it is the rule registered in
+ * [roborazziComposeOptions]. [block] runs with the Compose clock paused; call `delay()` in it to
+ * advance virtual time. The preview is composed inside the recording, so its entrance animations
+ * are captured. Recording continues after [block] until the UI settles.
+ *
+ * As in [captureRoboImage], the capture options of [roborazziComposeOptions] run before the first
+ * frame, so for example `manualAdvance` advances the clock before recording starts.
+ *
+ * Like [recordScreenRoboVideo], the recording is compared with the golden video in compare/verify
+ * mode, and this is a no-op when the Roborazzi task is disabled.
+ */
+@ExperimentalRoborazziApi
+fun ComposablePreview<AndroidPreviewInfo>.recordRoboVideo(
+  filePath: String,
+  videoOptions: RoboVideoOptions = RoboVideoOptions(),
+  roborazziOptions: RoborazziOptions = provideRoborazziContext().options,
+  roborazziComposeOptions: RoborazziComposeOptions = this.toRoborazziComposeOptions(),
+  composeRule: ComposeTestRule? = roborazziComposeOptions.composeTestRuleOrNull(),
+  block: RoboVideoRecorderScope.() -> Unit = {},
+) {
+  if (!roborazziOptions.taskType.isEnabled()) return
+  val rule = requireNotNull(composeRule) {
+    "recordRoboVideo needs a ComposeTestRule. Pass composeRule or add one to " +
+      "roborazziComposeOptions with composeTestRule(...)."
+  }
+  val composablePreview = this
+  @OptIn(InternalRoborazziApi::class)
+  runWithRoborazziComposeActivity(
+    roborazziComposeOptions = roborazziComposeOptions,
+    content = { composablePreview() },
+  ) { scenario, configuredContent ->
+    recordViewRoboVideoAfterSetup(
+      composeRule = rule,
+      file = fileWithRecordFilePathStrategy(filePath),
+      videoOptions = videoOptions,
+      roborazziOptions = roborazziOptions,
+      // Installed while the clock is paused and before frame 0, so the first frame shows the
+      // preview and its entrance animations are recorded.
+      setup = {
+        scenario.setRoborazziContent(configuredContent)
+        rule.waitForIdle()
+        roborazziComposeOptions.beforeCapture()
+      },
+      viewProvider = { scenario.roborazziContentView() },
+      block = block,
+    )
   }
 }
 
@@ -348,6 +414,8 @@ data class RoborazziComposeTestRuleOption(
 ) :
   RoborazziComposeActivityScenarioCreatorOption,
   RoborazziComposeCaptureOption {
+  internal val rule: ComposeTestRule get() = composeTestRule
+
   /**
    * Kept for binary compatibility with the previous
    * `AndroidComposeTestRule<ActivityScenarioRule<out ComponentActivity>, *>` signature.
@@ -654,7 +722,8 @@ interface ComposePreviewTester<TESTPARAMETER : TestParameter<*>> {
         internal var renderScaleBaseConfiguration: android.content.res.Configuration? = null
 
         override fun toString(): String {
-          return "JUnit4TestParameter(preview=$preview)"
+          return "JUnit4TestParameter(preview=$preview" +
+            "${composeRoboComposePreviewOptionVariation.nameWithPrefix()})"
         }
       }
     }
@@ -751,7 +820,7 @@ class AndroidComposePreviewTester(
           .firstOrNull { it.name == preview.methodName }
           ?.getAnnotation(RoboComposePreviewOptions::class.java)
           ?: RoboComposePreviewOptions()
-        annotationOptions.variations()
+        annotationOptions.variations("${preview.declaringClass}.${preview.methodName}")
           .map { optionVariation ->
             AndroidPreviewJUnit4TestParameter(
               composeTestRuleFactory = { junit4TestLifecycleOptions.composeRuleFactory() },
@@ -781,8 +850,10 @@ class AndroidComposePreviewTester(
 
     val optionVariation: RoboComposePreviewOptionVariation =
       testParameter.composeRoboComposePreviewOptionVariation
+    val videoOptions = optionVariation.videoOptions
     val filePath =
-      "$pathPrefix$name${optionVariation.nameWithPrefix()}.${provideRoborazziContext().imageExtension}"
+      "$pathPrefix$name${optionVariation.nameWithPrefix()}." +
+        (videoOptions?.format?.extension ?: provideRoborazziContext().imageExtension)
 
     roborazziDebugLog {
       "AndroidComposePreviewTester.test():\n" +
@@ -822,6 +893,24 @@ class AndroidComposePreviewTester(
         }
         .build()
 
+    if (videoOptions != null) {
+      // A video is its own test parameter (so it gets a fresh rule and activity) and is recorded
+      // directly: a custom Capturer only knows how to capture stills.
+      // The clip length is fixed by the annotation; do not keep recording until the UI settles.
+      val recordVideoOptions = RoboVideoOptions(fps = videoOptions.fps, settleTimeoutMillis = 0)
+      @Suppress("USELESS_CAST")
+      (preview as ComposablePreview<AndroidPreviewInfo>).recordRoboVideo(
+        filePath = filePath,
+        videoOptions = recordVideoOptions,
+        roborazziComposeOptions = roborazziComposeOptions,
+        composeRule = junit4TestParameter.composeTestRule,
+      ) {
+        // Whole frames only, so the last frame plays for as long as it covered.
+        delay(recordVideoOptions.durationInWholeFramesMillis(videoOptions.durationMillis))
+      }
+      return
+    }
+
     @Suppress("USELESS_CAST")
     val parameter = CaptureParameter(
       preview = preview as ComposablePreview<AndroidPreviewInfo>,
@@ -855,18 +944,55 @@ class AndroidComposePreviewTester(
 class RoboComposePreviewOptionVariation(
   val manualClockOptions: ManualClockOptions? = null
 ) {
+  /** Set when this variation records a video instead of capturing a still. */
+  var videoOptions: PreviewVideoOptions? = null
+    private set
+  private var videoNameSuffix: String = ""
+
   fun nameWithPrefix(): String {
     return buildString {
       if (manualClockOptions != null) {
         append("_TIME_${manualClockOptions.advanceTimeMillis}ms")
       }
+      append(videoNameSuffix)
+    }
+  }
+
+  companion object {
+    internal fun video(
+      videoOptions: PreviewVideoOptions,
+      index: Int,
+    ): RoboComposePreviewOptionVariation =
+      RoboComposePreviewOptionVariation().apply {
+        this.videoOptions = videoOptions
+        videoNameSuffix = previewVideoNameSuffix(index)
+      }
+  }
+}
+
+/**
+ * The file name suffix of the preview video at [index]: `_video`, then `_video_2`, `_video_3`, ...
+ * like repeated `captureRoboImage()` calls.
+ */
+private fun previewVideoNameSuffix(index: Int): String =
+  if (index == 0) "_video" else "_video_${index + 1}"
+
+private fun Array<PreviewVideoOptions>.validate(previewName: String) {
+  forEach {
+    require(it.durationMillis > 0 && it.fps in 1..100) {
+      "$previewName: PreviewVideoOptions needs durationMillis > 0 and fps in 1..100 " +
+        "(durationMillis=${it.durationMillis}, fps=${it.fps})."
     }
   }
 }
 
-
-internal fun RoboComposePreviewOptions.variations(): List<RoboComposePreviewOptionVariation> {
-  return manualClockOptions.map { RoboComposePreviewOptionVariation(it) }
+internal fun RoboComposePreviewOptions.variations(
+  previewName: String = "preview"
+): List<RoboComposePreviewOptionVariation> {
+  videoOptions.validate(previewName)
+  // Like manualClockOptions, videos replace the plain screenshot instead of adding to it.
+  return (manualClockOptions.map { RoboComposePreviewOptionVariation(it) } +
+    videoOptions.mapIndexed { index, video -> RoboComposePreviewOptionVariation.video(video, index) })
     .ifEmpty { listOf(RoboComposePreviewOptionVariation()) }
 }
 

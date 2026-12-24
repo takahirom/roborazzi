@@ -97,6 +97,16 @@ See [Separate output directories per variant/target](build_setup.md#separate-out
 As we've seen with [Now in Android](https://github.com/android/nowinandroid/issues/1242#issuecomment-2032962982), there are no guarantees for identical rendering across all environments. 
 To ensure more consistent results, consider configuring your continuous integration (CI) environment to both record and test screenshots. This setup minimizes discrepancies by using the same settings and resources for all tests.
 
+## Q: Can I run Roborazzi on Linux arm64 (e.g. GitHub Actions `ubuntu-24.04-arm`)?
+
+**A:** Yes, with Robolectric 4.18 or later. Earlier versions have no Linux arm64 native runtime and fail with `The Robolectric native runtime is not supported on Linux (aarch64)`.
+
+Keep the following in mind:
+
+- **Record and verify on the same CPU architecture.** Screenshots recorded on Linux arm64 differ slightly from those recorded on Linux x86_64, even with the same Robolectric version. The differences are small (a channel value off by 1 or 2), but large enough to fail `verify` with the default settings. If you mix architectures, for example arm64 CI runners and x86_64 developer machines, pick one architecture for recording and verifying.
+- **aapt2 must be the arm64 build.** AGP versions before 9.5.0 always download the x86_64 aapt2, which cannot run on Linux arm64. Upgrade AGP, or download the `linux_arm64` aapt2 jar from Google's Maven repository, extract the whole jar (it contains a loader library next to the `aapt2` binary), and pass the binary with `-Pandroid.aapt2FromMavenOverride=/path/to/aapt2`.
+- **iOS targets cannot be built on Linux arm64**, because Kotlin/Native does not support it as a host. In a Kotlin Multiplatform project, declare iOS targets only on supported hosts if you want to run Android or JVM screenshot tests there.
+
 ## Q: The images taken from Roborazzi seem broken
 
 **A:** First, please check if you are using the correct version of the Android SDK. Consider using API level 28 or higher because it seems that Robolectric Native Graphics doesn't work properly on older SDK versions.
