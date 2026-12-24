@@ -169,11 +169,25 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
   A11yLegendPattern.Compose("A5b", "disabled-icon-button-without-description") {
     IconButton(onClick = {}, enabled = false) { Icon(painterResource(share), contentDescription = null) }
   },
-  // TalkBack passes over the button: it has a child, and nothing in it to read.
-  A11yLegendPattern.Compose("A5c", "icon-button-with-cleared-text") {
+  // TalkBack passes over an element that has a child and nothing in it to read: the button, the card
+  // whose title is outside of it, and the box that can only be focused. It moves into the last card.
+  A11yLegendPattern.Compose("A5c", "clickables-with-nothing-to-read") {
     Column {
       Text("Before")
       IconButton(onClick = {}) { Text("X", modifier = Modifier.clearAndSetSemantics {}) }
+      Text("Middle")
+      Box(
+        modifier = Modifier.size(96.dp).focusable().semantics(mergeDescendants = true) { onClick { true } },
+      ) {
+        Box(modifier = Modifier.size(48.dp).testTag("thumbnail"))
+      }
+      Text("Title")
+      Box(modifier = Modifier.size(96.dp).focusable()) {
+        Box(modifier = Modifier.size(48.dp).testTag("focus-only"))
+      }
+      Box(modifier = Modifier.size(96.dp).clickable {}) {
+        TextButton(onClick = {}) { Text("Open") }
+      }
       Text("After")
     }
   },
@@ -569,8 +583,14 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       isEnabled = false
     })
   },
-  // TalkBack stops at both, and says nothing.
-  A11yLegendPattern.Views("D3c", "focus-only-views-without-label") { context ->
+  // TalkBack stops at the two Views without a child, and says nothing.
+  A11yLegendPattern.Views("D3c", "views-without-label") { context ->
+    // TalkBack passes over a View whose child is important for accessibility but has nothing to read.
+    fun card(configure: View.() -> Unit) = FrameLayout(context).apply {
+      layoutParams = LinearLayout.LayoutParams(200, 200)
+      addView(View(context).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES })
+      configure()
+    }
     column(
       context,
       label(context, "Before"),
@@ -583,6 +603,10 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
         ViewCompat.setScreenReaderFocusable(this, true)
         layoutParams = LinearLayout.LayoutParams(200, 200)
       },
+      label(context, "Clickable card"),
+      card { setOnClickListener {} },
+      label(context, "Focusable card"),
+      card { isFocusable = true },
       label(context, "After"),
     )
   },

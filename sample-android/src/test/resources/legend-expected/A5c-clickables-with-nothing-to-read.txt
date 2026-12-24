@@ -1,0 +1,9 @@
+1. "Before"
+2. ⚠ NO LABEL · Button
+   TalkBack passes over it
+3. "Middle"
+4. ⚠ NO LABEL · clickable
+   TalkBack passes over it
+5. "Title"
+6. "Open" · Button
+7. "After"

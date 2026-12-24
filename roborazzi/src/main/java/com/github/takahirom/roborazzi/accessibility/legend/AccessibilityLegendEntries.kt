@@ -20,7 +20,8 @@ import org.robolectric.Shadows
  * One element of the accessibility legend.
  *
  * [container] is set for a pane, which is outlined instead of numbered. [stop] is set for a focus
- * stop, and [line] is made from it.
+ * stop, and [line] is made from it. Neither is set for a clickable element without a label that
+ * TalkBack passes over.
  */
 internal data class AccessibilityLegendEntry(
   val line: String,

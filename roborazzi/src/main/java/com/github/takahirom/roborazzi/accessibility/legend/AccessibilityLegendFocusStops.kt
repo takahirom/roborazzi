@@ -6,8 +6,14 @@ import com.github.takahirom.roborazzi.accessibility.legend.NodeFacts.ActionKind
 /**
  * [collection] is the nearest ancestor of [node] that TalkBack reads a position in. [liveRegion] is
  * [node] or its nearest ancestor that is a live region, whose changes TalkBack announces.
+ * [isPassedOver] is true for a node that is not a stop but is listed (see [isPassedOverClickable]).
  */
-internal class Stop(val node: A11yNode, val collection: A11yNode?, val liveRegion: A11yNode?)
+internal class Stop(
+  val node: A11yNode,
+  val collection: A11yNode?,
+  val liveRegion: A11yNode?,
+  val isPassedOver: Boolean = false,
+)
 
 /**
  * Walks [tree] in TalkBack order and adds an entry for each focus stop and pane. A hidden [tree] is
@@ -52,6 +58,8 @@ internal fun collectVisibleStops(trees: List<A11yNode>, walk: LegendWalk) {
     } else if (paneTitle(node) != null && ownLabel(node) == null) {
       // TalkBack announces a pane when it is shown, even one read as part of a stop.
       panes += node
+    } else if (isPassedOverClickable(node)) {
+      stops += Stop(node = node, collection = collection, liveRegion = nodeLiveRegion, isPassedOver = true)
     }
     // TalkBack doesn't see a collection that is not important for accessibility, such as a
     // RadioGroup, so it reads no position in it.
@@ -79,12 +87,17 @@ internal fun collectVisibleStops(trees: List<A11yNode>, walk: LegendWalk) {
   stops.filterNot { isOffscreen(it.node, walk) }.sortedBy { walk.order.getValue(it.node.key) }
     .forEach { stop ->
       val position = stop.collection?.let { positionIn(collection = it, item = stop.node) }
-      walk.entries += entryOf(
+      val entry = entryOf(
         stop.node,
         walk,
         position = position,
         liveRegion = stop.liveRegion?.let(::liveRegion),
       )
+      walk.entries += if (stop.isPassedOver) {
+        entry.copy(stop = null, details = entry.details + "TalkBack passes over it")
+      } else {
+        entry
+      }
     }
   panes.filterNot { isOffscreen(it, walk) }.forEach { pane ->
     walk.entries += AccessibilityLegendEntry(
@@ -117,9 +130,13 @@ internal fun isOffscreen(node: A11yNode, walk: LegendWalk): Boolean {
  * TalkBack can move its focus to the node: clickable or long clickable, by its flag or its action,
  * focusable, by its flag or its action, or marked for screen readers.
  */
-internal fun isActionable(node: A11yNode): Boolean = with(node.info) {
-  isClickable || isLongClickable || isFocusable || has(ActionKind.Click) || has(ActionKind.LongClick) ||
-    has(ActionKind.Focus) || isScreenReaderFocusable
+internal fun isActionable(node: A11yNode): Boolean = canClick(node) || with(node.info) {
+  isFocusable || has(ActionKind.Focus) || isScreenReaderFocusable
+}
+
+/** Clickable or long clickable, by its flag or its action. */
+private fun canClick(node: A11yNode): Boolean = with(node.info) {
+  isClickable || isLongClickable || has(ActionKind.Click) || has(ActionKind.LongClick)
 }
 
 /**
@@ -166,6 +183,18 @@ internal fun isFocusStopNode(node: A11yNode): Boolean {
     speaks(node)
   }
 }
+
+/**
+ * TalkBack passes over an element that has children and nothing to read, even one that can be
+ * clicked, such as a card whose title is outside of it (A5c and D3c). Its missing label is what makes
+ * it unreachable, so the legend lists it as a problem though it is not a stop. One that can only be
+ * focused, or that has stops inside, is often only a layout, so it is not listed.
+ */
+internal fun isPassedOverClickable(node: A11yNode): Boolean =
+  node.info.isImportantForAccessibility && canClick(node) && !isContainer(node) && !node.isFocusStop &&
+    !hasStopInside(node)
+
+private fun hasStopInside(node: A11yNode): Boolean = node.children.any { it.isFocusStop || hasStopInside(it) }
 
 /** TalkBack stops at an item of a list or a scroll view that has something to read. */
 internal fun isScrollItem(node: A11yNode): Boolean = node.info.isImportantForAccessibility &&

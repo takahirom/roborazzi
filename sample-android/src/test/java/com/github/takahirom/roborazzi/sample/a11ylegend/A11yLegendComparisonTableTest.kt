@@ -21,12 +21,18 @@ class A11yLegendComparisonTableTest {
       appendLine("For each pattern, each row is a focus stop: what TalkBack says and hints, and the legend.")
       appendLine("The legend is blank for a stop TalkBack reaches by scrolling that is not in the screenshot,")
       appendLine("such as an item a lazy list makes only once it is scrolled to; STOPS_ON_SCREEN in")
-      appendLine("A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane.")
+      appendLine("A11yLegendTalkBackOracleTest lists them. A row with only a legend is a pane,")
+      appendLine("or an element that can be clicked but TalkBack passes over, as it has nothing to read.")
       a11yLegendPatterns.forEach { pattern ->
         val talkBack = resource("talkback-oracle/${pattern.fileName}.txt").lines()
           .filterNot { it.startsWith("#") }
           .mapNotNull { STOP.matchEntire(it)?.groupValues?.get(1) }
         val legend = resource("legend-expected/${pattern.fileName}.txt").legendStops()
+        // TalkBack says nothing for an element it passes over, so its row has only the legend.
+        val spokenRows = talkBack.toMutableList<String?>()
+        legend.forEachIndexed { index, lines ->
+          if (A11yLegendTalkBackOracleTest.PASSED_OVER in lines) spokenRows.add(minOf(index, spokenRows.size), null)
+        }
         val containers = resource("legend-expected/${pattern.fileName}.txt").lines()
           .filter { it.startsWith("[") }
         appendLine()
@@ -34,8 +40,8 @@ class A11yLegendComparisonTableTest {
         appendLine()
         appendLine("| # | TalkBack says | TalkBack hints | Legend |")
         appendLine("|---|---|---|---|")
-        (0 until maxOf(talkBack.size, legend.size)).forEach { index ->
-          val spoken = talkBack.getOrNull(index)
+        (0 until maxOf(spokenRows.size, legend.size)).forEach { index ->
+          val spoken = spokenRows.getOrNull(index)
           appendLine(
             listOf(
               "${index + 1}",

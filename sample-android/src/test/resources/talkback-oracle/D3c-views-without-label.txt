@@ -4,4 +4,6 @@
 2. 
 3. Middle
 4. 
-5. After
+5. Clickable card
+6. Focusable card
+7. After
