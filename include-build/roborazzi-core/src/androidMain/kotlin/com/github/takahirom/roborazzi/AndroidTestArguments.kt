@@ -3,6 +3,7 @@ package com.github.takahirom.roborazzi
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.io.FileNotFoundException
+import java.io.IOException
 
 internal actual fun androidTestAdditionalOutputDirectory(): String? =
   androidTestArgument("additionalTestOutputDir")?.takeIf(String::isNotBlank)?.trimEnd('/')
@@ -34,8 +35,10 @@ internal actual fun restoreAndroidTestGolden(goldenFilePath: String) {
   val input = try {
     assets.open(assetPath)
   } catch (e: FileNotFoundException) {
-    // The project has no golden for this capture, so it is new.
-    goldenFile.delete()
+    // The project has no golden for this capture, so it is new. One left behind would be compared instead.
+    if (!goldenFile.delete() && goldenFile.exists()) {
+      throw IOException("Roborazzi: could not delete $goldenFile, which the project has no reference image for.")
+    }
     return
   }
   // A failure to write the golden is not a missing golden, so it is not caught.
