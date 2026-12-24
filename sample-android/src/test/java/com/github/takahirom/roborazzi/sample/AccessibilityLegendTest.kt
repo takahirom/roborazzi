@@ -24,6 +24,7 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
@@ -1643,6 +1644,42 @@ class AccessibilityLegendTest {
 
     val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
     assertEquals("1. \"Alpha, Beta\"", accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())))
+  }
+
+  @Test
+  fun viewLegendTextMarksAFocusOnlyViewWithoutALabel() {
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      fun size() = LinearLayout.LayoutParams(200, 60)
+      activity.setContentView(
+        LinearLayout(activity).apply {
+          orientation = LinearLayout.VERTICAL
+          addView(View(activity).apply { ViewCompat.setScreenReaderFocusable(this, true) }, size())
+          addView(ImageView(activity).apply { ViewCompat.setScreenReaderFocusable(this, true) }, size())
+          addView(View(activity).apply { isFocusable = true }, size())
+        },
+      )
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    assertEquals(
+      """
+      1. ⚠ NO LABEL
+      2. ⚠ NO LABEL · Image
+      3. ⚠ NO LABEL
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun composeLegendTextMarksAFocusOnlyElementWithoutALabel() {
+    composeTestRule.setContent { Box(Modifier.size(48.dp).focusable()) }
+
+    val root = RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())
+    assertEquals("1. ⚠ NO LABEL", accessibilityLegendText(root))
   }
 
   @Test

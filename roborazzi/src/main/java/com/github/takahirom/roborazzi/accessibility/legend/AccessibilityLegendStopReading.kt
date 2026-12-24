@@ -152,9 +152,7 @@ internal fun entryOf(
   val label = label(node)
   val clickable = info.has(ActionKind.Click)
   // A disabled button has no click action, but it is still clickable (A5b and D3b).
-  val problem = isActionable(node) && label == null &&
-    (clickable || info.isClickable || info.isLongClickable || info.has(ActionKind.LongClick) ||
-      info.isCheckable || info.isEditable || info.rangeInfo != null)
+  val problem = isActionable(node) && label == null
   val details = buildList {
     info.rangeInfo?.let { add(rangeValue(current = it.current, min = it.min, max = it.max)) }
     if (info.isEditable) {

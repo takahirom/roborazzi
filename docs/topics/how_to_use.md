@@ -338,7 +338,7 @@ For each element the legend shows:
   element such as a selected tab, which does nothing when tapped;
 - for text fields, the value, hint, error and whether it is a password;
 - live regions and pane titles;
-- `⚠ NO LABEL` for a clickable element without a label;
+- `⚠ NO LABEL` for an element that TalkBack can focus or act on, but that has no label;
 - the position in a list or a group, such as `2 of 3` for the second of three tabs.
 
 The legend lists only the elements in the captured image, so every number has its frame. An element that is partly in the
