@@ -7,6 +7,7 @@ import android.view.View
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.testTag
@@ -67,6 +68,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.password
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -769,7 +771,8 @@ class AccessibilityLegendTest {
   @Test
   fun viewLegendTextReadsTheCutOffLabelOfAPartlyVisibleRow() {
     // The row is cut at the bottom of the ScrollView, above its text. It has a label, though the
-    // label is not in the image. A button is not part of the label of the row it is in.
+    // label is not in the image. A button is not part of the label of the row it is in,
+    // and TalkBack doesn't stop at a row with only a button.
     composeTestRule.runOnUiThread {
       val activity = composeTestRule.activity
       fun row(title: String?, cutOff: View) = LinearLayout(activity).apply {
@@ -803,7 +806,6 @@ class AccessibilityLegendTest {
       3. "Top"
       4. "Title" · clickable
       5. "Top"
-      6. ⚠ NO LABEL · clickable
       """.trimIndent(),
       accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
     )
@@ -812,14 +814,16 @@ class AccessibilityLegendTest {
   @Test
   fun composeLegendTextReadsTheCutOffLabelOfAPartlyVisibleRow() {
     // Compose UI 1.8 gives no node info for the text that is cut off, but the row has a label. The
-    // button, the focusable text and the hidden text are not part of it, and a row with only those
-    // has none.
+    // button, the focusable text, the text with a long click and the hidden text are not part of it,
+    // and the characters of a password are masked. As when all of it is in
+    // view, TalkBack doesn't stop at a row with only a button, or at one that doesn't merge its
+    // text, and a row with only a hidden text has no label.
     composeTestRule.setContent {
       @Composable
-      fun list(row: @Composable () -> Unit) {
+      fun list(modifier: Modifier = Modifier.clickable {}, row: @Composable () -> Unit) {
         Column(modifier = Modifier.height(100.dp).verticalScroll(rememberScrollState())) {
           Text(text = "Top", modifier = Modifier.height(80.dp))
-          Row(modifier = Modifier.fillMaxWidth().clickable {}) { row() }
+          Row(modifier = Modifier.fillMaxWidth().then(modifier)) { row() }
           Text(text = "Below")
         }
       }
@@ -829,6 +833,7 @@ class AccessibilityLegendTest {
           Text(text = "Hidden", modifier = Modifier.padding(top = 40.dp).semantics { hideFromAccessibility() })
           Text(text = "Action", modifier = Modifier.padding(top = 40.dp).clickable {})
           Text(text = "Focus", modifier = Modifier.padding(top = 40.dp).focusable())
+          Text(text = "Long", modifier = Modifier.padding(top = 40.dp).semantics { onLongClick { true } })
         }
         list {
           Text(text = "Title", modifier = Modifier.height(20.dp))
@@ -836,8 +841,15 @@ class AccessibilityLegendTest {
         }
         list {
           Text(text = "Hidden", modifier = Modifier.padding(top = 40.dp).semantics { hideFromAccessibility() })
+        }
+        list {
           Text(text = "Action", modifier = Modifier.padding(top = 40.dp).clickable {})
-          Text(text = "Focus", modifier = Modifier.padding(top = 40.dp).focusable())
+        }
+        list(modifier = Modifier.focusable()) {
+          Text(text = "Not merged", modifier = Modifier.padding(top = 40.dp))
+        }
+        list {
+          Text(text = "Secret", modifier = Modifier.padding(top = 40.dp).semantics { password() })
         }
       }
     }
@@ -850,6 +862,10 @@ class AccessibilityLegendTest {
       4. "Title" · clickable
       5. "Top"
       6. ⚠ NO LABEL · clickable
+      7. "Top"
+      8. "Top"
+      9. "Top"
+      10. "••••••" · clickable
       """.trimIndent(),
       accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())),
     )
@@ -903,17 +919,24 @@ class AccessibilityLegendTest {
 
   @Test
   fun composeLegendTextReportsAnElementThatClipsOutItsOwnLabel() {
-    // All of the element is in view, but it never shows its label, so TalkBack doesn't read it.
+    // All of the element is in view, but it never shows its label, so TalkBack doesn't read it. An
+    // element drawn smaller than its size is not clipped.
     composeTestRule.setContent {
       Column(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.size(48.dp).clipToBounds().clickable {}) {
+          Text(text = "Clipped", modifier = Modifier.offset(y = 100.dp))
+        }
+        Box(modifier = Modifier.scale(0.5f).size(48.dp).clipToBounds().clickable {}) {
           Text(text = "Clipped", modifier = Modifier.offset(y = 100.dp))
         }
       }
     }
 
     assertEquals(
-      "1. ⚠ NO LABEL · clickable",
+      """
+      1. ⚠ NO LABEL · clickable
+      2. ⚠ NO LABEL · clickable
+      """.trimIndent(),
       accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())),
     )
   }

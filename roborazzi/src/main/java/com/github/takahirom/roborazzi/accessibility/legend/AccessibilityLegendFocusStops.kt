@@ -188,8 +188,8 @@ private val CONTAINER_CLASS_NAMES = setOf(
 )
 
 /**
- * A focus stop is an actionable node that has something to read or no children in view, or a node
- * with something to read outside of any actionable node.
+ * A focus stop is an actionable node that has something to read or no children, or a node with
+ * something to read outside of any actionable node.
  */
 internal fun isFocusStopNode(node: A11yNode): Boolean {
   if (!node.info.isImportantForAccessibility) return false
@@ -197,7 +197,9 @@ internal fun isFocusStopNode(node: A11yNode): Boolean {
   // list, whose description it reads with its first item (E11e, E12b and E12c).
   if (isContainer(node)) return node.info.collectionInfo == null && node.info.contentDescription.toLabel() != null
   return if (isActionable(node)) {
-    node.children.all { it.isCutOff } || speaks(node) || node.readChildren.any(::speaks)
+    // TalkBack also stops at an element with no children in view. Of an element that is clipped, the
+    // children count though they are cut off, so that it is a stop only if it is one all in view.
+    node.children.all { it.isCutOff && !node.isClipped } || speaks(node) || node.readChildren.any(::speaks)
   } else {
     // A layout that is a live region is not a stop of its own: TalkBack stops at its texts (C16b).
     speaks(node)
