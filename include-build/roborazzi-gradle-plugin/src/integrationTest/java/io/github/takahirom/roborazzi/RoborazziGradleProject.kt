@@ -87,6 +87,8 @@ class RoborazziGradleRootProject(val testProjectDir: TemporaryFolder) {
   }
 }
 
+const val ANDROID_RUNTIME_EXPERIMENTAL_ENABLED = "-Proborazzi.androidRuntime.experimental.enabled=true"
+
 class AppModule(val rootProject: RoborazziGradleRootProject, val testProjectDir: TemporaryFolder) {
 
   var buildDirName = "build"
@@ -94,6 +96,22 @@ class AppModule(val rootProject: RoborazziGradleRootProject, val testProjectDir:
   fun record(): BuildResult {
     val task = "recordRoborazziDebug"
     return runTask(task)
+  }
+
+  fun generateReport(
+    buildType: BuildType = BuildType.Build,
+    vararg additionalParameters: String
+  ): BuildResult {
+    return runTask("generateRoborazziReport", buildType, arrayOf(ANDROID_RUNTIME_EXPERIMENTAL_ENABLED, *additionalParameters))
+  }
+
+  /** Lists the tasks the connected test of the debug variant would run, without running them. */
+  fun connectedDebugAndroidTestDryRun(vararg additionalParameters: String): BuildResult {
+    return runTask("connectedDebugAndroidTest", additionalParameters = arrayOf("--dry-run", *additionalParameters))
+  }
+
+  fun tasksAll(vararg additionalParameters: String): BuildResult {
+    return runTask("tasks", additionalParameters = arrayOf("--all", *additionalParameters))
   }
 
   fun recordWithCleanupOldScreenshots(): BuildResult {

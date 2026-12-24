@@ -44,7 +44,6 @@ import org.jetbrains.kotlin.gradle.targets.jvm.KotlinJvmTarget
 import org.jetbrains.kotlin.gradle.targets.native.KotlinNativeBinaryTestRun
 import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest
 import java.io.File
-import java.io.FileNotFoundException
 import java.util.Locale
 import javax.inject.Inject
 import kotlin.reflect.KClass
@@ -177,6 +176,17 @@ abstract class RoborazziPlugin : Plugin<Project> {
     val compareVariants = project.tasks.register("compareRoborazzi")
     val recordVariants = project.tasks.register("recordRoborazzi")
     val verifyAndRecordVariants = project.tasks.register("verifyAndRecordRoborazzi")
+    if (isAndroidRuntimeExperimentalEnabled(project)) {
+      project.tasks.register(
+        "generateRoborazziReport",
+        GenerateRoborazziReportTask::class.java
+      ) { task ->
+        task.group = VERIFICATION_GROUP
+        task.description =
+          "Builds the Roborazzi HTML report from result JSON files, such as those of tests on an Android runtime."
+        task.reportDir.convention(project.layout.buildDirectory.dir("reports/roborazzi-generated"))
+      }
+    }
 
     // For fixing unexpected skip test
     val outputDir =
@@ -775,18 +785,7 @@ abstract class RoborazziPlugin : Plugin<Project> {
     val jsonResult = roborazziResults.toJson()
     resultsSummaryFile.parentFile.mkdirs()
     resultsSummaryFile.writeText(jsonResult)
-    val reportFile = reportFileProperty.get().asFile
-
-    reportFile.parentFile.mkdirs()
-    WebAssets.create().writeToRoborazziReportsDir(reportFile.parentFile)
-    val reportHtml = readIndexHtmlFile()
-      ?: throw FileNotFoundException("index.html not found in resources/META-INF folder")
-    reportFile.writeText(
-      reportHtml.replace(
-        oldValue = "REPORT_TEMPLATE_BODY",
-        newValue = roborazziResults.toHtml(reportFile.parentFile.absolutePath)
-      )
-    )
+    writeRoborazziReport(roborazziResults, reportFileProperty.get().asFile)
   }
 
   private fun cleanupOldScreenshotsIfNeeded(
@@ -826,10 +825,6 @@ abstract class RoborazziPlugin : Plugin<Project> {
         File(file).delete()
       }
     }
-  }
-
-  private fun readIndexHtmlFile(): String? {
-    return this::class.java.classLoader.getResource("META-INF/index.html")?.readText()
   }
 
   private fun String.capitalizeUS() =
