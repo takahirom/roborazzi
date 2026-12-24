@@ -49,9 +49,9 @@ or an element that can be clicked but TalkBack passes over, as it has nothing to
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
 | 1 | Before |  | "Before" |
-| 2 |  |  | ⚠ NO LABEL · Button<br>TalkBack passes over it |
+| 2 |  |  | ⚠ NO LABEL · Button<br>TalkBack skips it: needs its own label |
 | 3 | Middle |  | "Middle" |
-| 4 |  |  | ⚠ NO LABEL · clickable<br>TalkBack passes over it |
+| 4 |  |  | ⚠ NO LABEL · clickable<br>TalkBack skips it: needs its own label |
 | 5 | Title |  | "Title" |
 | 6 | Open. Button | Double-tap to activate | "Open" · Button |
 | 7 | After |  | "After" |
@@ -114,7 +114,7 @@ or an element that can be clicked but TalkBack passes over, as it has nothing to
 | # | TalkBack says | TalkBack hints | Legend |
 |---|---|---|---|
 | 1 | Morning | Double-tap to activate | "Morning" · clickable |
-| 2 |  |  | ⚠ NO LABEL · Button<br>TalkBack passes over it |
+| 2 |  |  | ⚠ NO LABEL · Button<br>TalkBack skips it: needs its own label |
 
 ## B4-merged-row-with-click-label
 
@@ -406,7 +406,7 @@ or an element that can be clicked but TalkBack passes over, as it has nothing to
 | 3 | Middle |  | "Middle" |
 | 4 |  |  | ⚠ NO LABEL |
 | 5 | Clickable card |  | "Clickable card" |
-| 6 |  |  | ⚠ NO LABEL · clickable<br>TalkBack passes over it |
+| 6 |  |  | ⚠ NO LABEL · clickable<br>TalkBack skips it: needs its own label |
 | 7 | Focusable card |  | "Focusable card" |
 | 8 | After |  | "After" |
 

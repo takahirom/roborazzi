@@ -94,7 +94,7 @@ internal fun collectVisibleStops(trees: List<A11yNode>, walk: LegendWalk) {
         liveRegion = stop.liveRegion?.let(::liveRegion),
       )
       walk.entries += if (stop.isPassedOver) {
-        entry.copy(stop = null, details = entry.details + "TalkBack passes over it")
+        entry.copy(stop = null, details = entry.details + "TalkBack skips it: needs its own label")
       } else {
         entry
       }

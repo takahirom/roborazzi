@@ -345,6 +345,7 @@ composeTestRule.onRoot().captureRoboImage(
 
 - **Requirements**: Android with Robolectric, API 26 or higher.
 - **Accuracy**: close to TalkBack, but not an exact copy. Check important screens with TalkBack too.
+- **`TalkBack skips it: needs its own label`**: the element is clickable but has nothing to read. Text announced separately next to it is not its label. Give the element a content description, or put the text inside it.
 - **Range**: only elements in the image. For the rest of a scrolling screen, scroll it or capture it with a taller size.
 - **Compose UI updates**: if the capture fails and names a missing Compose internal, update Roborazzi or report it.
 
