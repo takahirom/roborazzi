@@ -1,0 +1,208 @@
+package com.github.takahirom.roborazzi
+
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.view.Gravity
+import android.view.View
+import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+private const val BLUE = 0xff0000ff.toInt()
+private const val RED = 0xffff0000.toInt()
+
+private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
+
+@OptIn(ExperimentalRoborazziApi::class)
+private val record = RoborazziOptions(taskType = RoborazziTaskType.Record)
+
+/** Records to the app's storage and returns the image, whatever the task type of the build is. */
+private fun recorded(capture: (File) -> Unit): Bitmap {
+  val file = File.createTempFile("capture", ".png", instrumentation.targetContext.cacheDir)
+  capture(file)
+  return requireNotNull(BitmapFactory.decodeFile(file.path)) { "No image in $file" }
+}
+
+private fun Bitmap.center() = getPixel(width / 2, height / 2)
+
+/** Run with -Proborazzi.androidRuntime.experimental.enabled=true, for example `recordRoborazziDebugAndroidTest`. */
+@OptIn(ExperimentalRoborazziApi::class)
+@RunWith(AndroidJUnit4::class)
+class AndroidRuntimeScreenTest {
+  @get:Rule
+  val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+  private lateinit var dialogView: View
+
+  private fun showRedDialogOnBlue(gravity: Int = Gravity.CENTER) = composeRule.setContent {
+    Box(Modifier.fillMaxSize().background(Color.Blue))
+    Dialog(onDismissRequest = {}) {
+      dialogView = LocalView.current
+      (dialogView.parent as DialogWindowProvider).window.setGravity(gravity)
+      Box(Modifier.size(100.dp).background(Color.Red))
+    }
+  }
+
+  @Test
+  fun node() {
+    composeRule.setContent { Box(Modifier.size(40.dp).background(Color.Blue)) }
+    composeRule.onRoot().captureRoboImage()
+  }
+
+  @Test
+  fun screen() {
+    composeRule.setContent { Box(Modifier.fillMaxSize().background(Color.Blue)) }
+    val image = recorded { captureScreenRoboImage(it, record) }
+    assertEquals(composeRule.activity.window.decorView.width, image.width)
+    assertEquals(BLUE, image.center())
+  }
+
+  @Test
+  fun screenHasTheDialogWhereItIs() {
+    // The window manager puts it below the status bar, not at the top of the screen
+    showRedDialogOnBlue(Gravity.TOP)
+    val image = recorded { captureScreenRoboImage(it, record) }
+    val onScreen = IntArray(2).also(dialogView::getLocationOnScreen)
+    val x = onScreen[0] + dialogView.width / 2
+    assertEquals(RED, image.getPixel(x, onScreen[1]))
+    assertEquals(RED, image.getPixel(x, onScreen[1] + dialogView.height - 1))
+    val above = image.getPixel(x, onScreen[1] - 1)
+    assertTrue("The dialog dims the blue behind it", above != RED && above != BLUE && above and 0xff > 0)
+  }
+
+  @Test
+  fun dialogNodeCapturesTheScreen() {
+    showRedDialogOnBlue()
+    val image = recorded { composeRule.onNode(isDialog()).captureRoboImage(it, record) }
+    assertEquals(composeRule.activity.window.decorView.width, image.width)
+    assertEquals(RED, image.center())
+  }
+
+  @Test
+  fun screenLeavesOutAStoppedActivity() {
+    composeRule.setContent { Box(Modifier.fillMaxSize().background(Color.Blue)) }
+    val first = composeRule.activity
+    val second = instrumentation.startActivitySync(
+      Intent(first, ComponentActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+    )
+    try {
+      instrumentation.runOnMainSync {
+        second.setContentView(TextView(second).apply { setBackgroundColor(RED) })
+      }
+      composeRule.waitUntil(10_000) { !first.window.decorView.isShown }
+      assertEquals(RED, recorded { captureScreenRoboImage(it, record) }.center())
+    } finally {
+      instrumentation.runOnMainSync { second.finish() }
+    }
+  }
+
+  @Test
+  fun viewWithoutAParent() {
+    val view = TextView(composeRule.activity).apply {
+      text = "Hello"
+      setBackgroundColor(RED)
+    }
+    assertEquals(RED, recorded { view.captureRoboImage(it, record) }.getPixel(0, 0))
+  }
+}
+
+@OptIn(ExperimentalRoborazziApi::class)
+@RunWith(AndroidJUnit4::class)
+class AndroidRuntimeComposableTest {
+  @Test
+  fun composable() = captureRoboImage { Box(Modifier.size(40.dp).background(Color.Red)) }
+
+  @Test
+  fun composableOnly() {
+    val image = recorded {
+      captureRoboImage(it, record) { Box(Modifier.size(40.dp).background(Color.Red)) }
+    }
+    assertEquals(image.width, image.height)
+    assertEquals(RED, image.getPixel(0, 0))
+  }
+
+  @Test
+  fun background() {
+    val options = RoborazziComposeOptions {
+      background(showBackground = true, backgroundColor = 0xff0000ff)
+    }
+    assertEquals(BLUE, recorded { captureRoboImage(it, record, options) { Box(Modifier.size(40.dp)) } }.center())
+  }
+
+  @Test
+  fun inspectionMode() {
+    val image = recorded {
+      captureRoboImage(it, record, RoborazziComposeOptions { inspectionMode(true) }) {
+        Box(Modifier.size(40.dp).background(if (LocalInspectionMode.current) Color.Red else Color.Blue))
+      }
+    }
+    assertEquals(RED, image.center())
+  }
+
+  @Test
+  fun composableWithADialog() {
+    val image = recorded {
+      captureRoboImage(it, record) {
+        Box(Modifier.fillMaxSize().background(Color.Blue))
+        Dialog(onDismissRequest = {}) { Box(Modifier.size(100.dp).background(Color.Red)) }
+      }
+    }
+    assertEquals(RED, image.center())
+  }
+
+  @Test
+  fun aDifferenceFailsTheTest() {
+    val file = File.createTempFile("capture", ".png", instrumentation.targetContext.cacheDir)
+    captureRoboImage(file, record) { Box(Modifier.size(40.dp).background(Color.Red)) }
+    val verify = RoborazziOptions(
+      taskType = RoborazziTaskType.Verify,
+      // Keeps the comparison images of this expected failure out of the build's output
+      compareOptions = RoborazziOptions.CompareOptions(outputDirectoryPath = file.parent!!),
+    )
+    val error = assertThrows(AssertionError::class.java) {
+      captureRoboImage(file, verify) {
+        Box(Modifier.size(40.dp).background(Color.Blue))
+      }
+    }
+    assertTrue("$error", error.message.orEmpty().contains("is changed"))
+  }
+
+  @Test
+  fun optionsThatNeedRobolectricFail() {
+    fun assertFails(option: String, configure: RoborazziComposeOptions.Builder.() -> Unit) {
+      val error = assertThrows(UnsupportedOperationException::class.java) {
+        recorded { captureRoboImage(it, record, RoborazziComposeOptions(configure)) {} }
+      }
+      assertTrue("$error", error.message.orEmpty().contains(option))
+    }
+    assertFails("RoborazziComposeSizeOption") { size(100, 100) }
+    assertFails("RoborazziComposeLocaleOption") { locale("ja") }
+    assertFails("RoborazziComposeFontScaleOption") { fontScale(2f) }
+    assertFails("RoborazziComposeUiModeOption") { uiMode(android.content.res.Configuration.UI_MODE_NIGHT_YES) }
+    assertFails("RoborazziComposeActivityThemeOption") { activityTheme(android.R.style.Theme_Material) }
+  }
+}

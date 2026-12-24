@@ -36,8 +36,10 @@ val hasCompose = try {
  * window is not at the screen origin, e.g. a popup opened from inside a dialog.
  * https://github.com/takahirom/roborazzi/issues/921
  */
+@OptIn(InternalRoborazziApi::class)
 private fun resolveWindowRects(rootsOrderByDepth: List<Root>): List<Pair<Root, Rect>> {
   val screenDecorView = rootsOrderByDepth.firstOrNull()?.decorView ?: return emptyList()
+  if (isOnAndroidRuntime()) return windowRectsOnScreen(rootsOrderByDepth)
   val screenRect = Rect(0, 0, screenDecorView.width, screenDecorView.height)
   // A sub-window's layout params token is the application window token of its anchor, which is the
   // window token of the decor view of the activity or the dialog the anchor lives in. Note that an
@@ -96,6 +98,21 @@ private fun resolveWindowRects(rootsOrderByDepth: List<Root>): List<Pair<Root, R
   }
 
   return rootsOrderByDepth.mapIndexed { index, root -> root to resolveAt(index, emptySet()) }
+}
+
+/**
+ * A real window manager has placed the windows, taking the system bars into account, so ask where they
+ * are. They are relative to the bottom window, which the image starts at.
+ */
+private fun windowRectsOnScreen(rootsOrderByDepth: List<Root>): List<Pair<Root, Rect>> {
+  fun locationOf(root: Root) = IntArray(2).also { root.decorView.getLocationOnScreen(it) }
+  val (originX, originY) = locationOf(rootsOrderByDepth.first())
+  return rootsOrderByDepth.map { root ->
+    val (x, y) = locationOf(root)
+    val left = x - originX
+    val top = y - originY
+    root to Rect(left, top, left + root.decorView.width, top + root.decorView.height)
+  }
 }
 
 private val SUB_WINDOW_TYPES =

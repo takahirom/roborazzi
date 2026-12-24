@@ -22,22 +22,30 @@ For most tests, `roborazzi` is the only Roborazzi module you need, for Compose t
 | A view found with Espresso | `onView(...).captureRoboImage()` | `roborazzi` | Works |
 | A `View` or a `Bitmap` | `view.captureRoboImage()`, `bitmap.captureRoboImage()` | `roborazzi` | Works |
 | With a rule | `RoborazziRule` | `roborazzi-junit-rule` | Works by default and with `LastImage()`; other capture types are not verified |
-| A composable, without a Compose rule | `captureRoboImage { MyScreen() }` | `roborazzi-compose` | **Does not work**: it needs Robolectric and fails with `NoClassDefFoundError`. Use a Compose rule, as below |
-| The whole screen | `captureScreenRoboImage()` | `roborazzi` | **Does not work** |
+| A composable, without a Compose rule | `captureRoboImage { MyScreen() }` | `roborazzi-compose` | Works, except for the options that need Robolectric. See [below](#a-composable-without-a-compose-rule) |
+| The whole screen, with its dialogs, popups, and bottom sheets | `captureScreenRoboImage()` | `roborazzi` | Works |
 | GIFs, videos, and all or the last of the images | `captureRoboGif`, `recordRoboVideo`, `captureRoboAllImage`, `captureRoboLastImage` | `roborazzi` | **Does not work**: throws `UnsupportedOperationException`. A compare or a verify without a record skips `captureRoboGif` and its block, as with Robolectric |
-| Compose Previews | `generateComposePreviewRobolectricTests` | `roborazzi-compose-preview-scanner-support` | Runs as unit tests only. Call the preview function in `setContent` instead |
+| Compose Previews | `generateComposePreviewRobolectricTests` | `roborazzi-compose-preview-scanner-support` | Runs as unit tests only. Call the preview function in `captureRoboImage { }` or `setContent` instead |
 
-To capture a composable on its own, show it with a Compose rule:
+The screen is what the app draws: the system bars are not in the image. While a dialog, a popup, or a bottom
+sheet is open, capturing a Compose node captures the whole screen, as with Robolectric. A view is captured on
+its own.
+
+### A composable without a Compose rule
 
 ```kotlin
-@get:Rule val composeRule = createComposeRule()
-
 @Test fun myScreen() {
-  // Instead of captureRoboImage { MyScreen() }
-  composeRule.setContent { MyScreen() }
-  composeRule.onRoot().captureRoboImage()
+  captureRoboImage { MyScreen() }
 }
 ```
+
+This needs `roborazzi-compose`, and `ui-test-manifest` in the app, whose `ComponentActivity` shows the composable.
+The background is that of the activity, which is opaque; with Robolectric it is transparent.
+
+| `RoborazziComposeOptions` | On an Android runtime |
+|---|---|
+| `background`, `inspectionMode` | Apply |
+| `size`, `locale`, `uiMode`, `fontScale`, `activityTheme`, and your own `RoborazziComposeSetupOption` | Throw `UnsupportedOperationException`: they change the environment Robolectric simulates. Configure the device or the content instead, for example with `Modifier.size` or your theme's dark mode parameter |
 
 ## Set up
 
@@ -81,6 +89,9 @@ This needs AGP 8.2 or later; AGP 8.13.2 is verified on an emulator, and AGP 9.5.
      // For Compose
      androidTestImplementation("androidx.compose.ui:ui-test-junit4:[version]")
      debugImplementation("androidx.compose.ui:ui-test-manifest:[version]")
+
+     // Only for captureRoboImage { MyScreen() }
+     androidTestImplementation("io.github.takahirom.roborazzi:roborazzi-compose:[version]")
 
      // Only for RoborazziRule
      androidTestImplementation("io.github.takahirom.roborazzi:roborazzi-junit-rule:[version]")
