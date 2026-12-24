@@ -348,13 +348,16 @@ check the elements further down a screen that scrolls, capture it scrolled or wi
 The numbers sit in a column next to the screenshot, so they don't cover the UI. Colors come from a hash of the element's
 text, so inserting an element rarely recolors the others.
 
+The legend is there to help you notice accessibility problems, such as a missing label, while you review a screenshot. It
+is close to what TalkBack reads, but it is not an exact copy of it, so check important screens with TalkBack too.
+
 The legend follows the rules TalkBack uses to choose its focus stops and what it reads for each one, applied to the
 `AccessibilityNodeInfo` tree that TalkBack reads: the one of each View, so `AccessibilityDelegate`s are taken into
 account, and the one Compose builds for each node of its unmerged semantics tree. Views and Compose follow the same
 rules, so, as with TalkBack, a clickable element inside a merged row gets its own focus stop, and a dialog hides the
 screen below it. Compose content is ordered the way Compose reports to screen readers. Compose reports no order for some
 elements, such as a layout with only a content description, and TalkBack can read one before what is above it on the
-screen; the legend puts it where TalkBack does. Compose computes the order only while a screen reader is on, so the capture turns one on in Robolectric while it reads the tree and restores the
+screen; the legend does the same. Compose computes the order only while a screen reader is on, so the capture turns one on in Robolectric while it reads the tree and restores the
 previous state afterwards. The screenshot itself is taken before that. `RecyclerView` prepares its items for screen
 readers only when it binds them while one is on, as it always is with TalkBack, so the legend adds what `RecyclerView`
 gives them then. It doesn't bind them again, so it doesn't show what your adapter sets only while a screen reader is on.
