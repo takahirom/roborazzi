@@ -111,16 +111,16 @@ fun View.captureRoboImage(
     val layoutParams = targetView.layoutParams
     val viewGroup = activity.window.decorView
       .findViewById(android.R.id.content) as ViewGroup
-    runOnMainThreadIfDevice {
-      targetParent?.removeView(targetView)
-      viewGroup.addView(
-        targetView, ViewGroup.LayoutParams(
-          ViewGroup.LayoutParams.WRAP_CONTENT,
-          ViewGroup.LayoutParams.WRAP_CONTENT
-        )
-      )
-    }
     try {
+      runOnMainThreadIfDevice {
+        targetParent?.removeView(targetView)
+        viewGroup.addView(
+          targetView, ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+          )
+        )
+      }
       InstrumentationRegistry.getInstrumentation().waitForIdleSync()
 
       // If we use Espresso.onView(), the image will have window background color.
@@ -128,7 +128,8 @@ fun View.captureRoboImage(
     } finally {
       runOnMainThreadIfDevice {
         viewGroup.removeView(targetView)
-        targetParent?.addView(targetView, targetIndex, layoutParams)
+        // The parent may have lost children during the capture.
+        targetParent?.let { it.addView(targetView, targetIndex.coerceAtMost(it.childCount), layoutParams) }
       }
     }
   }
