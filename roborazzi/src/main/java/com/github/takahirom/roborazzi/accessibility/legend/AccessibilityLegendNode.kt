@@ -17,7 +17,8 @@ import com.github.takahirom.roborazzi.accessibility.legend.NodeFacts.ActionKind
  * never the merged semantics. [traversalPosition] is the position Compose reports for screen
  * readers, null when Compose reports none for this node. [ordersTraversal] marks the root of a
  * Compose tree: the positions under it count from its own first node, and the whole tree is read
- * where it is in the tree around it.
+ * where it is in the tree around it. [bounds] is empty for a node that is out of view, such as
+ * scrolled out.
  */
 internal data class A11yNode(
   val info: NodeFacts,
@@ -30,6 +31,31 @@ internal data class A11yNode(
   // The rules call each other down the tree, so each is worked out once per node.
   val readChildren: List<A11yNode> by lazy { readChildrenOf(this) }
   val isFocusStop: Boolean by lazy { isFocusStopNode(this) }
+
+  /** A parent, such as a scroll view, clips all of the node out of view. */
+  val isCutOff: Boolean get() = bounds.isEmpty
+}
+
+/**
+ * The tree with the bounds cut to what is in view where an outer toolkit clips it, which the nodes
+ * can't see themselves: Compose around an AndroidView, or a View around a ComposeView. [full] are
+ * the bounds of that View without the clip, and [visible] the part in view. Only an edge that is
+ * cut clips the nodes, as they can be drawn outside of [full]. A View with no size doesn't tell where
+ * it is clipped.
+ */
+internal fun A11yNode.clippedBy(full: Rect, visible: Rect): A11yNode {
+  if (full.isEmpty || visible.contains(full)) return this
+  val clip = Rect(
+    if (visible.left > full.left) visible.left else Int.MIN_VALUE,
+    if (visible.top > full.top) visible.top else Int.MIN_VALUE,
+    if (visible.right < full.right) visible.right else Int.MAX_VALUE,
+    if (visible.bottom < full.bottom) visible.bottom else Int.MAX_VALUE,
+  )
+  fun clip(node: A11yNode): A11yNode = node.copy(
+    bounds = Rect(node.bounds).apply { if (visible.isEmpty || !intersect(clip)) setEmpty() },
+    children = node.children.map(::clip),
+  )
+  return clip(this)
 }
 
 /**

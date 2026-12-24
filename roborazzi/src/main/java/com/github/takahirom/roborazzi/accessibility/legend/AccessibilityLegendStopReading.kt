@@ -155,7 +155,6 @@ internal fun entryOf(
   val problem = isActionable(node) && label == null &&
     (clickable || info.isClickable || info.isLongClickable || info.has(ActionKind.LongClick) ||
       info.isCheckable || info.isEditable || info.rangeInfo != null)
-  val offscreen = isOffscreen(node, walk)
   val details = buildList {
     info.rangeInfo?.let { add(rangeValue(current = it.current, min = it.min, max = it.max)) }
     if (info.isEditable) {
@@ -195,7 +194,6 @@ internal fun entryOf(
       ),
     hasActionsMenu = hasActionsMenu,
     position = position,
-    offscreen = offscreen,
   )
   return AccessibilityLegendEntry(
     line = stop.line,
@@ -203,7 +201,6 @@ internal fun entryOf(
     stop = stop,
     bounds = node.bounds.relativeTo(walk.origin),
     problem = problem,
-    offscreen = offscreen,
   )
 }
 

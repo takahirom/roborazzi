@@ -194,7 +194,6 @@ public final class com/github/takahirom/roborazzi/accessibility/legend/Accessibi
 	public final fun getLabel ()Ljava/lang/String;
 	public final fun getLine ()Ljava/lang/String;
 	public final fun getNotClickable ()Z
-	public final fun getOffscreen ()Z
 	public final fun getPosition ()Ljava/lang/String;
 	public final fun getProblem ()Z
 	public final fun getRole ()Ljava/lang/String;

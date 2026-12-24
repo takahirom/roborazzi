@@ -28,7 +28,6 @@ internal data class AccessibilityLegendEntry(
   val stop: AccessibilityLegendStop? = null,
   val bounds: Rect,
   val problem: Boolean = false,
-  val offscreen: Boolean = false,
   val container: String? = null,
 )
 
@@ -54,7 +53,6 @@ class AccessibilityLegendStop internal constructor(
   val hasAction: Boolean,
   val hasActionsMenu: Boolean,
   val position: String?,
-  val offscreen: Boolean,
 ) {
   /** The stop as one line of the legend. */
   val line: String
@@ -65,7 +63,6 @@ class AccessibilityLegendStop internal constructor(
       (states + listOfNotNull("not clickable".takeIf { notClickable }) + actions)
         .takeIf { it.isNotEmpty() }?.joinToString(", "),
       position,
-      "offscreen".takeIf { offscreen },
     ).joinToString(" · ")
 }
 

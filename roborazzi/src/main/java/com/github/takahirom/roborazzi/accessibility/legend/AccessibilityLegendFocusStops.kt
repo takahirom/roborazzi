@@ -113,7 +113,9 @@ internal fun collectVisibleStops(tree: A11yNode, walk: LegendWalk) {
     liveRegion = null,
     outerOrder = TraversalOrder(emptyList()),
   )
-  stops.sortedWith(compareBy(SORT_KEY_ORDER) { it.sortKey })
+  // The legend lists what is in the image, so that every number has its frame. The nodes outside of
+  // it are left out only here, as they can still be the label of an element that is partly in it.
+  stops.filterNot { isOffscreen(it.node, walk) }.sortedWith(compareBy(SORT_KEY_ORDER) { it.sortKey })
     .forEach { stop ->
       val position = stop.collection?.let { positionIn(collection = it, item = stop.node) }
       walk.entries += entryOf(
@@ -123,12 +125,11 @@ internal fun collectVisibleStops(tree: A11yNode, walk: LegendWalk) {
         liveRegion = stop.liveRegion?.let(::liveRegion),
       )
     }
-  panes.forEach { pane ->
+  panes.filterNot { isOffscreen(it, walk) }.forEach { pane ->
     walk.entries += AccessibilityLegendEntry(
       line = "",
       details = emptyList(),
       bounds = pane.bounds.relativeTo(walk.origin),
-      offscreen = isOffscreen(pane, walk),
       container = "pane \"${paneTitle(pane)}\": announced when shown",
     )
   }
@@ -138,16 +139,17 @@ internal fun collectVisibleStops(tree: A11yNode, walk: LegendWalk) {
  * Hidden from TalkBack: hideFromAccessibility, invisibleToUser, alpha 0. Compose hides the children
  * of a node made transparent, and from Compose UI 1.13 those of a merging node hidden too, and a
  * View hides those of a View that is not visible, but hideFromAccessibility on a Compose node that
- * doesn't merge hides only that node (B9b). An element scrolled out of the screen is not visible
- * to the user either, but TalkBack scrolls to it, so it stays in the legend marked as offscreen.
+ * doesn't merge hides only that node (B9b). An element out of view is not visible to the
+ * user either, but it is not hidden: it can be the label of an element that is partly in view.
  */
 internal fun isHidden(node: A11yNode, walk: LegendWalk): Boolean =
   (node.source as? NodeSource.Compose)?.isHidden == true ||
     !node.info.isVisibleToUser && !isOffscreen(node, walk)
 
+/** None of [node] is in the captured image, or it is cut out of view (see [A11yNode.isCutOff]). */
 internal fun isOffscreen(node: A11yNode, walk: LegendWalk): Boolean {
   val rect = node.bounds.relativeTo(walk.origin)
-  return rect.isEmpty || !Rect.intersects(rect, walk.screen)
+  return node.isCutOff || !Rect.intersects(rect, walk.screen)
 }
 
 /**
@@ -215,14 +217,20 @@ internal fun speaks(node: A11yNode): Boolean = with(node.info) {
 /**
  * The descendants TalkBack reads as part of [node], in order: the ones that are not focus stops
  * or in a list. A node with a content description is read by it alone, without its descendants.
+ *
+ * A descendant that is cut off is read only when no other gives a label, such as the text of a row
+ * whose top edge is all that is in view: the row has a label, though it is not in the image.
  */
 internal fun readChildrenOf(node: A11yNode): List<A11yNode> {
   if (node.info.contentDescription.toLabel() != null) return emptyList()
-  return node.children.flatMap { child ->
+  val descendants = node.children.flatMap { child ->
     when {
       isActionable(child) && child.isFocusStop -> emptyList()
       isContainer(child) -> emptyList()
       else -> listOf(child) + child.readChildren
     }
   }
+  val inView = descendants.filterNot { it.isCutOff }
+  val hasLabel = ownLabel(node) != null || inView.any { ownLabel(it) != null }
+  return if (hasLabel) inView else descendants
 }

@@ -339,8 +339,11 @@ For each element the legend shows:
 - for text fields, the value, hint, error and whether it is a password;
 - live regions and pane titles;
 - `⚠ NO LABEL` for a clickable element without a label;
-- the position in a list or a group, such as `2 of 3` for the second of three tabs;
-- `offscreen` for an element scrolled out of the screen, which TalkBack scrolls to.
+- the position in a list or a group, such as `2 of 3` for the second of three tabs.
+
+The legend lists only the elements in the captured image, so every number has its frame. An element that is partly in the
+image is listed too, with the texts in the image as its label, or the texts that are cut off when there are no others. To
+check the elements further down a screen that scrolls, capture it scrolled or with a taller size.
 
 The numbers sit in a column next to the screenshot, so they don't cover the UI. Colors come from a hash of the element's
 text, so inserting an element rarely recolors the others.
@@ -362,11 +365,8 @@ only.
 
 Known limitations:
 
-- A list that is longer than the screen shows only the items on the screenshot. TalkBack scrolls the list and reads the
-  other items too, but `LazyColumn` and `RecyclerView` don't create the items outside of the screen, so they are not in
-  the tree when the legend is made.
-- An element of a Compose scroll view, such as a `Column` with `verticalScroll`, that is scrolled out of the screen is
-  left out: Compose gives no `AccessibilityNodeInfo` for it.
+- TalkBack scrolls a list or a scroll view and reads the elements outside of the screen too. The legend doesn't list
+  them, so a missing label on one of them is not reported.
 - A View that is a live region announces the changes of its children too, so the legend shows it on the focus stops
   inside it. Compose announces a change from the node that changed, so a Compose live region is shown only on a focus
   stop that declares it. The recordings check where TalkBack stops in a live region, not what it says when the region

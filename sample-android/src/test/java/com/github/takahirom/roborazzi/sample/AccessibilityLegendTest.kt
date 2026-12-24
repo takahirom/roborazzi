@@ -26,11 +26,13 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
@@ -444,38 +446,6 @@ class AccessibilityLegendTest {
   }
 
   @Test
-  fun viewLegendTextLeavesOutAViewOnTheSideAScrollViewCannotScrollTo() {
-    // The ScrollView is at its top, so it scrolls only down, away from the text drawn above it.
-    composeTestRule.runOnUiThread {
-      val activity = composeTestRule.activity
-      val height = activity.resources.displayMetrics.heightPixels * 2
-      activity.setContentView(ScrollView(activity).apply {
-        addView(LinearLayout(activity).apply {
-          orientation = LinearLayout.VERTICAL
-          clipChildren = false
-          addView(TextView(activity).apply { text = "Above"; translationY = -height.toFloat() })
-          addView(
-            TextView(activity).apply { text = "Shown" },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height),
-          )
-          addView(TextView(activity).apply { text = "Below" })
-        })
-      })
-    }
-    composeTestRule.waitForIdle()
-
-    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
-
-    assertEquals(
-      """
-      1. "Shown"
-      2. "Below" · offscreen
-      """.trimIndent(),
-      accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
-    )
-  }
-
-  @Test
   fun viewLegendTextLeavesOutHiddenTextsOfAComposeViewScrolledOutOfTheScreen() {
     // TalkBack doesn't read the hidden texts once the ScrollView scrolls the row into view.
     lateinit var scrollView: ScrollView
@@ -510,56 +480,8 @@ class AccessibilityLegendTest {
     composeTestRule.waitForIdle()
     val inView = accessibilityLegendText(RoboComponent.View(content, RoborazziOptions()))
 
-    assertEquals("1. \"Top\"\n2. \"Show\" · clickable · offscreen", outOfView)
+    assertEquals("1. \"Top\"", outOfView)
     assertEquals("1. \"Top\"\n2. \"Show\" · clickable", inView)
-  }
-
-  @Test
-  fun viewLegendTextHidesTheSameNodesOfAComposeViewInAndOutOfTheScreen() {
-    // Which children Compose hides with a merging node depends on its version.
-    lateinit var scrollView: ScrollView
-    composeTestRule.runOnUiThread {
-      val activity = composeTestRule.activity
-      val height = activity.resources.displayMetrics.heightPixels * 2
-      scrollView = ScrollView(activity).apply {
-        addView(LinearLayout(activity).apply {
-          orientation = LinearLayout.VERTICAL
-          addView(View(activity), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height))
-          addView(ComposeView(activity).apply {
-            setContent {
-              Column {
-                Text(text = "Shown")
-                Row(modifier = Modifier.semantics(mergeDescendants = true) { hideFromAccessibility() }) {
-                  Text(text = "Hidden row")
-                }
-                Row(
-                  modifier = Modifier.semantics(mergeDescendants = true) {
-                    hideFromAccessibility()
-                    contentDescription = "Hidden description"
-                  },
-                ) { Text(text = "Hidden text") }
-                Row(
-                  modifier = Modifier.graphicsLayer(alpha = 0f)
-                    .semantics(mergeDescendants = true) { contentDescription = "Faded description" },
-                ) { Text(text = "Faded text") }
-              }
-            }
-          })
-        })
-      }
-      activity.setContentView(scrollView)
-    }
-    composeTestRule.waitForIdle()
-    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
-
-    val outOfView = accessibilityLegendText(RoboComponent.View(content, RoborazziOptions()))
-    composeTestRule.runOnUiThread { scrollView.fullScroll(View.FOCUS_DOWN) }
-    composeTestRule.waitForIdle()
-    val inView = accessibilityLegendText(RoboComponent.View(content, RoborazziOptions()))
-
-    assertTrue(inView, "\"Shown\"" in inView)
-    assertFalse(inView, "offscreen" in inView)
-    assertEquals(inView, outOfView.replace(" · offscreen", ""))
   }
 
   @Test
@@ -843,6 +765,161 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun viewLegendTextReadsTheCutOffLabelOfAPartlyVisibleRow() {
+    // The row is cut at the bottom of the ScrollView, above its text. It has a label, though the
+    // label is not in the image.
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      fun row(title: String?, cutOff: String) = LinearLayout(activity).apply {
+        setOnClickListener {}
+        title?.let { addView(TextView(activity).apply { text = it }, LinearLayout.LayoutParams(150, 40)) }
+        addView(TextView(activity).apply { text = cutOff }, LinearLayout.LayoutParams(150, 40).apply { topMargin = 60 })
+      }
+      fun list(title: String?, cutOff: String) = ScrollView(activity).apply {
+        addView(LinearLayout(activity).apply {
+          orientation = LinearLayout.VERTICAL
+          addView(TextView(activity).apply { text = "Top" }, LinearLayout.LayoutParams(300, 150))
+          addView(row(title, cutOff), LinearLayout.LayoutParams(300, 100))
+          addView(Button(activity).apply { text = "Below"; isAllCaps = false }, LinearLayout.LayoutParams(300, 500))
+        })
+      }
+      activity.setContentView(LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(list(title = null, cutOff = "Cut off"), LinearLayout.LayoutParams(300, 200))
+        addView(list(title = "Title", cutOff = "Subtitle"), LinearLayout.LayoutParams(300, 200))
+      })
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    assertEquals(
+      """
+      1. "Top"
+      2. "Cut off" · clickable
+      3. "Top"
+      4. "Title" · clickable
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun composeLegendTextReadsTheCutOffLabelOfAPartlyVisibleRow() {
+    // Compose gives no node info for the text that is cut off, but the row has a label. The button
+    // and the hidden text are not part of it, and a row with only those has none.
+    composeTestRule.setContent {
+      @Composable
+      fun list(row: @Composable () -> Unit) {
+        Column(modifier = Modifier.height(100.dp).verticalScroll(rememberScrollState())) {
+          Text(text = "Top", modifier = Modifier.height(80.dp))
+          Row(modifier = Modifier.fillMaxWidth().clickable {}) { row() }
+          Text(text = "Below")
+        }
+      }
+      Column {
+        list {
+          Text(text = "Cut off", modifier = Modifier.padding(top = 40.dp))
+          Text(text = "Hidden", modifier = Modifier.padding(top = 40.dp).semantics { hideFromAccessibility() })
+          Text(text = "Action", modifier = Modifier.padding(top = 40.dp).clickable {})
+        }
+        list {
+          Text(text = "Title", modifier = Modifier.height(20.dp))
+          Text(text = "Subtitle", modifier = Modifier.padding(top = 40.dp))
+        }
+        list {
+          Text(text = "Hidden", modifier = Modifier.padding(top = 40.dp).semantics { hideFromAccessibility() })
+          Text(text = "Action", modifier = Modifier.padding(top = 40.dp).clickable {})
+        }
+      }
+    }
+
+    assertEquals(
+      """
+      1. "Top"
+      2. "Cut off" · clickable
+      3. "Top"
+      4. "Title" · clickable
+      5. "Top"
+      6. ⚠ NO LABEL · clickable
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun composeLegendTextLeavesOutTheViewsThatComposeClipsOutOfAnAndroidView() {
+    // The Views can't see where Compose clips them, so they report that they are visible. The Box
+    // cuts "B2" in half, and "B3" off.
+    composeTestRule.setContent {
+      Column(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.size(width = 120.dp, height = 120.dp).clipToBounds()) {
+          AndroidView(
+            factory = { context ->
+              val height = (80 * context.resources.displayMetrics.density).toInt()
+              LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                listOf("B1", "B2", "B3").forEach {
+                  addView(
+                    Button(context).apply { text = it; isAllCaps = false },
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height),
+                  )
+                }
+              }
+            },
+            modifier = Modifier.wrapContentHeight(align = Alignment.Top, unbounded = true).height(240.dp),
+          )
+        }
+        Text(text = "After")
+      }
+    }
+
+    assertEquals(
+      """
+      1. "B1" · Button
+      2. "B2" · Button
+      3. "After"
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun viewLegendTextLeavesOutTheNodesOfAComposeViewThatAScrollViewInTheScreenClipsOut() {
+    // The ScrollView ends above "After", so the texts it clips out are still inside of the screen.
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      activity.setContentView(LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(ScrollView(activity).apply {
+          addView(ComposeView(activity).apply {
+            setContent {
+              Column {
+                Text(text = "Shown", modifier = Modifier.height(80.dp))
+                Text(text = "Partly", modifier = Modifier.height(80.dp))
+                Text(text = "Clipped", modifier = Modifier.height(80.dp))
+              }
+            }
+          })
+        }, LinearLayout.LayoutParams(300, (120 * activity.resources.displayMetrics.density).toInt()))
+        addView(TextView(activity).apply { text = "After"; height = 300 })
+      })
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    assertEquals(
+      """
+      1. "Shown"
+      2. "Partly"
+      3. "After"
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
+    )
+  }
+
+  @Test
   fun viewLegendTextLeavesOutViewsClippedOutByAParentThatDoesNotScroll() {
     // Scrolling the ScrollView moves the frame and the button together, so TalkBack can't bring the
     // button into view.
@@ -859,34 +936,6 @@ class AccessibilityLegendTest {
         addView(Button(activity).apply { text = "Shown"; isAllCaps = false })
         addView(TextView(activity).apply { text = "Below"; height = 3000 })
         addView(Button(activity).apply { text = "Last"; isAllCaps = false })
-      }
-      activity.setContentView(ScrollView(activity).apply { addView(content) })
-    }
-    composeTestRule.waitForIdle()
-
-    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
-
-    assertEquals(
-      """
-      1. "Shown" · Button
-      2. "Below"
-      3. "Last" · Button · offscreen
-      """.trimIndent(),
-      accessibilityLegendText(RoboComponent.View(content.getChildAt(0), RoborazziOptions())),
-    )
-  }
-
-  @Test
-  fun viewLegendTextLeavesOutViewsBesideAScrollViewThatScrollsTheOtherWay() {
-    // A ScrollView scrolls only vertically, so TalkBack can't bring a button to its right into view.
-    composeTestRule.runOnUiThread {
-      val activity = composeTestRule.activity
-      val content = LinearLayout(activity).apply {
-        orientation = LinearLayout.VERTICAL
-        clipChildren = false
-        addView(Button(activity).apply { text = "Shown"; isAllCaps = false })
-        addView(Button(activity).apply { text = "Aside"; isAllCaps = false }, LinearLayout.LayoutParams(100, 100).apply { leftMargin = 5000 })
-        addView(TextView(activity).apply { text = "Below"; height = 3000 })
       }
       activity.setContentView(ScrollView(activity).apply { addView(content) })
     }
@@ -934,36 +983,6 @@ class AccessibilityLegendTest {
   }
 
   @Test
-  fun viewLegendTextReadsAViewMovedIntoItsClippingParentBelowTheScreen() {
-    // The translation moves the button into the frame, so scrolling down brings it into view.
-    composeTestRule.runOnUiThread {
-      val activity = composeTestRule.activity
-      val content = LinearLayout(activity).apply {
-        orientation = LinearLayout.VERTICAL
-        addView(TextView(activity).apply { text = "Top"; height = 3000 })
-        addView(FrameLayout(activity).apply {
-          addView(Button(activity).apply {
-            text = "Moved"; isAllCaps = false; translationY = -150f
-            layoutParams = FrameLayout.LayoutParams(100, 100).apply { topMargin = 200 }
-          })
-        }, LinearLayout.LayoutParams(100, 100))
-      }
-      activity.setContentView(ScrollView(activity).apply { addView(content) })
-    }
-    composeTestRule.waitForIdle()
-
-    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
-
-    assertEquals(
-      """
-      1. "Top"
-      2. "Moved" · Button · offscreen
-      """.trimIndent(),
-      accessibilityLegendText(RoboComponent.View(content.getChildAt(0), RoborazziOptions())),
-    )
-  }
-
-  @Test
   fun composeLegendTextReadsOnlyTheAndroidViewOverAnotherWithTheSameBounds() {
     // Compose gives no node info for the AndroidView under the other, so TalkBack doesn't reach its
     // View (F4c). The root has the same bounds as both too.
@@ -983,7 +1002,7 @@ class AccessibilityLegendTest {
   }
 
   @Test
-  fun viewLegendTextReadsTheChildrenOfACapturedViewWithNoSize() {
+  fun viewLegendTextLeavesOutTheChildrenDrawnOutsideOfACapturedViewWithNoSize() {
     // TalkBack never moves to a View with no size, but its children are drawn outside of it. The
     // captured area has no size either, so the child is outside of it.
     lateinit var frame: FrameLayout
@@ -1002,7 +1021,7 @@ class AccessibilityLegendTest {
     composeTestRule.waitForIdle()
 
     assertEquals(
-      """1. "Inside" · Button · offscreen""",
+      "",
       accessibilityLegendText(RoboComponent.View(frame, RoborazziOptions())),
     )
   }
@@ -1048,7 +1067,7 @@ class AccessibilityLegendTest {
   }
 
   @Test
-  fun composeLegendTextReadsAllTheViewsOfACapturedAndroidViewWithNoSize() {
+  fun composeLegendTextLeavesOutTheViewsDrawnOutsideOfACapturedAndroidViewWithNoSize() {
     // The Views drawn outside of a holder View with no size take its place, all of them, when the
     // AndroidView itself is captured too.
     composeTestRule.setContent {
@@ -1069,10 +1088,7 @@ class AccessibilityLegendTest {
     }
 
     assertEquals(
-      """
-      1. "A" · Button · offscreen
-      2. "B" · Button · offscreen
-      """.trimIndent(),
+      "",
       accessibilityLegendText(RoboComponent.Compose(composeTestRule.onNodeWithTag("holder").fetchSemanticsNode(), RoborazziOptions())),
     )
   }
@@ -1298,109 +1314,6 @@ class AccessibilityLegendTest {
   }
 
   @Test
-  fun viewLegendTextLeavesOutViewsAScrollViewCanMoveOnlyAlongAClipAboveIt() {
-    // The frame clips the bottom half of the scroll view. Scrolling sideways brings "Reachable" into
-    // view, but not "Low", which is in the clipped half.
-    composeTestRule.runOnUiThread {
-      val activity = composeTestRule.activity
-      val row = LinearLayout(activity).apply {
-        orientation = LinearLayout.HORIZONTAL
-        addView(TextView(activity).apply { text = "Shown" }, LinearLayout.LayoutParams(300, 20))
-        addView(Button(activity).apply { text = "Reachable"; isAllCaps = false }, LinearLayout.LayoutParams(100, 20).apply { leftMargin = 5000; topMargin = 20 })
-        addView(Button(activity).apply { text = "Low"; isAllCaps = false }, LinearLayout.LayoutParams(100, 20).apply { leftMargin = 100; topMargin = 70 })
-      }
-      activity.setContentView(LinearLayout(activity).apply {
-        orientation = LinearLayout.VERTICAL
-        addView(FrameLayout(activity).apply {
-          addView(android.widget.HorizontalScrollView(activity).apply { addView(row) }, FrameLayout.LayoutParams(1000, 100).apply { topMargin = 50 })
-        }, LinearLayout.LayoutParams(1000, 100))
-      })
-    }
-    composeTestRule.waitForIdle()
-
-    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
-
-    assertEquals(
-      """
-      1. "Shown"
-      2. "Reachable" · Button · offscreen
-      """.trimIndent(),
-      accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
-    )
-  }
-
-  @Test
-  fun viewLegendTextReadsAViewThatAnOuterScrollViewBringsIntoViewOnTheOtherAxis() {
-    // The row scrolls sideways and is clipped at the bottom of the outer scroll view, which
-    // scrolls down: together they bring "Deep" into view.
-    composeTestRule.runOnUiThread {
-      val activity = composeTestRule.activity
-      val row = LinearLayout(activity).apply {
-        orientation = LinearLayout.HORIZONTAL
-        addView(TextView(activity).apply { text = "Start" }, LinearLayout.LayoutParams(300, 20))
-        addView(Button(activity).apply { text = "Deep"; isAllCaps = false }, LinearLayout.LayoutParams(100, 20).apply { leftMargin = 5000; topMargin = 70 })
-      }
-      activity.setContentView(LinearLayout(activity).apply {
-        orientation = LinearLayout.VERTICAL
-        addView(ScrollView(activity).apply {
-          addView(LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(android.widget.HorizontalScrollView(activity).apply { addView(row) }, LinearLayout.LayoutParams(1000, 100).apply { topMargin = 50 })
-            addView(View(activity), LinearLayout.LayoutParams(1000, 1000))
-          })
-        }, LinearLayout.LayoutParams(1000, 100))
-      })
-    }
-    composeTestRule.waitForIdle()
-
-    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
-
-    assertEquals(
-      """
-      1. "Start"
-      2. "Deep" · Button · offscreen
-      """.trimIndent(),
-      accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
-    )
-  }
-
-  @Test
-  fun viewLegendTextLeavesOutAViewClippedAboveAScrollViewInAnotherScrollView() {
-    // The frame clips the inner scroll view at the bottom, and both scroll views scroll only
-    // sideways, so no scrolling brings "Low" into view.
-    composeTestRule.runOnUiThread {
-      val activity = composeTestRule.activity
-      val innerRow = LinearLayout(activity).apply {
-        orientation = LinearLayout.HORIZONTAL
-        addView(TextView(activity).apply { text = "Inner" }, LinearLayout.LayoutParams(300, 20))
-        addView(Button(activity).apply { text = "Low"; isAllCaps = false }, LinearLayout.LayoutParams(100, 20).apply { leftMargin = 5000; topMargin = 70 })
-      }
-      val outerRow = LinearLayout(activity).apply {
-        orientation = LinearLayout.HORIZONTAL
-        addView(TextView(activity).apply { text = "Outer" }, LinearLayout.LayoutParams(1000, 20))
-        addView(FrameLayout(activity).apply {
-          addView(android.widget.HorizontalScrollView(activity).apply { addView(innerRow) }, FrameLayout.LayoutParams(1000, 100))
-        }, LinearLayout.LayoutParams(1000, 50).apply { leftMargin = 1000 })
-      }
-      activity.setContentView(LinearLayout(activity).apply {
-        orientation = LinearLayout.VERTICAL
-        addView(android.widget.HorizontalScrollView(activity).apply { addView(outerRow) }, LinearLayout.LayoutParams(1000, 200))
-      })
-    }
-    composeTestRule.waitForIdle()
-
-    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
-
-    assertEquals(
-      """
-      1. "Outer"
-      2. "Inner" · offscreen
-      """.trimIndent(),
-      accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
-    )
-  }
-
-  @Test
   fun viewLegendTextLeavesOutAPartOfTheScreenInAScrollViewClippedOutByAParentThatDoesNotScroll() {
     // Only the content of the scroll view is captured, and the frame clips the whole scroll view out.
     lateinit var inner: View
@@ -1570,36 +1483,6 @@ class AccessibilityLegendTest {
 
     val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
     assertEquals("1. \"Alpha, Beta\"", accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())))
-  }
-
-  @Test
-  fun viewLegendTextLeavesOutViewsInATransparentParentOffTheScreen() {
-    composeTestRule.runOnUiThread {
-      val activity = composeTestRule.activity
-      val content = LinearLayout(activity).apply {
-        orientation = LinearLayout.VERTICAL
-        addView(TextView(activity).apply { text = "Top"; height = 3000 })
-        // The tree skips this parent, as it is not important for accessibility.
-        addView(LinearLayout(activity).apply {
-          alpha = 0f
-          importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-          addView(Button(activity).apply { text = "Hidden"; isAllCaps = false })
-        })
-        addView(Button(activity).apply { text = "Shown"; isAllCaps = false })
-      }
-      activity.setContentView(ScrollView(activity).apply { addView(content) })
-    }
-    composeTestRule.waitForIdle()
-
-    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
-
-    assertEquals(
-      """
-      1. "Top"
-      2. "Shown" · Button · offscreen
-      """.trimIndent(),
-      accessibilityLegendText(RoboComponent.View(content.getChildAt(0), RoborazziOptions())),
-    )
   }
 
   @Test

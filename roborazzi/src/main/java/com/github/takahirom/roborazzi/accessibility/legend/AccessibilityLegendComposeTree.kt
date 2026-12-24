@@ -5,9 +5,13 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeProvider
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect as ComposeRect
 import androidx.compose.ui.layout.LayoutInfo
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -42,20 +46,24 @@ internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
   val positions = traversalPositions(infos)
   val androidViewHolders = androidViewHolders(root.view)
   fun build(node: SemanticsNode): List<A11yNode> {
-    val info = infos[node.id]?.let(::factsOf) ?: return emptyList()
+    val info = infos[node.id]?.let(::factsOf) ?: return listOfNotNull(cutOffLabel(node))
     androidViewHolders[node.layoutInfo]?.let { holder ->
       // Compose gives screen readers the holder View of an AndroidView in place of its node, and
       // TalkBack stops at the Views in it as in a View layout (F4b).
       // A holder View with no size gives the Views drawn outside of it in its place. The first
       // takes the place of the holder, and the rest follow it in View order, as [withoutHidden]
       // does.
+      val coordinates = node.layoutInfo.coordinates
+      val full = ComposeRect(
+        coordinates.localToWindow(Offset.Zero),
+        coordinates.localToWindow(Offset(coordinates.size.width.toFloat(), coordinates.size.height.toFloat())),
+      )
       return viewNodes(holder).mapIndexed { index, it ->
-        if (index == 0) it.copy(traversalPosition = positions[node.id]) else it
+        val views = it.clippedBy(full = full.toRect(), visible = coordinates.boundsInWindow().toRect())
+        if (index == 0) views.copy(traversalPosition = positions[node.id]) else views
       }
     }
-    val bounds = node.boundsInWindow.let {
-      Rect(it.left.roundToInt(), it.top.roundToInt(), it.right.roundToInt(), it.bottom.roundToInt())
-    }
+    val bounds = node.boundsInWindow.toRect()
     val semantics = SemanticsReads(node)
     val children = if (semantics.clearsChildren) {
       mutableListOf()
@@ -86,6 +94,26 @@ internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
   return build(start).map { it.copy(ordersTraversal = true) }
 }
 
+private fun ComposeRect.toRect() =
+  Rect(left.roundToInt(), top.roundToInt(), right.roundToInt(), bottom.roundToInt())
+
+/**
+ * The texts in [node], a node cut out of view, for which Compose gives no node info: they can be the
+ * label of an element that is partly in view. A node covered by another is not cut off, and gives
+ * nothing. An element of its own, such as a button, is not part of the label of another.
+ */
+private fun cutOffLabel(node: SemanticsNode): A11yNode? {
+  val semantics = SemanticsReads(node)
+  if (!node.boundsInWindow.toRect().isEmpty || semantics.source.isHidden || semantics.isElement) return null
+  val children = if (semantics.clearsChildren) emptyList() else node.children.mapNotNull(::cutOffLabel)
+  if (semantics.label == null && children.isEmpty()) return null
+  val info = @Suppress("DEPRECATION") AccessibilityNodeInfo.obtain().apply {
+    isImportantForAccessibility = true
+    contentDescription = semantics.label
+  }
+  return A11yNode(info = factsOf(info), bounds = Rect(), children = children, source = semantics.source)
+}
+
 /**
  * The rule for where the legend reads a fact of a Compose node: from the node info Compose gives
  * screen readers, as TalkBack does, and from the semantics only for the facts here, which that node
@@ -108,6 +136,13 @@ internal class SemanticsReads(node: SemanticsNode) {
   val contentDescriptionChild: String? = config
     .takeIf { it.isMergingSemanticsOfDescendants && !it.isClearingSemantics && node.children.isNotEmpty() }
     ?.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull()
+
+  /** The description or the text of the node, read only when Compose gives no node info for it. */
+  val label: String? = (config.getOrNull(SemanticsProperties.ContentDescription)
+    ?: config.getOrNull(SemanticsProperties.Text))?.joinToString(", ")
+
+  /** The node is an element that TalkBack stops at, and not a part of the one it is in. */
+  val isElement: Boolean = config.isMergingSemanticsOfDescendants || SemanticsActions.OnClick in config
 
   /** The role TalkBack names the element from, and whether the node is hidden from TalkBack. */
   val source by lazy {
