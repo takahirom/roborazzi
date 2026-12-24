@@ -302,6 +302,7 @@ class AppModule(val rootProject: RoborazziGradleRootProject, val testProjectDir:
     var customOutputDirPath: String? = null
     var customCompareOutputDirPath: String? = null
     var separateOutputDirs = false
+    var additionalScript = ""
 
     init {
       addIncludeBuild()
@@ -433,6 +434,7 @@ dependencies {
           """.trimIndent()
         )
       }
+      buildFile.appendText("\n" + additionalScript + "\n")
     }
   }
 

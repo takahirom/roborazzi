@@ -114,15 +114,25 @@ internal object AndroidRoborazziConfigurator {
     onVariants { variant ->
       val androidTest = (variant as? HasAndroidTest)?.androidTest
       if (androidTest != null && isAndroidRuntimeExperimentalEnabled(project)) {
-        androidTest.instrumentationRunnerArguments.putAll(
-          androidTestInstrumentationArguments(project.providers.gradlePropertiesPrefixedBy("roborazzi").get())
-        )
+        val roborazziProperties: Map<String, Any?> = project.providers.gradlePropertiesPrefixedBy("roborazzi").get()
+        val tasksRun = registerAndroidTestRoborazziTasks(project, androidTest.name)
+        val instrumentationArguments = tasksRun.map { androidTestInstrumentationArguments(roborazziProperties, it) }
+        androidTest.instrumentationRunnerArguments.putAll(instrumentationArguments)
         val copyTask = registerAndroidTestGoldenTasks(
           project = project,
           androidTest = androidTest,
           outputDir = extension.outputDir,
           compareOutputDir = extension.compare.outputDir,
           separateOutputDirs = extension.separateOutputDirs,
+          // AGP gives an instrumentation argument passed as a Gradle property precedence over the
+          // variant's, which hold the DSL's and the plugin's, so the device records as that
+          // property says when it is set. The variant's are read only once the task graph decides
+          // the plugin's.
+          recording = project.providers.gradleProperty("android.testInstrumentationRunnerArguments.roborazzi.test.record")
+            .map(::isAndroidTestRecordArgument)
+            .orElse(project.provider {
+              isAndroidTestRecordArgument(androidTest.instrumentationRunnerArguments.get()["roborazzi.test.record"])
+            }),
         )
         registerAndroidTestReportTask(project, androidTest.name, copyTask)
       }
