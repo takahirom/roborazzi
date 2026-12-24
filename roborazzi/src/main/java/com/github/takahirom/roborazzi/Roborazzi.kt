@@ -250,7 +250,7 @@ fun fetchRobolectricWindowRoots(): List<Root> {
         // sort below keeps the correct z-order for windows of the same type.
         // https://github.com/takahirom/roborazzi/issues/842
         .reversed()
-        .sortedBy { it.windowLayoutParams.get()?.type }
+        .sortedBy { it.windowLayoutParams2?.type }
     return roots
   } catch (e: Throwable) {
     e.printStackTrace()

@@ -4,7 +4,7 @@ publication maven
   dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
   dependency io.github.takahirom.roborazzi:roborazzi-core:${VERSION} scope=compile
   dependency com.dropbox.differ:differ:0.3.0 scope=compile
-  dependency androidx.test.espresso:espresso-core:3.5.1 scope=compile
+  dependency androidx.test.espresso:espresso-core:3.7.0 scope=compile
   dependency io.github.takahirom.roborazzi:roborazzi-painter:${VERSION} scope=runtime
   component io.github.takahirom.roborazzi:roborazzi:${VERSION}
   variant releaseVariantReleaseApiPublication
@@ -15,7 +15,7 @@ publication maven
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
     dependency com.dropbox.differ:differ requires=0.3.0
-    dependency androidx.test.espresso:espresso-core requires=3.5.1
+    dependency androidx.test.espresso:espresso-core requires=3.7.0
     file roborazzi-${VERSION}.aar url=roborazzi-${VERSION}.aar
   variant releaseVariantReleaseJavaDocPublication
     attribute org.gradle.category=documentation
@@ -32,7 +32,7 @@ publication maven
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
     dependency com.dropbox.differ:differ requires=0.3.0
-    dependency androidx.test.espresso:espresso-core requires=3.5.1
+    dependency androidx.test.espresso:espresso-core requires=3.7.0
     file roborazzi-${VERSION}.aar url=roborazzi-${VERSION}.aar
   variant releaseVariantReleaseSourcePublication
     attribute org.gradle.category=documentation
