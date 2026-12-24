@@ -188,8 +188,8 @@ private val CONTAINER_CLASS_NAMES = setOf(
 )
 
 /**
- * A focus stop is an actionable node that has something to read or no children, or a node with
- * something to read outside of any actionable node.
+ * A focus stop is an actionable node that has something to read or no children in view, or a node
+ * with something to read outside of any actionable node.
  */
 internal fun isFocusStopNode(node: A11yNode): Boolean {
   if (!node.info.isImportantForAccessibility) return false
@@ -197,7 +197,7 @@ internal fun isFocusStopNode(node: A11yNode): Boolean {
   // list, whose description it reads with its first item (E11e, E12b and E12c).
   if (isContainer(node)) return node.info.collectionInfo == null && node.info.contentDescription.toLabel() != null
   return if (isActionable(node)) {
-    node.children.isEmpty() || speaks(node) || node.readChildren.any(::speaks)
+    node.children.all { it.isCutOff } || speaks(node) || node.readChildren.any(::speaks)
   } else {
     // A layout that is a live region is not a stop of its own: TalkBack stops at its texts (C16b).
     speaks(node)
@@ -218,8 +218,9 @@ internal fun speaks(node: A11yNode): Boolean = with(node.info) {
  * The descendants TalkBack reads as part of [node], in order: the ones that are not focus stops
  * or in a list. A node with a content description is read by it alone, without its descendants.
  *
- * A descendant that is cut off is read only when no other gives a label, such as the text of a row
- * whose top edge is all that is in view: the row has a label, though it is not in the image.
+ * A descendant that is cut off is read only when no other gives a label and [node] is clipped too,
+ * such as the text of a row whose top edge is all that is in view: the row has a label, though it is
+ * not in the image. An element that is all in view and clips out its own label has none.
  */
 internal fun readChildrenOf(node: A11yNode): List<A11yNode> {
   if (node.info.contentDescription.toLabel() != null) return emptyList()
@@ -232,5 +233,5 @@ internal fun readChildrenOf(node: A11yNode): List<A11yNode> {
   }
   val inView = descendants.filterNot { it.isCutOff }
   val hasLabel = ownLabel(node) != null || inView.any { ownLabel(it) != null }
-  return if (hasLabel) inView else descendants
+  return if (hasLabel || !node.isClipped) inView else descendants
 }

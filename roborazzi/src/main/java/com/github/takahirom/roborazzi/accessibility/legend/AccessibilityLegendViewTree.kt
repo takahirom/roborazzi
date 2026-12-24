@@ -23,14 +23,17 @@ private fun buildViewTree(view: View): A11yNode? {
   // neither the View nor what is in it.
   val info = view.createAccessibilityNodeInfo() ?: return null
   if (hasRecyclerView) RecyclerViewItems.addItemInfo(item = view, info = info)
+  val full = boundsInWindow(view)
+  val visible = visibleBounds(view)
   return A11yNode(
     info = factsOf(info),
-    bounds = if (visibleBounds(view).isEmpty) Rect() else boundsInWindow(view),
+    bounds = if (visible.isEmpty) Rect() else full,
     children = childrenForAccessibility(view).flatMap(::viewNodes),
     source = NodeSource.View(
       text = (view as? TextView)?.text,
       labeledBy = if (info.isEditable) labeledBy(view) else null,
     ),
+    isClipped = !visible.contains(full),
   )
 }
 

@@ -4,6 +4,7 @@ package com.github.takahirom.roborazzi.sample
 
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.view.View
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.test.onNodeWithTag
@@ -43,6 +44,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
+import androidx.compose.material3.Card
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -767,15 +769,15 @@ class AccessibilityLegendTest {
   @Test
   fun viewLegendTextReadsTheCutOffLabelOfAPartlyVisibleRow() {
     // The row is cut at the bottom of the ScrollView, above its text. It has a label, though the
-    // label is not in the image.
+    // label is not in the image. A button is not part of the label of the row it is in.
     composeTestRule.runOnUiThread {
       val activity = composeTestRule.activity
-      fun row(title: String?, cutOff: String) = LinearLayout(activity).apply {
+      fun row(title: String?, cutOff: View) = LinearLayout(activity).apply {
         setOnClickListener {}
         title?.let { addView(TextView(activity).apply { text = it }, LinearLayout.LayoutParams(150, 40)) }
-        addView(TextView(activity).apply { text = cutOff }, LinearLayout.LayoutParams(150, 40).apply { topMargin = 60 })
+        addView(cutOff, LinearLayout.LayoutParams(150, 40).apply { topMargin = 60 })
       }
-      fun list(title: String?, cutOff: String) = ScrollView(activity).apply {
+      fun list(title: String?, cutOff: View) = ScrollView(activity).apply {
         addView(LinearLayout(activity).apply {
           orientation = LinearLayout.VERTICAL
           addView(TextView(activity).apply { text = "Top" }, LinearLayout.LayoutParams(300, 150))
@@ -785,8 +787,9 @@ class AccessibilityLegendTest {
       }
       activity.setContentView(LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
-        addView(list(title = null, cutOff = "Cut off"), LinearLayout.LayoutParams(300, 200))
-        addView(list(title = "Title", cutOff = "Subtitle"), LinearLayout.LayoutParams(300, 200))
+        addView(list(title = null, cutOff = TextView(activity).apply { text = "Cut off" }), LinearLayout.LayoutParams(300, 200))
+        addView(list(title = "Title", cutOff = TextView(activity).apply { text = "Subtitle" }), LinearLayout.LayoutParams(300, 200))
+        addView(list(title = null, cutOff = Button(activity).apply { text = "Action" }), LinearLayout.LayoutParams(300, 200))
       })
     }
     composeTestRule.waitForIdle()
@@ -799,6 +802,8 @@ class AccessibilityLegendTest {
       2. "Cut off" · clickable
       3. "Top"
       4. "Title" · clickable
+      5. "Top"
+      6. ⚠ NO LABEL · clickable
       """.trimIndent(),
       accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
     )
@@ -806,8 +811,9 @@ class AccessibilityLegendTest {
 
   @Test
   fun composeLegendTextReadsTheCutOffLabelOfAPartlyVisibleRow() {
-    // Compose gives no node info for the text that is cut off, but the row has a label. The button
-    // and the hidden text are not part of it, and a row with only those has none.
+    // Compose UI 1.8 gives no node info for the text that is cut off, but the row has a label. The
+    // button, the focusable text and the hidden text are not part of it, and a row with only those
+    // has none.
     composeTestRule.setContent {
       @Composable
       fun list(row: @Composable () -> Unit) {
@@ -822,6 +828,7 @@ class AccessibilityLegendTest {
           Text(text = "Cut off", modifier = Modifier.padding(top = 40.dp))
           Text(text = "Hidden", modifier = Modifier.padding(top = 40.dp).semantics { hideFromAccessibility() })
           Text(text = "Action", modifier = Modifier.padding(top = 40.dp).clickable {})
+          Text(text = "Focus", modifier = Modifier.padding(top = 40.dp).focusable())
         }
         list {
           Text(text = "Title", modifier = Modifier.height(20.dp))
@@ -830,6 +837,7 @@ class AccessibilityLegendTest {
         list {
           Text(text = "Hidden", modifier = Modifier.padding(top = 40.dp).semantics { hideFromAccessibility() })
           Text(text = "Action", modifier = Modifier.padding(top = 40.dp).clickable {})
+          Text(text = "Focus", modifier = Modifier.padding(top = 40.dp).focusable())
         }
       }
     }
@@ -845,6 +853,88 @@ class AccessibilityLegendTest {
       """.trimIndent(),
       accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())),
     )
+  }
+
+  @Test
+  fun composeLegendTextReadsTheCutOffLabelInAHiddenParentThatDoesNotMerge() {
+    // hideFromAccessibility on a node that doesn't merge hides only that node (B9b).
+    composeTestRule.setContent {
+      Column(modifier = Modifier.height(100.dp).verticalScroll(rememberScrollState())) {
+        Text(text = "Top", modifier = Modifier.height(80.dp))
+        Row(modifier = Modifier.fillMaxWidth().clickable {}) {
+          Box(modifier = Modifier.padding(top = 40.dp).semantics { hideFromAccessibility() }) {
+            Text(text = "Cut off")
+          }
+        }
+      }
+    }
+
+    assertEquals(
+      """
+      1. "Top"
+      2. "Cut off" · clickable
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun composeLegendTextLeavesOutTheCutOffTextOfAPartlyVisibleGroupThatDoesNotMerge() {
+    // TalkBack stops at each text in a Card, so the text that is cut off is not the label of the
+    // Card.
+    composeTestRule.setContent {
+      Column(modifier = Modifier.height(100.dp).verticalScroll(rememberScrollState())) {
+        Text(text = "Top", modifier = Modifier.height(40.dp))
+        Card {
+          Text(text = "In view", modifier = Modifier.height(40.dp))
+          Text(text = "Cut off", modifier = Modifier.padding(top = 40.dp))
+        }
+      }
+    }
+
+    assertEquals(
+      """
+      1. "Top"
+      2. "In view"
+      """.trimIndent(),
+      accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun composeLegendTextReportsAnElementThatClipsOutItsOwnLabel() {
+    // All of the element is in view, but it never shows its label, so TalkBack doesn't read it.
+    composeTestRule.setContent {
+      Column(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.size(48.dp).clipToBounds().clickable {}) {
+          Text(text = "Clipped", modifier = Modifier.offset(y = 100.dp))
+        }
+      }
+    }
+
+    assertEquals(
+      "1. ⚠ NO LABEL · clickable",
+      accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())),
+    )
+  }
+
+  @Test
+  fun viewLegendTextReportsAnElementThatClipsOutItsOwnLabel() {
+    // As in composeLegendTextReportsAnElementThatClipsOutItsOwnLabel.
+    composeTestRule.runOnUiThread {
+      val activity = composeTestRule.activity
+      activity.setContentView(LinearLayout(activity).apply {
+        addView(FrameLayout(activity).apply {
+          setOnClickListener {}
+          addView(TextView(activity).apply { text = "Clipped"; translationY = 200f })
+        }, LinearLayout.LayoutParams(100, 100))
+      })
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+
+    assertEquals("1. ⚠ NO LABEL · clickable", accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())))
   }
 
   @Test

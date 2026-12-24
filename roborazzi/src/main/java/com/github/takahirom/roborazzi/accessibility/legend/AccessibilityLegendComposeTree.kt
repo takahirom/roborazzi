@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.toSize
 import java.lang.reflect.Field
 import kotlin.math.roundToInt
 
@@ -46,7 +47,7 @@ internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
   val positions = traversalPositions(infos)
   val androidViewHolders = androidViewHolders(root.view)
   fun build(node: SemanticsNode): List<A11yNode> {
-    val info = infos[node.id]?.let(::factsOf) ?: return listOfNotNull(cutOffLabel(node))
+    val info = infos[node.id]?.let(::factsOf) ?: return listOfNotNull(cutOffLabel(node).takeIf { isMerged(node) })
     androidViewHolders[node.layoutInfo]?.let { holder ->
       // Compose gives screen readers the holder View of an AndroidView in place of its node, and
       // TalkBack stops at the Views in it as in a View layout (F4b).
@@ -86,6 +87,7 @@ internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
         children = children,
         source = semantics.source,
         traversalPosition = positions[node.id],
+        isClipped = !bounds.contains(ComposeRect(node.positionInWindow, node.size.toSize()).toRect()),
       ),
     )
   }
@@ -97,21 +99,32 @@ internal fun buildComposeTree(startNode: SemanticsNode): List<A11yNode> {
 private fun ComposeRect.toRect() =
   Rect(left.roundToInt(), top.roundToInt(), right.roundToInt(), bottom.roundToInt())
 
+/** A parent merges [node]. TalkBack stops at each text that no parent merges. */
+private fun isMerged(node: SemanticsNode): Boolean =
+  generateSequence(node.parent) { it.parent }.any { it.config.isMergingSemanticsOfDescendants }
+
 /**
- * The texts in [node], a node cut out of view, for which Compose gives no node info: they can be the
- * label of an element that is partly in view. A node covered by another is not cut off, and gives
- * nothing. An element of its own, such as a button, is not part of the label of another.
+ * The texts in [node], a merged node cut out of view, for which Compose gives no node info, though
+ * from Compose UI 1.13 it does for some: they can be the label of an element that is partly in view.
+ * A node covered by another is not cut off, and gives nothing. An element of its own, such as a
+ * button, is not part of the label of another.
  */
 private fun cutOffLabel(node: SemanticsNode): A11yNode? {
   val semantics = SemanticsReads(node)
-  if (!node.boundsInWindow.toRect().isEmpty || semantics.source.isHidden || semantics.isElement) return null
+  if (!node.boundsInWindow.toRect().isEmpty || semantics.isElement) return null
   val children = if (semantics.clearsChildren) emptyList() else node.children.mapNotNull(::cutOffLabel)
   if (semantics.label == null && children.isEmpty()) return null
   val info = @Suppress("DEPRECATION") AccessibilityNodeInfo.obtain().apply {
     isImportantForAccessibility = true
     contentDescription = semantics.label
   }
-  return A11yNode(info = factsOf(info), bounds = Rect(), children = children, source = semantics.source)
+  return A11yNode(
+    info = factsOf(info),
+    bounds = Rect(),
+    children = children,
+    source = semantics.source,
+    isClipped = true,
+  )
 }
 
 /**
@@ -141,8 +154,9 @@ internal class SemanticsReads(node: SemanticsNode) {
   val label: String? = (config.getOrNull(SemanticsProperties.ContentDescription)
     ?: config.getOrNull(SemanticsProperties.Text))?.joinToString(", ")
 
-  /** The node is an element that TalkBack stops at, and not a part of the one it is in. */
-  val isElement: Boolean = config.isMergingSemanticsOfDescendants || SemanticsActions.OnClick in config
+  /** The node is an element that TalkBack stops at or a list, and not a part of the one it is in. */
+  val isElement: Boolean = config.isMergingSemanticsOfDescendants || SemanticsActions.OnClick in config ||
+    SemanticsProperties.Focused in config || SemanticsActions.ScrollBy in config
 
   /** The role TalkBack names the element from, and whether the node is hidden from TalkBack. */
   val source by lazy {
