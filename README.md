@@ -717,7 +717,7 @@ composeTestRule.onRoot().captureRoboImage(
 
 | Item | Examples |
 |---|---|
-| Label | content description, text, or `⚠ NO LABEL` if there is none |
+| Label | content description or text; `⚠ NO LABEL` if an element that can be focused or acted on has none |
 | Role | `Button`, `Switch`, `Tab`, `Heading` |
 | State and value | `checked`, `disabled`, `30 percent.` |
 | Actions | `clickable`, `not clickable`, `long click`, custom actions, links |
