@@ -641,6 +641,7 @@ class AccessibilityLegendTest {
     val stop = accessibilityLegendStops(RoboComponent.View(content, RoborazziOptions())).single()
 
     assertEquals(emptyList<String>() to false, stop.actions to stop.hasAction)
+    assertEquals("\"More\" · disabled", stop.line)
   }
 
   @Test

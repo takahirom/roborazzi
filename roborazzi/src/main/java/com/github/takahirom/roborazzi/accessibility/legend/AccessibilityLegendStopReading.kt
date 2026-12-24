@@ -68,28 +68,50 @@ internal fun ownStates(info: NodeFacts): List<String> = buildList {
   if (info.has(ActionKind.Collapse)) add("expanded")
 }
 
-/** What double tap and the other gestures do, as TalkBack hints at them, which it doesn't for a disabled stop. */
-internal fun actions(info: NodeFacts): List<String> = buildList {
-  info.links.forEach { add("$LINK$it") }
-  info.actions.forEach { action ->
-    when (action.kind) {
-      ActionKind.Click -> action.label?.takeIf { info.isEnabled }?.let { add("click: $it") }
-      ActionKind.LongClick -> when {
-        !info.isEnabled -> Unit
-        action.label != null -> add("long click: ${action.label}")
-        // Long press of a text field is the system text selection, not an action of the app.
-        !info.isEditable -> add("long click")
-      }
+/**
+ * What a user can do on a stop, as TalkBack hints at it. The flags and the list of actions of a stop
+ * all come from here, so that they follow the same rules.
+ */
+internal class StopActions(info: NodeFacts, role: String?) {
+  /** The actions a gesture can do now. TalkBack hints at none for a disabled stop. */
+  private val hinted: List<NodeFacts.Action> = if (info.isEnabled) info.actions else emptyList()
 
-      ActionKind.Custom -> add("$MENU_ACTION${action.label}")
-      ActionKind.Focus, ActionKind.Expand, ActionKind.Collapse, ActionKind.Scroll -> Unit
+  val clickable: Boolean = hinted.any { it.kind == ActionKind.Click }
+
+  /** Such as a selected tab, which TalkBack gives no hint for, as tapping it does nothing. */
+  val notClickable: Boolean =
+    role in INTERACTIVE_ROLES && role != "Slider" && !clickable && info.isEnabled && !info.isEditable
+
+  private val links: List<String> = info.links.map { "link: $it" }
+
+  /**
+   * The links, what double tap and long press do, and the custom actions. The links and the custom
+   * actions are listed for a disabled stop too.
+   */
+  val shown: List<String> = links + info.actions.mapNotNull { action ->
+    when (action.kind) {
+      ActionKind.Click -> action.label?.takeIf { action in hinted }?.let { "click: $it" }
+      // Long press of a text field is the system text selection, not an action of the app.
+      ActionKind.LongClick -> (action.label?.let { "long click: $it" } ?: "long click".takeIf { !info.isEditable })
+        ?.takeIf { action in hinted }
+
+      ActionKind.Custom -> "action: ${action.label}"
+      ActionKind.Focus, ActionKind.Expand, ActionKind.Collapse, ActionKind.Scroll -> null
     }
   }
+
+  /** Whether TalkBack hints at its actions menu. */
+  val hasMenu: Boolean = info.isEnabled && links.isNotEmpty() || hinted.any { it.kind in MENU_KINDS }
+
+  /**
+   * Whether TalkBack gives any hint. A stop that is not clickable still gets one for its long click
+   * and its actions menu, such as a selected tab with a custom action.
+   */
+  val hasHint: Boolean = hasMenu || clickable || hinted.any { it.kind == ActionKind.LongClick } ||
+    info.isEnabled && role in INTERACTIVE_ROLES && !notClickable
 }
 
-// Actions TalkBack lists in its actions menu.
-internal const val MENU_ACTION = "action: "
-internal const val LINK = "link: "
+private val MENU_KINDS = setOf(ActionKind.Custom, ActionKind.Expand, ActionKind.Collapse)
 
 internal fun paneTitle(node: A11yNode): String? = node.info.paneTitle.toLabel()
 
@@ -149,8 +171,7 @@ internal fun entryOf(
 ): AccessibilityLegendEntry {
   val info = node.info
   val label = label(node)
-  val clickable = info.has(ActionKind.Click)
-  // A disabled button has no click action, but it is still clickable (A5b and D3b).
+  // TalkBack still stops on a disabled button, so it needs a label too (A5b and D3b).
   val problem = isActionable(node) && label == null
   val details = buildList {
     info.rangeInfo?.let { add(rangeValue(current = it.current, min = it.min, max = it.max)) }
@@ -167,29 +188,17 @@ internal fun entryOf(
     liveRegion?.let { add("live region: $it, changes are announced") }
   }
   val role = role(node)
-  // Such as a selected tab, which TalkBack gives no hint for, as tapping it does nothing.
-  val notClickable = role in INTERACTIVE_ROLES && role != "Slider" && !clickable &&
-    info.isEnabled && !info.isEditable
-  val actions = actions(info)
-  val expandable = info.has(ActionKind.Expand) || info.has(ActionKind.Collapse)
-  // TalkBack gives a disabled stop no hint, so no hint at its actions menu either.
-  val hasActionsMenu = info.isEnabled &&
-    (expandable || actions.any { it.startsWith(MENU_ACTION) || it.startsWith(LINK) })
+  val actions = StopActions(info, role)
   val stop = AccessibilityLegendStop(
     label = label,
     problem = problem,
     role = role,
-    clickable = clickable,
+    clickable = actions.clickable,
     states = states(node),
-    notClickable = notClickable,
-    actions = actions,
-    // A stop that is not clickable still gets a hint for its long click and for the actions in
-    // TalkBack's actions menu, such as a selected tab with a custom action.
-    hasAction = info.isEnabled && (
-      hasActionsMenu || info.has(ActionKind.LongClick) ||
-        !notClickable && (role in INTERACTIVE_ROLES || clickable || expandable || actions.isNotEmpty())
-      ),
-    hasActionsMenu = hasActionsMenu,
+    notClickable = actions.notClickable,
+    actions = actions.shown,
+    hasAction = actions.hasHint,
+    hasActionsMenu = actions.hasMenu,
     position = position,
   )
   return AccessibilityLegendEntry(
