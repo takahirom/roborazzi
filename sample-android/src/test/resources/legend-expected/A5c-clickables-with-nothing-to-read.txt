@@ -5,5 +5,11 @@
 4. ⚠ NO LABEL · clickable
    TalkBack skips it: needs its own label
 5. "Title"
-6. "Open" · Button
-7. "After"
+6. clickable · no label
+   TalkBack stops only inside it
+7. "Open" · Button
+8. "After"
+9. "Name" · EditText
+10. clickable · no label
+   TalkBack stops only inside it
+11. "Send" · Button

@@ -189,6 +189,10 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
         TextButton(onClick = {}) { Text("Open") }
       }
       Text("After")
+      Column(modifier = Modifier.clickable {}) {
+        TextField(value = "", onValueChange = {}, label = { Text("Name") })
+        TextButton(onClick = {}) { Text("Send") }
+      }
     }
   },
   A11yLegendPattern.Compose("A6", "images") {
@@ -608,6 +612,11 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       label(context, "Focusable card"),
       card { isFocusable = true },
       label(context, "After"),
+      column(
+        context,
+        EditText(context).apply { hint = "Name" },
+        Button(context).apply { text = "Send" },
+      ).apply { setOnClickListener {} },
     )
   },
   A11yLegendPattern.Views("D4", "image-views") { context ->

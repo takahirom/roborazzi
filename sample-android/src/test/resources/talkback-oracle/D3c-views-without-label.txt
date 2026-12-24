@@ -7,3 +7,5 @@
 5. Clickable card
 6. Focusable card
 7. After
+8. Name. Edit box | Double-tap to edit text. Double-tap and hold to long press
+9. SEND. Button | Double-tap to activate

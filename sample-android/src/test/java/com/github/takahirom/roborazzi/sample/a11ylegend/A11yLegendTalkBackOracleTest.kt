@@ -60,7 +60,7 @@ class A11yLegendTalkBackOracleTest(private val patternId: String, private val fi
     assertTrue("TalkBack recorded fewer than the $stopsOnScreen stops on the screen", talkBackStops.size >= stopsOnScreen)
     assertEquals("Number of focus stops", stopsOnScreen, legendStops.size)
     // The legend also lists what TalkBack passes over without a label, which is not a stop.
-    val stopBlocks = legend.blocks().filterNot { block -> block.lines().any { it.trim() == PASSED_OVER } }
+    val stopBlocks = legend.blocks().filterNot { block -> block.lines().any { it.trim() in PASSED_OVER } }
     legendStops.zip(talkBackStops).forEachIndexed { index, (legendStop, talkBackStop) ->
       val spoken = talkBackStop.substringBefore(" | ")
       val hint = talkBackStop.substringAfter(" | ", missingDelimiterValue = "")
@@ -230,7 +230,7 @@ class A11yLegendTalkBackOracleTest(private val patternId: String, private val fi
 
   companion object {
     /** The line of the legend for a clickable element without a label that TalkBack doesn't stop at. */
-    internal const val PASSED_OVER = "TalkBack skips it: needs its own label"
+    internal val PASSED_OVER = setOf("TalkBack skips it: needs its own label", "TalkBack stops only inside it")
 
     /**
      * The number of focus stops on the screenshot of each list longer than the screen, which

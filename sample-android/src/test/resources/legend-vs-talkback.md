@@ -53,8 +53,12 @@ or an element that can be clicked but TalkBack passes over, as it has nothing to
 | 3 | Middle |  | "Middle" |
 | 4 |  |  | ⚠ NO LABEL · clickable<br>TalkBack skips it: needs its own label |
 | 5 | Title |  | "Title" |
-| 6 | Open. Button | Double-tap to activate | "Open" · Button |
-| 7 | After |  | "After" |
+| 6 |  |  | clickable · no label<br>TalkBack stops only inside it |
+| 7 | Open. Button | Double-tap to activate | "Open" · Button |
+| 8 | After |  | "After" |
+| 9 | Edit box. Name | Double-tap to edit text. Double-tap and hold to long press | "Name" · EditText |
+| 10 |  |  | clickable · no label<br>TalkBack stops only inside it |
+| 11 | Send. Button | Double-tap to activate | "Send" · Button |
 
 ## A6-images
 
@@ -409,6 +413,9 @@ or an element that can be clicked but TalkBack passes over, as it has nothing to
 | 6 |  |  | ⚠ NO LABEL · clickable<br>TalkBack skips it: needs its own label |
 | 7 | Focusable card |  | "Focusable card" |
 | 8 | After |  | "After" |
+| 9 |  |  | clickable · no label<br>TalkBack stops only inside it |
+| 10 | Name. Edit box | Double-tap to edit text. Double-tap and hold to long press | "Name" · EditText |
+| 11 | SEND. Button | Double-tap to activate | "SEND" · Button |
 
 ## D4-image-views
 

@@ -7,3 +7,7 @@
    TalkBack skips it: needs its own label
 7. "Focusable card"
 8. "After"
+9. clickable · no label
+   TalkBack stops only inside it
+10. "Name" · EditText
+11. "SEND" · Button

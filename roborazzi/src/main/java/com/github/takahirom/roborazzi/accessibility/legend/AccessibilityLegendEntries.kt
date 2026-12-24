@@ -57,8 +57,15 @@ class AccessibilityLegendStop internal constructor(
 ) {
   /** The stop as one line of the legend. */
   val line: String
-    get() = listOfNotNull(
-      if (problem) "⚠ NO LABEL" else label?.let { "\"$it\"" },
+    get() = lineWith(if (problem) "⚠ NO LABEL" else label?.let { "\"$it\"" })
+
+  /** The line without a warning, for an element whose missing label may not be a problem. */
+  internal val lineWithoutWarning: String
+    get() = listOf(lineWith(null), "no label").filter { it.isNotEmpty() }.joinToString(" · ")
+
+  private fun lineWith(label: String?): String =
+    listOfNotNull(
+      label,
       role,
       "clickable".takeIf { clickable && role !in INTERACTIVE_ROLES },
       (states + listOfNotNull("not clickable".takeIf { notClickable }) + actions)

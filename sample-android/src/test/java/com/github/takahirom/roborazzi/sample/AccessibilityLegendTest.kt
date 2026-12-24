@@ -844,7 +844,7 @@ class AccessibilityLegendTest {
   fun viewLegendTextReadsTheCutOffLabelOfAPartlyVisibleRow() {
     // The row is cut at the bottom of the ScrollView, above its text. It has a label, though the
     // label is not in the image. A button is not part of the label of the row it is in,
-    // and TalkBack doesn't stop at a row with only a button.
+    // and TalkBack doesn't stop at a row with only a button, which the legend says.
     composeTestRule.runOnUiThread {
       val activity = composeTestRule.activity
       fun row(title: String?, cutOff: View) = LinearLayout(activity).apply {
@@ -878,6 +878,8 @@ class AccessibilityLegendTest {
       3. "Top"
       4. "Title" · clickable
       5. "Top"
+      6. clickable · no label
+         TalkBack stops only inside it
       """.trimIndent(),
       accessibilityLegendText(RoboComponent.View(content, RoborazziOptions())),
     )
@@ -935,9 +937,11 @@ class AccessibilityLegendTest {
       5. "Top"
       6. ⚠ NO LABEL · clickable
       7. "Top"
-      8. "Top"
+      8. clickable · no label
+         TalkBack stops only inside it
       9. "Top"
-      10. "••••••" · clickable
+      10. "Top"
+      11. "••••••" · clickable
       """.trimIndent(),
       accessibilityLegendText(RoboComponent.Compose(composeTestRule.onRoot().fetchSemanticsNode(), RoborazziOptions())),
     )

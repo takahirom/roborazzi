@@ -31,7 +31,7 @@ class A11yLegendComparisonTableTest {
         // TalkBack says nothing for an element it passes over, so its row has only the legend.
         val spokenRows = talkBack.toMutableList<String?>()
         legend.forEachIndexed { index, lines ->
-          if (A11yLegendTalkBackOracleTest.PASSED_OVER in lines) spokenRows.add(minOf(index, spokenRows.size), null)
+          if (lines.any { it in A11yLegendTalkBackOracleTest.PASSED_OVER }) spokenRows.add(minOf(index, spokenRows.size), null)
         }
         val containers = resource("legend-expected/${pattern.fileName}.txt").lines()
           .filter { it.startsWith("[") }

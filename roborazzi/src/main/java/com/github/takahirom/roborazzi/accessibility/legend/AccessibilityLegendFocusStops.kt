@@ -93,10 +93,15 @@ internal fun collectVisibleStops(trees: List<A11yNode>, walk: LegendWalk) {
         position = position,
         liveRegion = stop.liveRegion?.let(::liveRegion),
       )
-      walk.entries += if (stop.isPassedOver) {
-        entry.copy(stop = null, details = entry.details + "TalkBack skips it: needs its own label")
-      } else {
-        entry
+      walk.entries += when {
+        !stop.isPassedOver -> entry
+        hasStopInside(stop.node) -> entry.copy(
+          line = entry.stop!!.lineWithoutWarning,
+          details = entry.details + "TalkBack stops only inside it",
+          stop = null,
+          problem = false,
+        )
+        else -> entry.copy(stop = null, details = entry.details + "TalkBack skips it: needs its own label")
       }
     }
   panes.filterNot { isOffscreen(it, walk) }.forEach { pane ->
@@ -187,12 +192,13 @@ internal fun isFocusStopNode(node: A11yNode): Boolean {
 /**
  * TalkBack passes over an element that has children and nothing to read, even one that can be
  * clicked, such as a card whose title is outside of it (A5c and D3c). Its missing label is what makes
- * it unreachable, so the legend lists it as a problem though it is not a stop. One that can only be
- * focused, or that has stops inside, is often only a layout, so it is not listed.
+ * it unreachable, so the legend lists it as a problem though it is not a stop. With stops inside it
+ * is listed without a warning, as its click may be a card to open or only hide the keyboard: TalkBack
+ * passes over both (A5c and D3c). One that can only be focused is often only a layout, so it is not
+ * listed.
  */
 internal fun isPassedOverClickable(node: A11yNode): Boolean =
-  node.info.isImportantForAccessibility && canClick(node) && !isContainer(node) && !node.isFocusStop &&
-    !hasStopInside(node)
+  node.info.isImportantForAccessibility && canClick(node) && !isContainer(node) && !node.isFocusStop
 
 private fun hasStopInside(node: A11yNode): Boolean = node.children.any { it.isFocusStop || hasStopInside(it) }
 
