@@ -408,6 +408,7 @@ class RoborazziGradleProjectTest {
   @Test
   fun androidRuntimeExperimentalSupportCopiesNoGoldenWhenTheConnectedTestFailsBeforeAgpPullsItsOutput() {
     RoborazziGradleRootProject(testProjectDir).appModule.apply {
+      buildGradle.separateOutputDirs = true
       buildGradle.additionalScript =
         """tasks.configureEach { if (name == "connectedDebugAndroidTest") doFirst { throw GradleException("no device") } }"""
       // A run before, so that Gradle keeps the output below as the connected test's own.
@@ -425,6 +426,7 @@ class RoborazziGradleProjectTest {
 
       assert(output.contains("> Task :app:connectedDebugAndroidTest FAILED")) { output }
       assert(output.contains("> Task :app:copyRoborazziDebugAndroidTestReferenceImages")) { output }
+      assert(!output.contains("copyRoborazziDebugAndroidTestReferenceImages FAILED")) { output }
       assert(!File(testProjectDir.root, "app/build/outputs/roborazzi/debugAndroidTest/home/top.png").exists()) { output }
     }
   }
