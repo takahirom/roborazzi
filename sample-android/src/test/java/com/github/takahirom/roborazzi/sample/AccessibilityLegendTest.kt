@@ -575,6 +575,24 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun viewLegendTextLeavesOutTheContentDescriptionOfAFieldWithOnlyASpace() {
+    composeTestRule.runOnUiThread {
+      composeTestRule.activity.setContentView(
+        EditText(composeTestRule.activity).apply {
+          contentDescription = "Name"
+          setText(" ")
+        },
+      )
+    }
+    composeTestRule.waitForIdle()
+
+    val content = composeTestRule.activity.findViewById<ViewGroup>(android.R.id.content)
+    val stop = accessibilityLegendStops(RoboComponent.View(content, RoborazziOptions())).single()
+
+    assertEquals(null, stop.label)
+  }
+
+  @Test
   fun viewLegendTextShowsTheValueOfAFieldThatADelegateReplaces() {
     // TalkBack reads the text of the node info, which a delegate can change.
     composeTestRule.runOnUiThread {

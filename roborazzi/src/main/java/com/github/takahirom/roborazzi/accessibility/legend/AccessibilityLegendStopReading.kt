@@ -36,14 +36,16 @@ internal fun fieldLabel(node: A11yNode): String? {
   if (source is NodeSource.Compose) node.info.contentDescription.toLabel()?.let { return it }
   descendantTexts(node).takeIf { it.isNotEmpty() }?.let { return it.joinToString(", ") }
   hintOf(node.info)?.let { return it }
-  val emptyView = source is NodeSource.View && fieldValue(node) == null
+  val emptyView = source is NodeSource.View && typedText(node).isNullOrEmpty()
   return if (emptyView) node.info.contentDescription.toLabel() else null
 }
 
 internal fun hintOf(info: NodeFacts): String? = info.hintText.toLabel()
 
-/** The typed text. An empty field gives its hint as the text. */
-internal fun fieldValue(node: A11yNode): String? = node.info.text.takeUnless { node.info.isShowingHintText }.toLabel()
+internal fun fieldValue(node: A11yNode): String? = typedText(node).toLabel()
+
+/** An empty field gives its hint as the text. */
+private fun typedText(node: A11yNode): CharSequence? = node.info.text.takeUnless { node.info.isShowingHintText }
 
 internal fun stateDescriptionOf(info: NodeFacts): String? =
   info.stateDescription.toLabel()?.takeUnlessSameValue(info.rangeInfo?.current)
