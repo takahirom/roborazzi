@@ -375,12 +375,12 @@ class RoborazziGradleProjectTest {
       buildGradle.additionalScript =
         """tasks.configureEach { if (name == "connectedDebugAndroidTest") doFirst { throw GradleException("tests failed") } }"""
 
-      val output = runAppTaskAndFail("compareRoborazziDebugAndroidTest", ANDROID_RUNTIME_EXPERIMENTAL_ENABLED).output
+      val result = runAppTaskAndFail("compareRoborazziDebugAndroidTest", ANDROID_RUNTIME_EXPERIMENTAL_ENABLED)
 
       // A verify fails the connected test; its finalizers still run.
-      assert(output.contains("> Task :app:connectedDebugAndroidTest FAILED")) { output }
-      assert(output.contains("> Task :app:copyRoborazziDebugAndroidTestReferenceImages")) { output }
-      assert(output.contains("> Task :app:generateRoborazziDebugAndroidTestReport")) { output }
+      assertEquals(result.output, TaskOutcome.FAILED, result.task(":app:connectedDebugAndroidTest")?.outcome)
+      assertEquals(result.output, TaskOutcome.SUCCESS, result.task(":app:copyRoborazziDebugAndroidTestReferenceImages")?.outcome)
+      assertEquals(result.output, TaskOutcome.SUCCESS, result.task(":app:generateRoborazziDebugAndroidTestReport")?.outcome)
     }
   }
 
@@ -422,12 +422,11 @@ class RoborazziGradleProjectTest {
         writeText("""{"golden_file_path":"$deviceOutputDir/home/top.png","timestamp":1,"context_data":{},"type":"recorded"}""")
       }
 
-      val output = runAppTaskAndFail("connectedDebugAndroidTest", ANDROID_RUNTIME_EXPERIMENTAL_ENABLED, "-Proborazzi.test.record=true").output
+      val result = runAppTaskAndFail("connectedDebugAndroidTest", ANDROID_RUNTIME_EXPERIMENTAL_ENABLED, "-Proborazzi.test.record=true")
 
-      assert(output.contains("> Task :app:connectedDebugAndroidTest FAILED")) { output }
-      assert(output.contains("> Task :app:copyRoborazziDebugAndroidTestReferenceImages")) { output }
-      assert(!output.contains("copyRoborazziDebugAndroidTestReferenceImages FAILED")) { output }
-      assert(!File(testProjectDir.root, "app/build/outputs/roborazzi/debugAndroidTest/home/top.png").exists()) { output }
+      assertEquals(result.output, TaskOutcome.FAILED, result.task(":app:connectedDebugAndroidTest")?.outcome)
+      assertEquals(result.output, TaskOutcome.SUCCESS, result.task(":app:copyRoborazziDebugAndroidTestReferenceImages")?.outcome)
+      assert(!File(testProjectDir.root, "app/build/outputs/roborazzi/debugAndroidTest/home/top.png").exists()) { result.output }
     }
   }
 
