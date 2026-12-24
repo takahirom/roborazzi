@@ -113,6 +113,7 @@ private fun setupGenerateComposePreviewDesktopTestsTask(
   validateCustomTesterConfiguration(extension)
   failWhenMixedWithRobolectricPreviewTests(roborazziExtension)
   verifyDesktopLibraryDependencies(project)
+  verifyComposablePreviewScannerVersion(project)
 
   val generateTestsTask = project.tasks.register(
     "generate${variantName.capitalize(Locale.ROOT)}ComposePreviewDesktopTests",

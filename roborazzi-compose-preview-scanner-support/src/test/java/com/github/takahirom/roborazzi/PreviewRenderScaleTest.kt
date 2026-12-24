@@ -49,13 +49,13 @@ class PreviewRenderScaleTest {
   @Test fun doubleScale() = capture(2.0)
   @Test fun resizeIsIndependent() = capture(0.5, resizeScale = 0.5)
   @Test fun customPixelDevice() = capture(
-    0.5, device = "spec:width=1080px,height=2340px,dpi=440", widthDp = 392, heightDp = 850, dpi = 440
+    0.5, device = "spec:width=1080px,height=2340px,dpi=440", widthDp = 393, heightDp = 851, dpi = 440
   )
   @Test fun namedDevice() = capture(
-    0.5, device = "id:pixel_5", widthDp = 392, heightDp = 850, dpi = 440
+    0.5, device = "id:pixel_5", widthDp = 393, heightDp = 851, dpi = 440
   )
   @Test fun namedDeviceDefaultScale() = capture(
-    1.0, device = "id:pixel_5", widthDp = 392, heightDp = 850, dpi = 440
+    1.0, device = "id:pixel_5", widthDp = 393, heightDp = 851, dpi = 440
   )
   @Test fun previewSizeOverridesDevice() = capture(
     0.5, device = "id:pixel_5", widthDp = 200, heightDp = 300, dpi = 440, explicitSize = true

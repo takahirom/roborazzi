@@ -49,6 +49,9 @@ class AwtRoboCanvas private constructor(
     filled = true,
   )
 
+  /** A filled canvas that outputs [image] itself, uncropped, at resize scale 1.0. */
+  internal constructor(image: BufferedImage) : this(image, filled = true)
+
   override val width: Int get() = bufferedImage.width
   override val height: Int get() = bufferedImage.height
   override val croppedWidth: Int get() = croppedImage.width

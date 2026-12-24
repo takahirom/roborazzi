@@ -19,6 +19,21 @@ class GeneratePreviewTestTest {
   }
 
   @Test
+  fun whenVideoOptionsShouldRecordOnlyTheVideo() {
+    RoborazziGradleRootProject(testProjectDir).previewModule.apply {
+      record()
+
+      checkHasImageContaining("PreviewWithVideo_video.")
+      // A video replaces the plain screenshot.
+      checkNoImageContaining("PreviewWithVideo.png")
+
+      // manualClockOptions still takes its timed screenshot; the video is a separate output from 0ms.
+      checkHasImageContaining("PreviewManualClockAndVideo_TIME_500ms")
+      checkHasImageContaining("PreviewManualClockAndVideo_video.")
+    }
+  }
+
+  @Test
   fun whenKmpModuleAndRecordRunImagesShouldBeRecorded() {
     RoborazziGradleRootProject(testProjectDir).previewModule.apply {
       buildGradle.isKmp = true
@@ -86,11 +101,32 @@ class GeneratePreviewTestTest {
   @Test
   fun whenUsingOldComposablePreviewScannerVersionShouldBeError() {
     RoborazziGradleRootProject(testProjectDir).previewModule.apply {
-      buildGradle.composablePreviewScannerVersion = "0.6.1"
+      buildGradle.composablePreviewScannerVersion = "0.9.1"
 
       record(BuildType.BuildAndFail) {
-        assert(output.contains("Roborazzi: ComposablePreviewScanner version 0.7.0 or higher is required"))
+        assert(output.contains("Roborazzi: ComposablePreviewScanner version 0.10.0 or higher is required"))
       }
+    }
+  }
+
+  // https://github.com/takahirom/roborazzi/issues/1007
+  // ComposablePreview.invoke() returns a generic R since 0.10.0 instead of Unit,
+  // which changes its JVM descriptor.
+  @Test
+  fun whenUsingComposablePreviewScanner0_10AndRecordRunImagesShouldBeRecorded() {
+    RoborazziGradleRootProject(testProjectDir).previewModule.apply {
+      buildGradle.composablePreviewScannerVersion = "0.10.1"
+      record()
+      checkHasImages()
+    }
+  }
+
+  @Test
+  fun whenUsingComposablePreviewScanner0_11AndRecordRunImagesShouldBeRecorded() {
+    RoborazziGradleRootProject(testProjectDir).previewModule.apply {
+      buildGradle.composablePreviewScannerVersion = "0.11.0"
+      record()
+      checkHasImages()
     }
   }
 
@@ -289,7 +325,7 @@ class PreviewModule(
     private val PATH = moduleName + "/build.gradle.kts"
     var isKmp = false
     var includePreviewScannerSupportDependenciy = true
-    var composablePreviewScannerVersion = "0.7.0"
+    var composablePreviewScannerVersion = "0.10.0"
     var useKsp = false
     var generatedTestClassCount: Int? = null
     var maxParallelForks: Int? = null
@@ -394,6 +430,7 @@ class PreviewModule(
                         implementation(compose.ui)
                         implementation(compose.uiTooling)
                         implementation(compose.runtime)
+                        implementation("io.github.takahirom.roborazzi:roborazzi-annotations:0.1.0")
                       }
                   }
                   
@@ -496,6 +533,7 @@ class PreviewModule(
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling)
     implementation(libs.androidx.compose.runtime)
+    implementation("io.github.takahirom.roborazzi:roborazzi-annotations:0.1.0")
 
     // replaced by dependency substitution
     $previewScannerSupportDependency
@@ -600,6 +638,24 @@ class PreviewModule(
   fun checkHasImages() {
     val images = testProjectDir.root.resolve("$moduleName/build/outputs/roborazzi/").listFiles()
     assert(images?.isNotEmpty() == true)
+  }
+
+  fun checkHasImageContaining(nameFragment: String) {
+    val images = testProjectDir.root.resolve("$moduleName/build/outputs/roborazzi/").listFiles()
+      .orEmpty()
+      .filter { it.name.contains(nameFragment) }
+    assert(images.isNotEmpty()) {
+      "Expected outputs containing '$nameFragment', but found none"
+    }
+  }
+
+  fun checkNoImageContaining(nameFragment: String) {
+    val images = testProjectDir.root.resolve("$moduleName/build/outputs/roborazzi/").listFiles()
+      .orEmpty()
+      .filter { it.name.contains(nameFragment) }
+    assert(images.isEmpty()) {
+      "Expected no outputs containing '$nameFragment', but found: ${images.map { it.name }}"
+    }
   }
 
   fun checkNoImages() {

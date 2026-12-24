@@ -114,3 +114,5 @@ allprojects {
     }
   }
 }
+
+apply from: "../gradle/publication-dump.gradle"

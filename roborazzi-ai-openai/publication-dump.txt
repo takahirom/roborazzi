@@ -1,0 +1,481 @@
+publication androidRelease
+  artifact io.github.takahirom.roborazzi:roborazzi-ai-openai-android:${VERSION}
+  packaging aar
+  dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
+  dependency io.ktor:ktor-client-core-jvm:2.3.11 scope=compile
+  dependency io.github.takahirom.roborazzi:roborazzi-core-android:${VERSION} scope=runtime
+    exclusion org.jetbrains.kotlin:kotlin-stdlib-common
+    exclusion org.jetbrains.kotlin:kotlin-test-common
+    exclusion org.jetbrains.kotlin:kotlin-test-annotations-common
+  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.7.1 scope=runtime
+    exclusion org.jetbrains.kotlin:kotlin-stdlib-common
+    exclusion org.jetbrains.kotlin:kotlin-test-common
+    exclusion org.jetbrains.kotlin:kotlin-test-annotations-common
+  dependency io.ktor:ktor-serialization-kotlinx-json-jvm:2.3.11 scope=runtime
+    exclusion org.jetbrains.kotlin:kotlin-stdlib-common
+    exclusion org.jetbrains.kotlin:kotlin-test-common
+    exclusion org.jetbrains.kotlin:kotlin-test-annotations-common
+  dependency io.ktor:ktor-client-cio-jvm:2.3.11 scope=runtime
+    exclusion org.jetbrains.kotlin:kotlin-stdlib-common
+    exclusion org.jetbrains.kotlin:kotlin-test-common
+    exclusion org.jetbrains.kotlin:kotlin-test-annotations-common
+  dependency io.ktor:ktor-client-logging-jvm:2.3.11 scope=runtime
+    exclusion org.jetbrains.kotlin:kotlin-stdlib-common
+    exclusion org.jetbrains.kotlin:kotlin-test-common
+    exclusion org.jetbrains.kotlin:kotlin-test-annotations-common
+  dependency io.ktor:ktor-client-content-negotiation-jvm:2.3.11 scope=runtime
+    exclusion org.jetbrains.kotlin:kotlin-stdlib-common
+    exclusion org.jetbrains.kotlin:kotlin-test-common
+    exclusion org.jetbrains.kotlin:kotlin-test-annotations-common
+  dependency org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.3.3 scope=runtime
+    exclusion org.jetbrains.kotlin:kotlin-stdlib-common
+    exclusion org.jetbrains.kotlin:kotlin-test-common
+    exclusion org.jetbrains.kotlin:kotlin-test-annotations-common
+  dependency org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.6.3 scope=runtime
+    exclusion org.jetbrains.kotlin:kotlin-stdlib-common
+    exclusion org.jetbrains.kotlin:kotlin-test-common
+    exclusion org.jetbrains.kotlin:kotlin-test-annotations-common
+  component io.github.takahirom.roborazzi:roborazzi-ai-openai:${VERSION} url=../../roborazzi-ai-openai/${VERSION}/roborazzi-ai-openai-${VERSION}.module
+  variant releaseApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=android
+    attribute org.gradle.usage=java-api
+    attribute org.jetbrains.kotlin.platform.type=androidJvm
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency io.ktor:ktor-client-core requires=2.3.11
+    file roborazzi-ai-openai-release.aar url=roborazzi-ai-openai-android-${VERSION}.aar
+  variant releaseRuntimeElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=android
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=androidJvm
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+      exclude org.jetbrains.kotlin:kotlin-stdlib-common
+      exclude org.jetbrains.kotlin:kotlin-test-common
+      exclude org.jetbrains.kotlin:kotlin-test-annotations-common
+    dependency io.ktor:ktor-client-core requires=2.3.11
+      exclude org.jetbrains.kotlin:kotlin-stdlib-common
+      exclude org.jetbrains.kotlin:kotlin-test-common
+      exclude org.jetbrains.kotlin:kotlin-test-annotations-common
+    dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
+      exclude org.jetbrains.kotlin:kotlin-stdlib-common
+      exclude org.jetbrains.kotlin:kotlin-test-common
+      exclude org.jetbrains.kotlin:kotlin-test-annotations-common
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+      exclude org.jetbrains.kotlin:kotlin-stdlib-common
+      exclude org.jetbrains.kotlin:kotlin-test-common
+      exclude org.jetbrains.kotlin:kotlin-test-annotations-common
+    dependency io.ktor:ktor-serialization-kotlinx-json requires=2.3.11
+      exclude org.jetbrains.kotlin:kotlin-stdlib-common
+      exclude org.jetbrains.kotlin:kotlin-test-common
+      exclude org.jetbrains.kotlin:kotlin-test-annotations-common
+    dependency io.ktor:ktor-client-cio requires=2.3.11
+      exclude org.jetbrains.kotlin:kotlin-stdlib-common
+      exclude org.jetbrains.kotlin:kotlin-test-common
+      exclude org.jetbrains.kotlin:kotlin-test-annotations-common
+    dependency io.ktor:ktor-client-logging requires=2.3.11
+      exclude org.jetbrains.kotlin:kotlin-stdlib-common
+      exclude org.jetbrains.kotlin:kotlin-test-common
+      exclude org.jetbrains.kotlin:kotlin-test-annotations-common
+    dependency io.ktor:ktor-client-content-negotiation requires=2.3.11
+      exclude org.jetbrains.kotlin:kotlin-stdlib-common
+      exclude org.jetbrains.kotlin:kotlin-test-common
+      exclude org.jetbrains.kotlin:kotlin-test-annotations-common
+    dependency org.jetbrains.kotlinx:kotlinx-io-core requires=0.3.3
+      exclude org.jetbrains.kotlin:kotlin-stdlib-common
+      exclude org.jetbrains.kotlin:kotlin-test-common
+      exclude org.jetbrains.kotlin:kotlin-test-annotations-common
+    dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
+      exclude org.jetbrains.kotlin:kotlin-stdlib-common
+      exclude org.jetbrains.kotlin:kotlin-test-common
+      exclude org.jetbrains.kotlin:kotlin-test-annotations-common
+    file roborazzi-ai-openai-release.aar url=roborazzi-ai-openai-android-${VERSION}.aar
+  variant releaseSourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=android
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=androidJvm
+    file roborazzi-ai-openai-android-sources.jar url=roborazzi-ai-openai-android-${VERSION}-sources.jar
+  aar-metadata aarFormatVersion=1.0
+  aar-metadata aarMetadataVersion=1.0
+  aar-metadata coreLibraryDesugaringEnabled=false
+  aar-metadata minAndroidGradlePluginVersion=1.0.0
+  aar-metadata minCompileSdk=1
+  aar-metadata minCompileSdkExtension=0
+
+publication iosArm64
+  artifact io.github.takahirom.roborazzi:roborazzi-ai-openai-iosarm64:${VERSION}
+  packaging klib
+  dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
+  dependency io.ktor:ktor-client-core-iosarm64:2.3.11 scope=compile
+  dependency io.github.takahirom.roborazzi:roborazzi-core-iosarm64:${VERSION} scope=compile
+  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-iosarm64:1.7.1 scope=compile
+  dependency io.ktor:ktor-serialization-kotlinx-json-iosarm64:2.3.11 scope=compile
+  dependency io.ktor:ktor-client-cio-iosarm64:2.3.11 scope=compile
+  dependency io.ktor:ktor-client-logging-iosarm64:2.3.11 scope=compile
+  dependency io.ktor:ktor-client-content-negotiation-iosarm64:2.3.11 scope=compile
+  dependency org.jetbrains.kotlinx:kotlinx-io-core-iosarm64:0.3.3 scope=compile
+  dependency org.jetbrains.kotlinx:kotlinx-serialization-json-iosarm64:1.6.3 scope=compile
+  component io.github.takahirom.roborazzi:roborazzi-ai-openai:${VERSION} url=../../roborazzi-ai-openai/${VERSION}/roborazzi-ai-openai-${VERSION}.module
+  variant iosArm64ApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-api
+    attribute org.jetbrains.kotlin.native.target=ios_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency io.ktor:ktor-client-core requires=2.3.11
+    dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency io.ktor:ktor-serialization-kotlinx-json requires=2.3.11
+    dependency io.ktor:ktor-client-cio requires=2.3.11
+    dependency io.ktor:ktor-client-logging requires=2.3.11
+    dependency io.ktor:ktor-client-content-negotiation requires=2.3.11
+    dependency org.jetbrains.kotlinx:kotlinx-io-core requires=0.3.3
+    dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
+    file roborazzi-ai-openai-iosArm64Main.klib url=roborazzi-ai-openai-iosarm64-${VERSION}.klib
+  variant iosArm64MetadataElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-metadata
+    attribute org.jetbrains.kotlin.native.target=ios_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency io.ktor:ktor-client-core requires=2.3.11
+    dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency io.ktor:ktor-serialization-kotlinx-json requires=2.3.11
+    dependency io.ktor:ktor-client-cio requires=2.3.11
+    dependency io.ktor:ktor-client-logging requires=2.3.11
+    dependency io.ktor:ktor-client-content-negotiation requires=2.3.11
+    dependency org.jetbrains.kotlinx:kotlinx-io-core requires=0.3.3
+    dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
+    file roborazzi-ai-openai-iosarm64-metadata.jar url=roborazzi-ai-openai-iosarm64-${VERSION}-metadata.jar
+  variant iosArm64SourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-runtime
+    attribute org.jetbrains.kotlin.native.target=ios_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    file roborazzi-ai-openai-iosarm64-sources.jar url=roborazzi-ai-openai-iosarm64-${VERSION}-sources.jar
+
+publication iosSimulatorArm64
+  artifact io.github.takahirom.roborazzi:roborazzi-ai-openai-iossimulatorarm64:${VERSION}
+  packaging klib
+  dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
+  dependency io.ktor:ktor-client-core-iossimulatorarm64:2.3.11 scope=compile
+  dependency io.github.takahirom.roborazzi:roborazzi-core-iossimulatorarm64:${VERSION} scope=compile
+  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-iossimulatorarm64:1.7.1 scope=compile
+  dependency io.ktor:ktor-serialization-kotlinx-json-iossimulatorarm64:2.3.11 scope=compile
+  dependency io.ktor:ktor-client-cio-iossimulatorarm64:2.3.11 scope=compile
+  dependency io.ktor:ktor-client-logging-iossimulatorarm64:2.3.11 scope=compile
+  dependency io.ktor:ktor-client-content-negotiation-iossimulatorarm64:2.3.11 scope=compile
+  dependency org.jetbrains.kotlinx:kotlinx-io-core-iossimulatorarm64:0.3.3 scope=compile
+  dependency org.jetbrains.kotlinx:kotlinx-serialization-json-iossimulatorarm64:1.6.3 scope=compile
+  component io.github.takahirom.roborazzi:roborazzi-ai-openai:${VERSION} url=../../roborazzi-ai-openai/${VERSION}/roborazzi-ai-openai-${VERSION}.module
+  variant iosSimulatorArm64ApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-api
+    attribute org.jetbrains.kotlin.native.target=ios_simulator_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency io.ktor:ktor-client-core requires=2.3.11
+    dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency io.ktor:ktor-serialization-kotlinx-json requires=2.3.11
+    dependency io.ktor:ktor-client-cio requires=2.3.11
+    dependency io.ktor:ktor-client-logging requires=2.3.11
+    dependency io.ktor:ktor-client-content-negotiation requires=2.3.11
+    dependency org.jetbrains.kotlinx:kotlinx-io-core requires=0.3.3
+    dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
+    file roborazzi-ai-openai-iosSimulatorArm64Main.klib url=roborazzi-ai-openai-iossimulatorarm64-${VERSION}.klib
+  variant iosSimulatorArm64MetadataElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-metadata
+    attribute org.jetbrains.kotlin.native.target=ios_simulator_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency io.ktor:ktor-client-core requires=2.3.11
+    dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency io.ktor:ktor-serialization-kotlinx-json requires=2.3.11
+    dependency io.ktor:ktor-client-cio requires=2.3.11
+    dependency io.ktor:ktor-client-logging requires=2.3.11
+    dependency io.ktor:ktor-client-content-negotiation requires=2.3.11
+    dependency org.jetbrains.kotlinx:kotlinx-io-core requires=0.3.3
+    dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
+    file roborazzi-ai-openai-iossimulatorarm64-metadata.jar url=roborazzi-ai-openai-iossimulatorarm64-${VERSION}-metadata.jar
+  variant iosSimulatorArm64SourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-runtime
+    attribute org.jetbrains.kotlin.native.target=ios_simulator_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    file roborazzi-ai-openai-iossimulatorarm64-sources.jar url=roborazzi-ai-openai-iossimulatorarm64-${VERSION}-sources.jar
+
+publication iosX64
+  artifact io.github.takahirom.roborazzi:roborazzi-ai-openai-iosx64:${VERSION}
+  packaging klib
+  dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
+  dependency io.ktor:ktor-client-core-iosx64:2.3.11 scope=compile
+  dependency io.github.takahirom.roborazzi:roborazzi-core-iosx64:${VERSION} scope=compile
+  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-iosx64:1.7.1 scope=compile
+  dependency io.ktor:ktor-serialization-kotlinx-json-iosx64:2.3.11 scope=compile
+  dependency io.ktor:ktor-client-cio-iosx64:2.3.11 scope=compile
+  dependency io.ktor:ktor-client-logging-iosx64:2.3.11 scope=compile
+  dependency io.ktor:ktor-client-content-negotiation-iosx64:2.3.11 scope=compile
+  dependency org.jetbrains.kotlinx:kotlinx-io-core-iosx64:0.3.3 scope=compile
+  dependency org.jetbrains.kotlinx:kotlinx-serialization-json-iosx64:1.6.3 scope=compile
+  component io.github.takahirom.roborazzi:roborazzi-ai-openai:${VERSION} url=../../roborazzi-ai-openai/${VERSION}/roborazzi-ai-openai-${VERSION}.module
+  variant iosX64ApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-api
+    attribute org.jetbrains.kotlin.native.target=ios_x64
+    attribute org.jetbrains.kotlin.platform.type=native
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency io.ktor:ktor-client-core requires=2.3.11
+    dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency io.ktor:ktor-serialization-kotlinx-json requires=2.3.11
+    dependency io.ktor:ktor-client-cio requires=2.3.11
+    dependency io.ktor:ktor-client-logging requires=2.3.11
+    dependency io.ktor:ktor-client-content-negotiation requires=2.3.11
+    dependency org.jetbrains.kotlinx:kotlinx-io-core requires=0.3.3
+    dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
+    file roborazzi-ai-openai-iosX64Main.klib url=roborazzi-ai-openai-iosx64-${VERSION}.klib
+  variant iosX64MetadataElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-metadata
+    attribute org.jetbrains.kotlin.native.target=ios_x64
+    attribute org.jetbrains.kotlin.platform.type=native
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency io.ktor:ktor-client-core requires=2.3.11
+    dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency io.ktor:ktor-serialization-kotlinx-json requires=2.3.11
+    dependency io.ktor:ktor-client-cio requires=2.3.11
+    dependency io.ktor:ktor-client-logging requires=2.3.11
+    dependency io.ktor:ktor-client-content-negotiation requires=2.3.11
+    dependency org.jetbrains.kotlinx:kotlinx-io-core requires=0.3.3
+    dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
+    file roborazzi-ai-openai-iosx64-metadata.jar url=roborazzi-ai-openai-iosx64-${VERSION}-metadata.jar
+  variant iosX64SourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-runtime
+    attribute org.jetbrains.kotlin.native.target=ios_x64
+    attribute org.jetbrains.kotlin.platform.type=native
+    file roborazzi-ai-openai-iosx64-sources.jar url=roborazzi-ai-openai-iosx64-${VERSION}-sources.jar
+
+publication jvm
+  artifact io.github.takahirom.roborazzi:roborazzi-ai-openai-jvm:${VERSION}
+  dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
+  dependency io.ktor:ktor-client-core-jvm:2.3.11 scope=compile
+  dependency io.github.takahirom.roborazzi:roborazzi-core-jvm:${VERSION} scope=runtime
+  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.7.1 scope=runtime
+  dependency io.ktor:ktor-serialization-kotlinx-json-jvm:2.3.11 scope=runtime
+  dependency io.ktor:ktor-client-cio-jvm:2.3.11 scope=runtime
+  dependency io.ktor:ktor-client-logging-jvm:2.3.11 scope=runtime
+  dependency io.ktor:ktor-client-content-negotiation-jvm:2.3.11 scope=runtime
+  dependency org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.3.3 scope=runtime
+  dependency org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.6.3 scope=runtime
+  component io.github.takahirom.roborazzi:roborazzi-ai-openai:${VERSION} url=../../roborazzi-ai-openai/${VERSION}/roborazzi-ai-openai-${VERSION}.module
+  variant jvmApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-api
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency io.ktor:ktor-client-core requires=2.3.11
+    file roborazzi-ai-openai-jvm.jar url=roborazzi-ai-openai-jvm-${VERSION}.jar
+  variant jvmRuntimeElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency io.ktor:ktor-client-core requires=2.3.11
+    dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency io.ktor:ktor-serialization-kotlinx-json requires=2.3.11
+    dependency io.ktor:ktor-client-cio requires=2.3.11
+    dependency io.ktor:ktor-client-logging requires=2.3.11
+    dependency io.ktor:ktor-client-content-negotiation requires=2.3.11
+    dependency org.jetbrains.kotlinx:kotlinx-io-core requires=0.3.3
+    dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
+    file roborazzi-ai-openai-jvm.jar url=roborazzi-ai-openai-jvm-${VERSION}.jar
+  variant jvmSourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    file roborazzi-ai-openai-jvm-sources.jar url=roborazzi-ai-openai-jvm-${VERSION}-sources.jar
+
+publication kotlinMultiplatform
+  artifact io.github.takahirom.roborazzi:roborazzi-ai-openai:${VERSION}
+  dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=runtime
+  dependency io.ktor:ktor-client-core:2.3.11 scope=runtime
+  dependency io.github.takahirom.roborazzi:roborazzi-core:${VERSION} scope=runtime
+  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.0 scope=runtime
+  dependency io.ktor:ktor-serialization-kotlinx-json:2.3.11 scope=runtime
+  dependency io.ktor:ktor-client-cio:2.3.11 scope=runtime
+  dependency io.ktor:ktor-client-logging:2.3.11 scope=runtime
+  dependency io.ktor:ktor-client-content-negotiation:2.3.11 scope=runtime
+  dependency org.jetbrains.kotlinx:kotlinx-io-core:0.3.3 scope=runtime
+  dependency org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3 scope=runtime
+  component io.github.takahirom.roborazzi:roborazzi-ai-openai:${VERSION}
+  variant iosArm64ApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-api
+    attribute org.jetbrains.kotlin.native.target=ios_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-openai-iosarm64:${VERSION} url=../../roborazzi-ai-openai-iosarm64/${VERSION}/roborazzi-ai-openai-iosarm64-${VERSION}.module
+  variant iosArm64MetadataElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-metadata
+    attribute org.jetbrains.kotlin.native.target=ios_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-openai-iosarm64:${VERSION} url=../../roborazzi-ai-openai-iosarm64/${VERSION}/roborazzi-ai-openai-iosarm64-${VERSION}.module
+  variant iosArm64SourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-runtime
+    attribute org.jetbrains.kotlin.native.target=ios_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-openai-iosarm64:${VERSION} url=../../roborazzi-ai-openai-iosarm64/${VERSION}/roborazzi-ai-openai-iosarm64-${VERSION}.module
+  variant iosSimulatorArm64ApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-api
+    attribute org.jetbrains.kotlin.native.target=ios_simulator_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-openai-iossimulatorarm64:${VERSION} url=../../roborazzi-ai-openai-iossimulatorarm64/${VERSION}/roborazzi-ai-openai-iossimulatorarm64-${VERSION}.module
+  variant iosSimulatorArm64MetadataElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-metadata
+    attribute org.jetbrains.kotlin.native.target=ios_simulator_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-openai-iossimulatorarm64:${VERSION} url=../../roborazzi-ai-openai-iossimulatorarm64/${VERSION}/roborazzi-ai-openai-iossimulatorarm64-${VERSION}.module
+  variant iosSimulatorArm64SourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-runtime
+    attribute org.jetbrains.kotlin.native.target=ios_simulator_arm64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-openai-iossimulatorarm64:${VERSION} url=../../roborazzi-ai-openai-iossimulatorarm64/${VERSION}/roborazzi-ai-openai-iossimulatorarm64-${VERSION}.module
+  variant iosX64ApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-api
+    attribute org.jetbrains.kotlin.native.target=ios_x64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-openai-iosx64:${VERSION} url=../../roborazzi-ai-openai-iosx64/${VERSION}/roborazzi-ai-openai-iosx64-${VERSION}.module
+  variant iosX64MetadataElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-metadata
+    attribute org.jetbrains.kotlin.native.target=ios_x64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-openai-iosx64:${VERSION} url=../../roborazzi-ai-openai-iosx64/${VERSION}/roborazzi-ai-openai-iosx64-${VERSION}.module
+  variant iosX64SourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-runtime
+    attribute org.jetbrains.kotlin.native.target=ios_x64
+    attribute org.jetbrains.kotlin.platform.type=native
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-openai-iosx64:${VERSION} url=../../roborazzi-ai-openai-iosx64/${VERSION}/roborazzi-ai-openai-iosx64-${VERSION}.module
+  variant jvmApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-api
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-openai-jvm:${VERSION} url=../../roborazzi-ai-openai-jvm/${VERSION}/roborazzi-ai-openai-jvm-${VERSION}.module
+  variant jvmRuntimeElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-openai-jvm:${VERSION} url=../../roborazzi-ai-openai-jvm/${VERSION}/roborazzi-ai-openai-jvm-${VERSION}.module
+  variant jvmSourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=standard-jvm
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=jvm
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-openai-jvm:${VERSION} url=../../roborazzi-ai-openai-jvm/${VERSION}/roborazzi-ai-openai-jvm-${VERSION}.module
+  variant metadataApiElements
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-metadata
+    attribute org.jetbrains.kotlin.platform.type=common
+    dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
+    dependency io.ktor:ktor-client-core requires=2.3.11
+    dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency io.ktor:ktor-serialization-kotlinx-json requires=2.3.11
+    dependency io.ktor:ktor-client-cio requires=2.3.11
+    dependency io.ktor:ktor-client-logging requires=2.3.11
+    dependency io.ktor:ktor-client-content-negotiation requires=2.3.11
+    dependency org.jetbrains.kotlinx:kotlinx-io-core requires=0.3.3
+    dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
+    file roborazzi-ai-openai-metadata.jar url=roborazzi-ai-openai-${VERSION}.jar
+  variant metadataSourcesElements
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=non-jvm
+    attribute org.gradle.usage=kotlin-runtime
+    attribute org.jetbrains.kotlin.platform.type=common
+    file roborazzi-ai-openai-kotlin-sources.jar url=roborazzi-ai-openai-${VERSION}-sources.jar
+  variant releaseApiElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=android
+    attribute org.gradle.usage=java-api
+    attribute org.jetbrains.kotlin.platform.type=androidJvm
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-openai-android:${VERSION} url=../../roborazzi-ai-openai-android/${VERSION}/roborazzi-ai-openai-android-${VERSION}.module
+  variant releaseRuntimeElements-published
+    attribute org.gradle.category=library
+    attribute org.gradle.jvm.environment=android
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=androidJvm
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-openai-android:${VERSION} url=../../roborazzi-ai-openai-android/${VERSION}/roborazzi-ai-openai-android-${VERSION}.module
+  variant releaseSourcesElements-published
+    attribute org.gradle.category=documentation
+    attribute org.gradle.dependency.bundling=external
+    attribute org.gradle.docstype=sources
+    attribute org.gradle.jvm.environment=android
+    attribute org.gradle.libraryelements=jar
+    attribute org.gradle.usage=java-runtime
+    attribute org.jetbrains.kotlin.platform.type=androidJvm
+    available-at io.github.takahirom.roborazzi:roborazzi-ai-openai-android:${VERSION} url=../../roborazzi-ai-openai-android/${VERSION}/roborazzi-ai-openai-android-${VERSION}.module

@@ -1,6 +1,7 @@
 package com.github.takahirom.roborazzi
 
 import android.annotation.SuppressLint
+import android.view.View
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -62,6 +63,34 @@ fun captureRoboImage(
   content: @Composable () -> Unit,
 ) {
   if (!roborazziOptions.taskType.isEnabled()) return
+  runWithRoborazziComposeActivity(roborazziComposeOptions, content) { activityScenario, configuredContent ->
+    activityScenario.captureRoboImage(
+      file = file,
+      roborazziOptions = roborazziOptions,
+      doBeforeCapture = { roborazziComposeOptions.beforeCapture() },
+      content = { configuredContent() }
+    )
+  }
+}
+
+/**
+ * Launches the Roborazzi activity for [roborazziComposeOptions], applies the options to
+ * [content] and runs [block] with the scenario and the configured content. The caller decides
+ * what to do with them (capture one image, record a video, ...).
+ *
+ * Environment changes (qualifiers, font scale) made by the options are restored and the
+ * scenario is closed after [block] returns or throws, and `afterCapture()` of the options runs
+ * even when [block] fails.
+ */
+@InternalRoborazziApi
+fun runWithRoborazziComposeActivity(
+  roborazziComposeOptions: RoborazziComposeOptions,
+  content: @Composable () -> Unit,
+  block: (
+    activityScenario: ActivityScenario<out ComponentActivity>,
+    configuredContent: @Composable () -> Unit,
+  ) -> Unit,
+) {
   val savedQualifiers = RuntimeEnvironment.getQualifiers()
   val savedFontScale = RuntimeEnvironment.getFontScale()
   try {
@@ -71,12 +100,7 @@ fun captureRoboImage(
       val configuredContent =
         roborazziComposeOptions.configuredAfterSetup(activityScenario) { content() }
       try {
-        activityScenario.captureRoboImage(
-          file = file,
-          roborazziOptions = roborazziOptions,
-          doBeforeCapture = { roborazziComposeOptions.beforeCapture() },
-          content = { configuredContent() }
-        )
+        block(activityScenario, configuredContent)
       } finally {
         roborazziComposeOptions.afterCapture()
       }
@@ -88,6 +112,32 @@ fun captureRoboImage(
       RuntimeEnvironment.setFontScale(savedFontScale)
     }
   }
+}
+
+/**
+ * Sets [content] as the content of the activity of this scenario. Used by callers of
+ * [runWithRoborazziComposeActivity] that drive the UI themselves instead of capturing once.
+ */
+@InternalRoborazziApi
+fun ActivityScenario<out ComponentActivity>.setRoborazziContent(content: @Composable () -> Unit) {
+  onActivity { activity -> activity.setContent(content = { content() }) }
+}
+
+/**
+ * The view [captureRoboImage] captures for the content set with [setRoborazziContent]: the Compose
+ * view of the preview itself, not the whole screen.
+ */
+@InternalRoborazziApi
+@SuppressLint("VisibleForTests")
+fun ActivityScenario<out ComponentActivity>.roborazziContentView(): View {
+  var view: View? = null
+  onActivity { activity ->
+    val composeView = activity.window.decorView
+      .findViewById<ViewGroup>(android.R.id.content)
+      .getChildAt(0) as ComposeView
+    view = (composeView.getChildAt(0) as ViewRootForTest).view
+  }
+  return requireNotNull(view) { "The Roborazzi content view is not available" }
 }
 
 private fun launchRoborazziActivity(
