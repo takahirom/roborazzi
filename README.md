@@ -374,7 +374,7 @@ The unit of separation is the `recordRoborazzi<Slug>` slug:
 
 The intermediate directory is separated the same way (e.g. `build/intermediates/roborazzi/debug/`). If you set a custom `outputDir`, the per-slug subdirectory is created under it.
 
-The [experimental Android runtime support](android_runtime.md) requires this option in a module whose connected tests use reference images. It keeps the reference images of connected tests next to the per-slug subdirectories, in one for each androidTest component, e.g. `build/outputs/roborazzi/debugAndroidTest/`.
+The [experimental Android runtime support](https://takahirom.github.io/roborazzi/android-runtime.html) requires this option in a module whose connected tests use reference images. It keeps the reference images of connected tests next to the per-slug subdirectories, in one for each androidTest component, e.g. `build/outputs/roborazzi/debugAndroidTest/`.
 
 > [!IMPORTANT]
 > Enabling this option changes where golden images are stored. Existing users must re-record (or manually move) their goldens into the new per-slug subdirectory, otherwise verification will not find them. This is opt-in and defaults to `false`, so existing behavior is unchanged unless you enable it.
