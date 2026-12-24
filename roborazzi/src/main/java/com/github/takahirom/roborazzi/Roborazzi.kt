@@ -107,6 +107,7 @@ fun View.captureRoboImage(
 
     val activity = requireNotNull(targetView.context.getActivity()) { "View should have Activity" }
     val targetParent = targetView.parent as? ViewGroup
+    val targetIndex = targetParent?.indexOfChild(targetView) ?: -1
     val layoutParams = targetView.layoutParams
     val viewGroup = activity.window.decorView
       .findViewById(android.R.id.content) as ViewGroup
@@ -127,7 +128,7 @@ fun View.captureRoboImage(
     } finally {
       runOnMainThreadIfDevice {
         viewGroup.removeView(targetView)
-        targetParent?.addView(targetView, layoutParams)
+        targetParent?.addView(targetView, targetIndex, layoutParams)
       }
     }
   }
