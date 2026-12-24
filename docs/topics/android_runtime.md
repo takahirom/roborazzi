@@ -26,9 +26,9 @@ For most tests, `roborazzi` is the only Roborazzi module you need, for Compose t
 | GIFs, videos, and all or the last of the images | `captureRoboGif`, `recordRoboVideo`, `captureRoboAllImage`, `captureRoboLastImage` | `roborazzi` | **Does not work**: throws `UnsupportedOperationException`. A compare or a verify without a record skips `captureRoboGif` and its block, as with Robolectric |
 | Compose Previews | `generateComposePreviewRobolectricTests` | `roborazzi-compose-preview-scanner-support` | Runs as unit tests only. Call the preview function in `captureRoboImage { }` or `setContent` instead |
 
-The screen is what the app draws: the system bars are not in the image. While a dialog, a popup, or a bottom
-sheet is open, capturing a Compose node captures the whole screen, as with Robolectric. A view is captured on
-its own.
+The screen is what the app draws: the system bars are not in the image. While something is open in a window of
+its own, such as a dialog, a popup, or a modal bottom sheet, capturing a Compose node captures the whole screen,
+as with Robolectric. A view is captured on its own.
 
 ### A composable without a Compose rule
 

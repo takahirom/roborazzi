@@ -101,7 +101,7 @@ dependencies {
   testImplementation "me.saket.touchrobot:touchrobot-core:0.1.0"
 }
 
-if (providers.gradleProperty("roborazzi.androidRuntime.experimental.enabled").orNull == "true") {
+if ("true".equalsIgnoreCase(providers.gradleProperty("roborazzi.androidRuntime.experimental.enabled").orNull)) {
   roborazzi {
     separateOutputDirs.set(true)
   }
