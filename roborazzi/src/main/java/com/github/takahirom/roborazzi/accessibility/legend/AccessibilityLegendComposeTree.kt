@@ -16,9 +16,11 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.toSize
 import kotlin.math.roundToInt
 
-// Compose exposes the traversal order it computes for screen readers to tests through this key.
+// Compose exposes the traversal order it computes for screen readers to tests through these keys.
 internal const val TRAVERSAL_BEFORE =
   "android.view.accessibility.extra.EXTRA_DATA_TEST_TRAVERSALBEFORE_VAL"
+internal const val TRAVERSAL_AFTER =
+  "android.view.accessibility.extra.EXTRA_DATA_TEST_TRAVERSALAFTER_VAL"
 
 /** The tree of a whole Compose root, and [captured], the part of it that is in the image. */
 internal class ComposeTree(val root: A11yNode, val captured: A11yNode)
@@ -29,8 +31,8 @@ private data class ComposeKey(val root: ViewRootForTest, val id: Int)
 /**
  * The unmerged semantics tree with [startNode], with the node info Compose gives screen readers
  * for each node. TalkBack reads that tree, not the merged one: a merged node keeps an actionable
- * child out of its own text, and the child gets its own focus stop. A captured AndroidView gives the
- * Views in its holder View, which may be more than one.
+ * child out of its own text, and the child gets its own focus stop. An AndroidView gives one
+ * hidden node with the Views in its holder View, which may be more than one.
  */
 internal fun buildComposeTree(startNode: SemanticsNode): ComposeTree? {
   val root = startNode.root as? ViewRootForTest ?: return null
@@ -42,13 +44,14 @@ internal fun buildComposeTree(startNode: SemanticsNode): ComposeTree? {
     val virtualId = if (node.id == unmergedRoot.id) AccessibilityNodeProvider.HOST_VIEW_ID else node.id
     provider.createAccessibilityNodeInfo(virtualId)?.let { info ->
       provider.addExtraDataToAccessibilityNodeInfo(virtualId, info, TRAVERSAL_BEFORE, null)
+      provider.addExtraDataToAccessibilityNodeInfo(virtualId, info, TRAVERSAL_AFTER, null)
       infos[node.id] = info
     }
     node.children.forEach(::collectInfos)
   }
   collectInfos(unmergedRoot)
-  fun traversalBefore(node: SemanticsNode): Any? = infos[node.id]?.extras
-    ?.takeIf { it.containsKey(TRAVERSAL_BEFORE) }?.let { ComposeKey(root, it.getInt(TRAVERSAL_BEFORE)) }
+  fun linked(node: SemanticsNode, key: String): Any? = infos[node.id]?.extras
+    ?.takeIf { it.containsKey(key) }?.let { ComposeKey(root, it.getInt(key)) }
   val androidViewHolders = AndroidViewHolders(root.view)
   var captured: A11yNode? = null
   fun build(node: SemanticsNode): A11yNode? {
@@ -67,7 +70,8 @@ internal fun buildComposeTree(startNode: SemanticsNode): ComposeTree? {
         },
         source = NodeSource.Compose(role = null, isHidden = true),
         key = ComposeKey(root, node.id),
-        traversalBefore = traversalBefore(node),
+        traversalBefore = linked(node, TRAVERSAL_BEFORE),
+        traversalAfter = linked(node, TRAVERSAL_AFTER),
       ).also { if (node.id == start.id) captured = it }
     }
     val bounds = node.boundsInWindow.toRect()
@@ -92,7 +96,8 @@ internal fun buildComposeTree(startNode: SemanticsNode): ComposeTree? {
       children = children,
       source = semantics.source,
       key = ComposeKey(root, node.id),
-      traversalBefore = traversalBefore(node),
+      traversalBefore = linked(node, TRAVERSAL_BEFORE),
+      traversalAfter = linked(node, TRAVERSAL_AFTER),
       isClipped = node.layoutInfo.coordinates.let { !it.boundsInWindow().toRect().contains(fullBoundsInWindow(it)) },
     ).also { if (node.id == start.id) captured = it }
   }
@@ -100,8 +105,8 @@ internal fun buildComposeTree(startNode: SemanticsNode): ComposeTree? {
   // another, is not given to screen readers either (F4c).
   val tree = build(unmergedRoot)
   // Compose may give no node info for a node around the captured one, which is then not in [tree].
-  val capturedNode = captured ?: build(start) ?: return null
-  return ComposeTree(root = tree?.takeIf { captured != null } ?: capturedNode, captured = capturedNode)
+  captured?.let { return ComposeTree(root = tree ?: it, captured = it) }
+  return build(start)?.let { ComposeTree(root = it, captured = it) }
 }
 
 private fun ComposeRect.toRect() =

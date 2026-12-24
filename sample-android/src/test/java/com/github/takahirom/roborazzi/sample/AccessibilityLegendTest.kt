@@ -1419,6 +1419,27 @@ class AccessibilityLegendTest {
   }
 
   @Test
+  fun composeLegendTextReadsTheLastElementAfterTheAndroidViewBeforeIt() {
+    // The last element has no next one to be read before, so Compose links it after the View, and
+    // TalkBack moves it there, past the box, which has no link.
+    composeTestRule.setContent {
+      Column {
+        Text(text = "Last", modifier = Modifier.semantics { traversalIndex = 1f })
+        Box(modifier = Modifier.size(48.dp).focusable())
+        AndroidView(
+          factory = { TextView(it).apply { text = "View" } },
+          modifier = Modifier.semantics { traversalIndex = 0f },
+        )
+      }
+    }
+
+    val node = composeTestRule.onRoot().fetchSemanticsNode()
+    val stops = accessibilityLegendStops(RoboComponent.Compose(node, RoborazziOptions()))
+
+    assertEquals(listOf(null, "View", "Last"), stops.map { it.label })
+  }
+
+  @Test
   fun composeLegendTextReadsTheViewsOfACapturedAndroidView() {
     // Compose hides the holder View of the AndroidView, the root of the captured tree here, but
     // TalkBack stops at the Views in it.
