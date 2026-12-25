@@ -1052,6 +1052,22 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       )
     }
   },
+  A11yLegendPattern.Views("F5g", "transparent-title-over-compose-view") { context ->
+    // The title of the front view is transparent until it scrolls, so its content starts at the card.
+    FrameLayout(context).apply {
+      addView(ComposeView(context).apply { setContent { Text("Behind title", Modifier.padding(top = 60.dp)) } })
+      addView(
+        ComposeView(context).apply {
+          setContent {
+            Column {
+              Text("Front title", Modifier.alpha(0f))
+              Text("Front card", Modifier.padding(top = 120.dp))
+            }
+          }
+        },
+      )
+    }
+  },
   A11yLegendPattern.Compose("F6", "vertical-scroll-column") {
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
       repeat(40) { index -> Text("Line $index", modifier = Modifier.padding(vertical = 8.dp)) }

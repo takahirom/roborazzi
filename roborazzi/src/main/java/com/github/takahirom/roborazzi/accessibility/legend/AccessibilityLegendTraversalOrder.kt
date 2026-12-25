@@ -109,6 +109,8 @@ private class ContentOrder {
 
   // A row of a list is a stop even when it isn't clickable, so it is where its own bounds are (F5f).
   private fun contentBounds(node: A11yNode, inContainer: Boolean): Rect = contentBounds.getOrPut(node.key) {
+    // TalkBack takes a node that isn't visible, such as a transparent title, to be nowhere (F5g).
+    if (!node.info.isVisibleToUser) return@getOrPut Rect()
     val content = if (isStop(node, inContainer)) emptyList() else {
       node.children.map { contentBounds(it, inContainer = isContainer(node)) }.filterNot { it.isEmpty }
     }

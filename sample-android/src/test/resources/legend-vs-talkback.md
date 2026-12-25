@@ -754,6 +754,13 @@ or an element that can be clicked but TalkBack passes over, as it has nothing to
 | 4 | HOME. Button. Out of list | Double-tap to activate | "HOME" · Button |
 | 5 | SEARCH. Button | Double-tap to activate | "SEARCH" · Button |
 
+## F5g-transparent-title-over-compose-view
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | Behind title |  | "Behind title" |
+| 2 | Front card |  | "Front card" |
+
 ## F6-vertical-scroll-column
 
 | # | TalkBack says | TalkBack hints | Legend |
