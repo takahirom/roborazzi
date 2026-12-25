@@ -23,6 +23,7 @@ import android.widget.SeekBar
 import android.widget.TextView
 import androidx.appcompat.widget.SwitchCompat
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
@@ -31,6 +32,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -75,6 +77,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -974,6 +977,96 @@ val a11yLegendPatterns: List<A11yLegendPattern> = listOf(
       label(context, "View middle"),
       ComposeView(context).apply { setContent { Column { Text("Beta one"); Text("Beta two") } } },
     )
+  },
+  A11yLegendPattern.Views("F5c", "compose-view-over-compose-view") { context ->
+    // Two screens of the same size, as when a screen is shown over another one that stays there.
+    FrameLayout(context).apply {
+      addView(
+        ComposeView(context).apply {
+          setContent {
+            Column(modifier = Modifier.padding(top = 60.dp)) {
+              Text("Behind title")
+              Text("Behind card", modifier = Modifier.clickable {})
+            }
+          }
+        },
+      )
+      addView(
+        ComposeView(context).apply {
+          setContent {
+            Column(modifier = Modifier.fillMaxSize().background(Color.White)) {
+              Text("Front title")
+              Text("Front card", modifier = Modifier.clickable {})
+            }
+          }
+        },
+      )
+    }
+  },
+  A11yLegendPattern.Views("F5d", "compose-views-side-by-side") { context ->
+    // The content of the right one starts higher than the content of the left one.
+    LinearLayout(context).apply {
+      val half = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+      addView(
+        ComposeView(context).apply {
+          setContent {
+            Column(modifier = Modifier.padding(top = 100.dp)) { Text("Left one"); Text("Left two") }
+          }
+        },
+        half,
+      )
+      addView(
+        ComposeView(context).apply { setContent { Column { Text("Right one"); Text("Right two") } } },
+        half,
+      )
+    }
+  },
+  A11yLegendPattern.Views("F5e", "bar-over-scroll-view") { context ->
+    // The list is as large as the screen, with a padding for the bar over it.
+    FrameLayout(context).apply {
+      addView(
+        ScrollView(context).apply {
+          setPadding(0, 200, 0, 0)
+          addView(column(context, label(context, "Item one"), label(context, "Item two")))
+        },
+      )
+      addView(
+        column(context, label(context, "Bar title")),
+        FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 200),
+      )
+    }
+  },
+  A11yLegendPattern.Views("F5f", "recycler-view-under-bottom-bar") { context ->
+    // The last row is under the bar. The rows aren't clickable, but TalkBack stops at each of them.
+    val rows = listOf("Row one", "Row two", "Row three").map { text ->
+      row(context, label(context, text)).apply { minimumHeight = 200 }
+    }
+    FrameLayout(context).apply {
+      addView(
+        shortList(context, LinearLayoutManager.VERTICAL, rows),
+        FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 600),
+      )
+      addView(
+        row(context, Button(context).apply { text = "Home" }, Button(context).apply { text = "Search" }),
+        FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 200).apply { topMargin = 400 },
+      )
+    }
+  },
+  A11yLegendPattern.Views("F5g", "transparent-title-over-compose-view") { context ->
+    // The title of the front view is transparent until it scrolls, so its content starts at the card.
+    FrameLayout(context).apply {
+      addView(ComposeView(context).apply { setContent { Text("Behind title", Modifier.padding(top = 60.dp)) } })
+      addView(
+        ComposeView(context).apply {
+          setContent {
+            Column {
+              Text("Front title", Modifier.alpha(0f))
+              Text("Front card", Modifier.padding(top = 120.dp))
+            }
+          }
+        },
+      )
+    }
   },
   A11yLegendPattern.Compose("F6", "vertical-scroll-column") {
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {

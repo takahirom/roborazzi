@@ -51,8 +51,7 @@ internal fun collectVisibleStops(trees: List<A11yNode>, walk: LegendWalk) {
     val nodeLiveRegion = node.takeIf { liveRegion(it) != null }
       ?: liveRegion.takeIf { node.source is NodeSource.View }
     // An actionable node inside a focus stop still gets its own stop, and is not read with it.
-    val stop = (!insideStop || isActionable(node)) &&
-      (node.isFocusStop || inContainer && isScrollItem(node))
+    val stop = (!insideStop || isActionable(node)) && isStop(node, inContainer)
     if (stop) {
       stops += Stop(node = node, collection = collection, liveRegion = nodeLiveRegion)
     } else if (paneTitle(node) != null && ownLabel(node) == null) {
@@ -197,6 +196,10 @@ internal fun isPassedOverClickable(node: A11yNode): Boolean =
   node.info.isImportantForAccessibility && canClick(node) && !isContainer(node) && !node.isFocusStop
 
 private fun hasStopInside(node: A11yNode): Boolean = node.children.any { it.isFocusStop || hasStopInside(it) }
+
+/** TalkBack stops at [node], when it is not read as part of a stop it is in. */
+internal fun isStop(node: A11yNode, inContainer: Boolean): Boolean =
+  node.isFocusStop || inContainer && isScrollItem(node)
 
 /** TalkBack stops at an item of a list or a scroll view that has something to read. */
 internal fun isScrollItem(node: A11yNode): Boolean = node.info.isImportantForAccessibility &&

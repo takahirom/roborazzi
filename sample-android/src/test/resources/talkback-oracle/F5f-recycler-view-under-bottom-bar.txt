@@ -1,0 +1,7 @@
+# TalkBack 16.0.0.738667889, API 36, recorded by scripts/talkback-oracle/record.py
+# One line per focus stop: spoken text, then | and the hint if TalkBack gives one
+1. Row one. 1 of 3. In list. 3 items
+2. Row two. 2 of 3
+3. Row three. 3 of 3
+4. HOME. Button. Out of list | Double-tap to activate
+5. SEARCH. Button | Double-tap to activate
