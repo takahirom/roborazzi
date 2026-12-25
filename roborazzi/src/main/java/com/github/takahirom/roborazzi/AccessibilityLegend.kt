@@ -16,8 +16,8 @@ fun RoborazziOptions.CaptureType.Companion.AccessibilityLegend(): RoborazziOptio
 
 /**
  * The same as [AccessibilityLegend], and with [failOnNoLabel] the test also fails when the legend
- * has a `⚠ NO LABEL`, whether it records, compares or verifies. The image is saved first, so the
- * numbers in the error can be found in it.
+ * has a `⚠ NO LABEL`, whether it records, compares or verifies. The image is recorded or
+ * compared first, so the numbers in the error can be found in it.
  *
  * With [failOnNoLabel], only captures of a single image are supported, not GIFs, videos or captures
  * of the images of a block.

@@ -15,6 +15,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
@@ -25,19 +27,25 @@ import com.github.takahirom.roborazzi.AccessibilityLegend
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.RoborazziRule
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboGif
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureRoboLastImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.github.takahirom.roborazzi.recordRoboVideo
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.Description
 import org.junit.runner.RunWith
+import org.junit.runners.model.Statement
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -209,6 +217,57 @@ class AccessibilityLegendFailOnNoLabelTest {
 
       assertTrue(error.message, error.message.orEmpty().contains("failOnNoLabel"))
     }
+  }
+
+  @Test
+  fun theLastImageOfABlockAndAVideoAreNotSupported() {
+    composeTestRule.setContent { ScreenWithoutLabels() }
+    val options = options(RoborazziTaskType.Record)
+
+    listOf(
+      { onView(isRoot()).captureRoboLastImage(file, options) {} },
+      { composeTestRule.onRoot().recordRoboVideo(composeRule = composeTestRule, file = File(folder.root, "video.png"), roborazziOptions = options) {} },
+    ).forEach { captureFrames ->
+      val error = assertThrows(IllegalArgumentException::class.java) { captureFrames() }
+
+      assertTrue(error.message, error.message.orEmpty().contains("failOnNoLabel"))
+    }
+  }
+
+  @Test
+  fun aPaneIsNotCountedInTheNumbers() {
+    composeTestRule.setContent {
+      Column(Modifier.semantics { paneTitle = "Settings" }) { ScreenWithoutLabels() }
+    }
+
+    val error = assertThrows(AssertionError::class.java) { capture(options(RoborazziTaskType.Record)) }
+
+    assertTrue(error.message, error.message.orEmpty().lines().any { it.startsWith("2. ⚠ NO LABEL") })
+  }
+
+  @Test
+  fun theRuleKeepsTheFailureOfTheTest() {
+    composeTestRule.setContent { ScreenWithoutLabels() }
+    val failure = IllegalStateException("The test itself failed")
+    val rule = RoborazziRule(
+      composeRule = composeTestRule,
+      captureRoot = composeTestRule.onRoot(),
+      options = RoborazziRule.Options(
+        captureType = RoborazziRule.CaptureType.LastImage(onlyFail = true),
+        outputDirectoryPath = folder.root.path,
+        roborazziOptions = options(RoborazziTaskType.Record),
+      ),
+    )
+    val test = object : Statement() {
+      override fun evaluate() = throw failure
+    }
+
+    val error = assertThrows(Throwable::class.java) {
+      rule.apply(test, Description.createTestDescription(javaClass, "failingTest")).evaluate()
+    }
+
+    assertSame(failure, error)
+    assertTrue(error.stackTraceToString().contains("2. ⚠ NO LABEL"))
   }
 
   @Test
