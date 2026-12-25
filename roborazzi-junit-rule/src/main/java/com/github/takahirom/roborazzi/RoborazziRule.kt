@@ -3,6 +3,7 @@ package com.github.takahirom.roborazzi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.test.espresso.ViewInteraction
+import org.junit.AssumptionViolatedException
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import org.junit.runners.model.Statement
@@ -301,12 +302,12 @@ class RoborazziRule private constructor(
               }
             }
           } catch (e: Throwable) {
+            val testFailure = result.exceptionOrNull()
+            // An assumption would report the test as skipped and hide the capture failure.
+            if (testFailure == null || testFailure is AssumptionViolatedException) throw e
             // The failure of the test itself comes first.
-            result.exceptionOrNull()?.let { testFailure ->
-              testFailure.addSuppressed(e)
-              throw testFailure
-            }
-            throw e
+            testFailure.addSuppressed(e)
+            throw testFailure
           }
         }
         result.exceptionOrNull()?.let {

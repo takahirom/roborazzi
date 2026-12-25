@@ -40,6 +40,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -66,7 +67,12 @@ class AccessibilityLegendFailOnNoLabelTest {
     taskType: RoborazziTaskType,
     captureType: RoborazziOptions.CaptureType =
       RoborazziOptions.CaptureType.AccessibilityLegend(failOnNoLabel = true),
-  ) = RoborazziOptions(taskType = taskType, captureType = captureType)
+  ) = RoborazziOptions(
+    taskType = taskType,
+    captureType = captureType,
+    // Keeps the comparison images out of the module's screenshots.
+    compareOptions = RoborazziOptions.CompareOptions(outputDirectoryPath = folder.root.path),
+  )
 
   private fun capture(options: RoborazziOptions) =
     composeTestRule.onRoot().captureRoboImage(file = file, roborazziOptions = options)
@@ -249,6 +255,26 @@ class AccessibilityLegendFailOnNoLabelTest {
   fun theRuleKeepsTheFailureOfTheTest() {
     composeTestRule.setContent { ScreenWithoutLabels() }
     val failure = IllegalStateException("The test itself failed")
+
+    val error = assertThrows(Throwable::class.java) { runWithLastImageRule { throw failure } }
+
+    assertSame(failure, error)
+    assertTrue(error.stackTraceToString().contains("2. ⚠ NO LABEL"))
+  }
+
+  @Test
+  fun theRuleDoesNotSkipATestWhoseCaptureFails() {
+    composeTestRule.setContent { ScreenWithoutLabels() }
+
+    val error = assertThrows(Throwable::class.java) {
+      runWithLastImageRule { assumeTrue("Not for this device", false) }
+    }
+
+    assertTrue(error.toString(), error is AssertionError)
+    assertTrue(error.message, error.message.orEmpty().contains("2. ⚠ NO LABEL"))
+  }
+
+  private fun runWithLastImageRule(test: () -> Unit) {
     val rule = RoborazziRule(
       composeRule = composeTestRule,
       captureRoot = composeTestRule.onRoot(),
@@ -258,16 +284,10 @@ class AccessibilityLegendFailOnNoLabelTest {
         roborazziOptions = options(RoborazziTaskType.Record),
       ),
     )
-    val test = object : Statement() {
-      override fun evaluate() = throw failure
+    val statement = object : Statement() {
+      override fun evaluate() = test()
     }
-
-    val error = assertThrows(Throwable::class.java) {
-      rule.apply(test, Description.createTestDescription(javaClass, "failingTest")).evaluate()
-    }
-
-    assertSame(failure, error)
-    assertTrue(error.stackTraceToString().contains("2. ⚠ NO LABEL"))
+    rule.apply(statement, Description.createTestDescription(javaClass, "test")).evaluate()
   }
 
   @Test
