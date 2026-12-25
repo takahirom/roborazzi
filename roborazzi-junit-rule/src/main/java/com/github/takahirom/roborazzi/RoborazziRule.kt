@@ -284,20 +284,29 @@ class RoborazziRule private constructor(
         if (!captureType.onlyFail || result.isFailure) {
           val outputFile =
             fileWithRecordFilePathStrategy(DefaultFileNameGenerator.generateFilePath())
-          when (captureRoot) {
-            is CaptureRoot.Compose -> captureRoot.semanticsNodeInteraction.captureRoboImage(
-              file = outputFile,
-              roborazziOptions = roborazziOptions
-            )
+          try {
+            when (captureRoot) {
+              is CaptureRoot.Compose -> captureRoot.semanticsNodeInteraction.captureRoboImage(
+                file = outputFile,
+                roborazziOptions = roborazziOptions
+              )
 
-            is CaptureRoot.View -> captureRoot.viewInteraction.captureRoboImage(
-              file = outputFile,
-              roborazziOptions = roborazziOptions
-            )
+              is CaptureRoot.View -> captureRoot.viewInteraction.captureRoboImage(
+                file = outputFile,
+                roborazziOptions = roborazziOptions
+              )
 
-            CaptureRoot.None -> {
-              error("captureRoot is required for LastImage")
+              CaptureRoot.None -> {
+                error("captureRoot is required for LastImage")
+              }
             }
+          } catch (e: Throwable) {
+            // The failure of the test itself comes first.
+            result.exceptionOrNull()?.let { testFailure ->
+              testFailure.addSuppressed(e)
+              throw testFailure
+            }
+            throw e
           }
         }
         result.exceptionOrNull()?.let {
