@@ -718,6 +718,42 @@ or an element that can be clicked but TalkBack passes over, as it has nothing to
 | 5 | Beta one |  | "Beta one" |
 | 6 | Beta two |  | "Beta two" |
 
+## F5c-compose-view-over-compose-view
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | Front title |  | "Front title" |
+| 2 | Front card | Double-tap to activate | "Front card" · clickable |
+| 3 | Behind title |  | "Behind title" |
+| 4 | Behind card | Double-tap to activate | "Behind card" · clickable |
+
+## F5d-compose-views-side-by-side
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | Right one |  | "Right one" |
+| 2 | Right two |  | "Right two" |
+| 3 | Left one |  | "Left one" |
+| 4 | Left two |  | "Left two" |
+
+## F5e-bar-over-scroll-view
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | Bar title |  | "Bar title" |
+| 2 | Item one |  | "Item one" |
+| 3 | Item two |  | "Item two" |
+
+## F5f-recycler-view-under-bottom-bar
+
+| # | TalkBack says | TalkBack hints | Legend |
+|---|---|---|---|
+| 1 | Row one. 1 of 3. In list. 3 items |  | "Row one" · 1 of 3 |
+| 2 | Row two. 2 of 3 |  | "Row two" · 2 of 3 |
+| 3 | Row three. 3 of 3 |  | "Row three" · 3 of 3 |
+| 4 | HOME. Button. Out of list | Double-tap to activate | "HOME" · Button |
+| 5 | SEARCH. Button | Double-tap to activate | "SEARCH" · Button |
+
 ## F6-vertical-scroll-column
 
 | # | TalkBack says | TalkBack hints | Legend |
