@@ -1,0 +1,6 @@
+# TalkBack 16.0.0.738667889, API 36, recorded by scripts/talkback-oracle/record.py
+# One line per focus stop: spoken text, then | and the hint if TalkBack gives one
+1. Title 0, In list
+2. Detail 0
+3. Title 1
+4. Detail 1

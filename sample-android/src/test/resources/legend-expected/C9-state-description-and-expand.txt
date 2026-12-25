@@ -1,0 +1,2 @@
+1. "Details" · clickable · Expanded, expanded
+2. "History" · clickable · collapsed

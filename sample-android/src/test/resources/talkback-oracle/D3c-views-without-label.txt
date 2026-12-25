@@ -1,0 +1,11 @@
+# TalkBack 16.0.0.738667889, API 36, recorded by scripts/talkback-oracle/record.py
+# One line per focus stop: spoken text, then | and the hint if TalkBack gives one
+1. Before
+2. 
+3. Middle
+4. 
+5. Clickable card
+6. Focusable card
+7. After
+8. Name. Edit box | Double-tap to edit text. Double-tap and hold to long press
+9. SEND. Button | Double-tap to activate

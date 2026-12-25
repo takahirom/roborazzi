@@ -1,0 +1,13 @@
+1. "Before"
+2. ⚠ NO LABEL
+3. "Middle"
+4. ⚠ NO LABEL
+5. "Clickable card"
+6. ⚠ NO LABEL · clickable
+   TalkBack skips it: needs its own label
+7. "Focusable card"
+8. "After"
+9. clickable · no label
+   TalkBack stops only inside it
+10. "Name" · EditText
+11. "SEND" · Button

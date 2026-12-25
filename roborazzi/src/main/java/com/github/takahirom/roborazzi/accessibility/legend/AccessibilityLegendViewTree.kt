@@ -1,0 +1,142 @@
+package com.github.takahirom.roborazzi.accessibility.legend
+
+import android.graphics.Rect
+import android.view.View
+import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.recyclerview.widget.RecyclerView
+import com.github.takahirom.roborazzi.hasCompose
+
+private fun buildViewTree(view: View): A11yNode? {
+  // TalkBack doesn't reach a View with alpha 0 or its descendants. The parent may be a transparent
+  // View that is not important for accessibility, which the tree skips.
+  if (view.visibility != View.VISIBLE || isTransparent(view)) return null
+  if (hasCompose && view is ViewRootForTest) {
+    return buildComposeTree(startNode = view.semanticsOwner.unmergedRootSemanticsNode)?.captured
+      ?.clippedBy(full = boundsInWindow(view), visible = visibleBounds(view))
+  }
+  // An accessibility node provider can give no node for its View, and then TalkBack reaches
+  // neither the View nor what is in it.
+  val info = view.createAccessibilityNodeInfo() ?: return null
+  if (hasRecyclerView) RecyclerViewItems.addItemInfo(item = view, info = info)
+  val full = boundsInWindow(view)
+  val visible = visibleBounds(view)
+  return A11yNode(
+    info = factsOf(info),
+    bounds = if (visible.isEmpty) Rect() else full,
+    children = childrenForAccessibility(view).flatMap(::viewNodes),
+    source = NodeSource.View(labeledBy = if (info.isEditable) labeledBy(view) else null),
+    isClipped = !visible.contains(full),
+  )
+}
+
+/**
+ * The nodes [view] gives the tree, wherever it is found: captured, in an AndroidView, or as a
+ * child. A View with no size is not visible to the user, so TalkBack never moves to it, but its
+ * children may be drawn outside of it, and they take its place.
+ */
+internal fun viewNodes(view: View): List<A11yNode> =
+  if (view.visibility == View.VISIBLE && (view.width == 0 || view.height == 0)) {
+    childrenForAccessibility(view).flatMap(::viewNodes)
+  } else {
+    listOfNotNull(buildViewTree(view))
+  }
+
+private fun childrenForAccessibility(view: View): List<View> {
+  val children = ArrayList<View>()
+  if (hasRecyclerView && RecyclerViewItems.isList(view)) {
+    RecyclerViewItems.addChildrenForAccessibility(list = view, children = children)
+  } else if (view is ViewGroup) {
+    view.addChildrenForAccessibility(children)
+  }
+  return children
+}
+
+/** [view] or a View it is in has alpha 0. */
+internal fun isTransparent(view: View): Boolean =
+  generateSequence(view) { it.parent as? View }.any { it.alpha <= 0f }
+
+private fun boundsInWindow(view: View): Rect =
+  view.locationInWindow().apply { set(left, top, left + view.width, top + view.height) }
+
+/** The part of [view] its ancestors, such as a scroll view, don't clip. Empty when there is none. */
+private fun visibleBounds(view: View): Rect {
+  val rect = Rect()
+  return if (!view.isShown) boundsInWindow(view) else if (view.getGlobalVisibleRect(rect)) rect else Rect()
+}
+
+/**
+ * The text of the View that names [view] with android:labelFor. Like Android, look for it in the
+ * subtree of [view] first, then in the subtree of each ancestor in turn, so the nearest one wins.
+ */
+internal fun labeledBy(view: View): String? {
+  if (view.id == View.NO_ID) return null
+  fun find(start: View, skip: View?): View? {
+    if (start.labelFor == view.id) return start
+    if (start !is ViewGroup) return null
+    return (0 until start.childCount).map(start::getChildAt)
+      .firstNotNullOfOrNull { child -> if (child === skip) null else find(child, skip = null) }
+  }
+  var start = view
+  var skip: View? = null
+  while (true) {
+    find(start, skip)?.let { label ->
+      // From its node info, as TalkBack reads it, so that the text of a password stays masked.
+      val info = label.createAccessibilityNodeInfo()?.let(::factsOf) ?: return null
+      return info.contentDescription.toLabel() ?: info.text.toLabel()
+    }
+    skip = start
+    start = start.parent as? View ?: return null
+  }
+}
+
+internal val hasRecyclerView = try {
+  Class.forName("androidx.recyclerview.widget.RecyclerView")
+  true
+} catch (e: ClassNotFoundException) {
+  false
+}
+
+/**
+ * RecyclerView makes its items important for accessibility and gives them their position only
+ * when it binds them while a screen reader is on, as TalkBack always is. A test binds them with no
+ * screen reader on, so this does what RecyclerView would have done then.
+ *
+ * Only this object refers to RecyclerView, which the app may not have.
+ */
+internal object RecyclerViewItems {
+  fun isList(view: View): Boolean = view is RecyclerView
+
+  /**
+   * Like [ViewGroup.addChildrenForAccessibility], with the items RecyclerView makes important. The
+   * items are in the order the framework sorts them by where they are, which TalkBack reads, such
+   * as from the top for a list laid out from the bottom (E11d).
+   */
+  fun addChildrenForAccessibility(list: View, children: ArrayList<View>) {
+    list as RecyclerView
+    // The framework sorts the children of each View, and adds the descendants of a child together.
+    val sorted = ArrayList<View>().also(list::addChildrenForAccessibility).map { descendant ->
+      generateSequence(descendant) { view -> (view.parent as? View)?.takeIf { it !== list } }.last()
+    }.distinct()
+    val items = sorted + (0 until list.childCount).map(list::getChildAt).filter { it !in sorted }
+    items.forEach { item ->
+      if (isImportant(item)) children += item else item.addChildrenForAccessibility(children)
+    }
+  }
+
+  /** Adds what RecyclerView gives [item] for screen readers to its [info]. */
+  fun addItemInfo(item: View, info: AccessibilityNodeInfo) {
+    val list = item.parent as? RecyclerView ?: return
+    if (isImportant(item)) info.isImportantForAccessibility = true
+    if (info.collectionItemInfo != null) return
+    val itemInfo = AccessibilityNodeInfoCompat.obtain()
+    list.compatAccessibilityDelegate?.itemDelegate?.onInitializeAccessibilityNodeInfo(item, itemInfo)
+    info.collectionItemInfo = itemInfo.unwrap().collectionItemInfo
+  }
+
+  /** RecyclerView makes an item with the default importance important. */
+  private fun isImportant(item: View): Boolean = item.isImportantForAccessibility ||
+    item.importantForAccessibility == View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+}

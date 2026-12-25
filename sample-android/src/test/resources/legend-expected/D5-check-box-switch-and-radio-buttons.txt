@@ -1,0 +1,4 @@
+1. "Remember me" · Checkbox · not checked
+2. "Wi-Fi" · Switch · ON
+3. "Small" · RadioButton · selected
+4. "Medium" · RadioButton · not selected

@@ -315,9 +315,8 @@ Please refer to [Accessibility Check](https://github.com/takahirom/roborazzi/blo
 
 ## Accessibility legend
 
-The `AccessibilityLegend` capture type (experimental) renders the screenshot next to a legend of the elements a screen
-reader focuses, numbered in traversal order. It is recorded and verified like any other screenshot, so a changed label,
-role, state or order shows up as a golden diff.
+`AccessibilityLegend` (experimental) puts a numbered list next to the screenshot: what a screen reader focuses, in order.
+Use it to spot missing labels and wrong roles in review. Changes show up as golden diffs.
 
 ```kotlin
 composeTestRule.onRoot().captureRoboImage(
@@ -329,26 +328,32 @@ composeTestRule.onRoot().captureRoboImage(
 
 <img src="https://github.com/user-attachments/assets/0a05ee3d-befb-46ca-8554-187df0dacd53" alt="Accessibility legend example" width="600" />
 
-For each element the legend shows:
+### What it shows
 
-- the label: content description or text; for a clickable container, the texts of its descendants;
-- the role (Button, Checkbox, Switch, Tab, Slider, Heading, EditText, …), the state (checked, selected, disabled or a
-  state description) and the value of sliders and progress bars;
-- for text fields, the value, hint, error and whether it is a password;
-- live regions and pane titles;
-- `⚠ NO LABEL` for a clickable element without a label.
+| Item | Examples |
+|---|---|
+| Label | content description or text; `⚠ NO LABEL` if an element that can be focused or acted on has none |
+| Role | `Button`, `Switch`, `Tab`, `Heading` |
+| State and value | `checked`, `disabled`, `30 percent.` |
+| Actions | `clickable`, `not clickable`, `long click`, custom actions, links |
+| Text field | value, hint, error, password |
+| Position | `2 of 3` |
+| Other | live region, pane title |
 
-The numbers sit in a column next to the screenshot, so they don't cover the UI. Colors come from a hash of the element's
-text, so inserting an element rarely recolors the others.
+### What to know
 
-Compose content is read from the merged semantics tree in the order Compose reports to screen readers. Views are read
-from `AccessibilityNodeInfo`, so `AccessibilityDelegate`s are taken into account. Compose computes the order only while
-a screen reader is on, so the capture turns one on in Robolectric while it reads the tree and restores the previous
-state afterwards. The screenshot itself is taken before that.
+- **Requirements**: Android with Robolectric, API 26 or higher.
+- **Accuracy**: close to TalkBack, but not an exact copy. Check important screens with TalkBack too.
+- **`TalkBack skips it: needs its own label`**: the element is clickable but has nothing to read. Text announced separately next to it is not its label. Give the element a content description, or put the text inside it.
+- **`TalkBack stops only inside it`**: the element is clickable and has no label, but TalkBack stops at something inside it, such as a favorite button in a card. If its click matters, give it a label.
+- **Range**: only elements in the image. For the rest of a scrolling screen, scroll it or capture it with a taller size.
+- **Compose UI updates**: if the capture fails and names a missing Compose internal, update Roborazzi or report it.
 
-The legend approximates what TalkBack reads; it doesn't run TalkBack. It works on Android with Robolectric only.
-Views that expose virtual children through their own `AccessibilityNodeProvider` (for example charts or custom widgets)
-are not expanded: their virtual children don't appear in the legend.
+### Not supported
+
+- **Virtual children**: elements a View exposes through its own `AccessibilityNodeProvider`, such as chart points.
+- **Custom View order**: `accessibilityTraversalBefore` and `accessibilityTraversalAfter`.
+- **`ListView` and `GridView`**: item positions, and clicks set with `setOnItemClickListener`.
 
 ## Roborazzi options
 

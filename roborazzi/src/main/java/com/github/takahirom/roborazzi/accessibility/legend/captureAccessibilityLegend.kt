@@ -1,4 +1,4 @@
-package com.github.takahirom.roborazzi
+package com.github.takahirom.roborazzi.accessibility.legend
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -9,6 +9,9 @@ import android.graphics.Rect
 import android.text.StaticLayout
 import android.text.TextPaint
 import androidx.compose.ui.platform.ViewRootForTest
+import com.github.takahirom.roborazzi.AwtRoboCanvas
+import com.github.takahirom.roborazzi.RoboComponent
+import com.github.takahirom.roborazzi.RoborazziOptions
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -119,11 +122,7 @@ private fun renderAccessibilityLegend(
       text = entry.line,
       paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = 14 * density
-        color = when {
-          entry.problem -> PROBLEM_COLOR
-          entry.order == null || entry.offscreen -> Color.GRAY
-          else -> Color.BLACK
-        }
+        color = if (entry.problem) PROBLEM_COLOR else Color.BLACK
         isFakeBoldText = entry.problem
       },
       width = textWidth,
@@ -170,15 +169,13 @@ private fun renderAccessibilityLegend(
     strokeWidth = 2 * density
     pathEffect = DashPathEffect(floatArrayOf(8 * density, 5 * density), 0f)
   }
-  val visible = elements.indices.filter { !elements[it].offscreen }
-  val frames = visible.associateWith { Rect(elements[it].bounds).apply { offset(gutter, 0) } }
+  val frames = elements.map { Rect(it.bounds).apply { offset(gutter, 0) } }
   canvas.save()
   canvas.clipRect(gutter, 0, gutter + screenshot.width, screenshot.height)
-  containers.filter { !it.offscreen }.forEach {
+  containers.forEach {
     canvas.drawRect(Rect(it.bounds).apply { offset(gutter, 0) }, dashed)
   }
-  visible.forEach { index ->
-    val frame = frames.getValue(index)
+  frames.forEachIndexed { index, frame ->
     val fill = Paint().apply {
       color = colors[index]
       alpha = 0x30
@@ -194,10 +191,9 @@ private fun renderAccessibilityLegend(
   canvas.restore()
 
   var nextFreeTop = 0
-  visible.forEach { index ->
-    val frame = frames.getValue(index)
+  frames.forEachIndexed { index, frame ->
     val top = max(frame.top.coerceAtLeast(0), nextFreeTop)
-    if (top + badgeHeight > height) return@forEach
+    if (top + badgeHeight > height) return@forEachIndexed
     nextFreeTop = top + badgeHeight + (2 * density).roundToInt()
     val left = gutter - pad / 2 - badgeWidth
     val badge = Rect(left, top, left + badgeWidth, top + badgeHeight)
@@ -211,8 +207,8 @@ private fun renderAccessibilityLegend(
     )
     // A leader line only when no other element lies between the number and its frame.
     val centerY = top + badgeHeight / 2f
-    val blocked = frames.any { (other, otherFrame) ->
-      other != index && otherFrame.left < frame.left &&
+    val blocked = frames.any { otherFrame ->
+      otherFrame !== frame && otherFrame.left < frame.left &&
         centerY >= otherFrame.top && centerY <= otherFrame.bottom
     }
     if (centerY >= frame.top && centerY <= frame.bottom && !blocked) {
@@ -264,7 +260,6 @@ private fun elementColors(elements: List<AccessibilityLegendEntry>): List<Int> {
   return elements.map { entry ->
     when {
       entry.problem -> PROBLEM_COLOR
-      entry.order == null || entry.offscreen -> Color.LTGRAY
       else -> {
         var slot = Math.floorMod(entry.line.substringBefore(" · ").hashCode(), PALETTE.size)
         repeat(PALETTE.size) { if (slot in usedSlots) slot = (slot + 1) % PALETTE.size }

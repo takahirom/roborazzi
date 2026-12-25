@@ -1,0 +1,2 @@
+1. "Small" · RadioButton · Selected, not clickable · 1 of 2
+2. "Medium" · RadioButton · Not selected · 2 of 2

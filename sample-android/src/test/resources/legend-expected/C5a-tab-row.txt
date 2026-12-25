@@ -1,0 +1,2 @@
+1. "Inbox" · Tab · selected, not clickable · 1 of 2
+2. "Sent" · Tab · 2 of 2

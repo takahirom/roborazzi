@@ -1,0 +1,11 @@
+# TalkBack 16.0.0.738667889, API 36, recorded by scripts/talkback-oracle/record.py
+# One line per focus stop: spoken text, then | and the hint if TalkBack gives one
+1. Before
+2. First row
+3. Second row
+4. Item 0. 1 of 2. In list Feed. 2 items
+5. Item 1. 2 of 2
+6. Third row. Out of list Feed
+7. Only item
+8. Last row
+9. After
