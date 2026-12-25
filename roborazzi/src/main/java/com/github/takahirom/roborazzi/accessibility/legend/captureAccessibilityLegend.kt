@@ -87,6 +87,28 @@ private val PALETTE = intArrayOf(
 )
 
 /**
+ * The top of the number of each of [frames], or null when the image is too small for all of them.
+ * The numbers are placed from the top of the image, not in reading order: the element read first
+ * can be at the bottom, and would push all the others below it.
+ */
+internal fun badgeTops(frames: List<Rect>, badgeHeight: Int, gap: Int, height: Int): List<Int?> {
+  val tops = frames.map { it.top.coerceAtLeast(0) }.toIntArray()
+  val placed = frames.indices.sortedBy { tops[it] }.take((height + gap) / (badgeHeight + gap))
+  var minTop = 0
+  placed.forEach { index ->
+    tops[index] = tops[index].coerceAtLeast(minTop)
+    minTop = tops[index] + badgeHeight + gap
+  }
+  // Numbers that went below the image, such as those of a bottom bar, move up with the ones above.
+  var maxTop = height - badgeHeight
+  placed.asReversed().forEach { index ->
+    tops[index] = tops[index].coerceAtMost(maxTop)
+    maxTop = tops[index] - badgeHeight - gap
+  }
+  return frames.indices.map { index -> tops[index].takeIf { index in placed } }
+}
+
+/**
  * The screenshot with outlined elements, their numbers in a column on the left so they never
  * cover the UI, and the legend on the right.
  */
@@ -191,11 +213,9 @@ private fun renderAccessibilityLegend(
   }
   canvas.restore()
 
-  var nextFreeTop = 0
+  val badgeTops = badgeTops(frames, badgeHeight, gap = (2 * density).roundToInt(), height)
   frames.forEachIndexed { index, frame ->
-    val top = max(frame.top.coerceAtLeast(0), nextFreeTop)
-    if (top + badgeHeight > height) return@forEachIndexed
-    nextFreeTop = top + badgeHeight + (2 * density).roundToInt()
+    val top = badgeTops[index] ?: return@forEachIndexed
     val left = gutter - pad / 2 - badgeWidth
     val badge = Rect(left, top, left + badgeWidth, top + badgeHeight)
     canvas.drawRect(badge, Paint().apply { color = colors[index] })
