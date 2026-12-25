@@ -59,6 +59,7 @@ private fun RoboComponent.density(): Float {
   return view?.resources?.displayMetrics?.density ?: 1f
 }
 
+/** The text color of an element without a label. Its frame gets a color from [PALETTE]. */
 private const val PROBLEM_COLOR = 0xFFE00000.toInt()
 private const val CONTAINER_COLOR = 0xFF5F6368.toInt()
 private const val DETAILS_COLOR = 0xFF5F6368.toInt()
@@ -252,22 +253,30 @@ private fun renderAccessibilityLegend(
 }
 
 /**
- * Colors come from a hash of the element's text, so inserting an element doesn't recolor the
- * others; an element whose color is already taken gets the next free one.
+ * The color of an element with a label comes from a hash of its text, so inserting an element
+ * rarely recolors it; if the color is already taken, it gets the next free one.
+ *
+ * Elements without a label share the same text, so they come last and get the least used colors:
+ * their frames can be told apart, and they never recolor the elements with a label.
  */
-private fun elementColors(elements: List<AccessibilityLegendEntry>): List<Int> {
-  val usedSlots = mutableSetOf<Int>()
-  return elements.map { entry ->
-    when {
-      entry.problem -> PROBLEM_COLOR
-      else -> {
-        var slot = Math.floorMod(entry.line.substringBefore(" · ").hashCode(), PALETTE.size)
-        repeat(PALETTE.size) { if (slot in usedSlots) slot = (slot + 1) % PALETTE.size }
-        usedSlots += slot
-        PALETTE[slot]
-      }
-    }
+internal fun elementColors(elements: List<AccessibilityLegendEntry>): List<Int> {
+  val uses = IntArray(PALETTE.size)
+  val slots = IntArray(elements.size)
+  val (problems, others) = elements.indices.partition { elements[it].problem }
+  others.forEach { index ->
+    val text = elements[index].line.substringBefore(" · ")
+    val firstSlot = Math.floorMod(text.hashCode(), PALETTE.size)
+    val slot = PALETTE.indices.map { (firstSlot + it) % PALETTE.size }
+      .firstOrNull { uses[it] == 0 } ?: firstSlot
+    uses[slot]++
+    slots[index] = slot
   }
+  problems.forEach { index ->
+    val slot = PALETTE.indices.minBy { uses[it] }
+    uses[slot]++
+    slots[index] = slot
+  }
+  return slots.map { PALETTE[it] }
 }
 
 private fun staticLayout(text: String, paint: TextPaint, width: Int): StaticLayout =
