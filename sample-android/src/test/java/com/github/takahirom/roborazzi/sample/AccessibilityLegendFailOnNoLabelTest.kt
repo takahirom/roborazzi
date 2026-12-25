@@ -259,7 +259,8 @@ class AccessibilityLegendFailOnNoLabelTest {
     val error = assertThrows(Throwable::class.java) { runWithLastImageRule { throw failure } }
 
     assertSame(failure, error)
-    assertTrue(error.stackTraceToString().contains("2. ⚠ NO LABEL"))
+    assertEquals(1, error.suppressed.size)
+    assertTrue(error.suppressed.single().message.orEmpty().contains("2. ⚠ NO LABEL"))
   }
 
   @Suppress("DEPRECATION")
