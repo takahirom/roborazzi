@@ -329,6 +329,8 @@ composeTestRule.onRoot().captureRoboImage(
 
 <img src="https://github.com/user-attachments/assets/0a05ee3d-befb-46ca-8554-187df0dacd53" alt="Accessibility legend example" width="600" />
 
+To fail the test when the legend has a `⚠ NO LABEL`, use `AccessibilityLegend(failOnNoLabel = true)`. The image is recorded or compared first.
+
 ### What it shows
 
 | Item | Examples |

@@ -456,6 +456,7 @@ fun ViewInteraction.captureAndroidView(
   roborazziOptions: RoborazziOptions,
   block: () -> Unit
 ): CaptureInternalResult {
+  roborazziOptions.requireNoFailOnNoLabelForFrames()
   var removeListener = {}
 
   val canvases = mutableListOf<AwtRoboCanvas>()
@@ -597,6 +598,7 @@ fun SemanticsNodeInteraction.captureComposeNode(
   roborazziOptions: RoborazziOptions = provideRoborazziContext().options,
   block: () -> Unit
 ): CaptureInternalResult {
+  roborazziOptions.requireNoFailOnNoLabelForFrames()
   val canvases = mutableListOf<AwtRoboCanvas>()
 
   val capture = {
@@ -752,6 +754,7 @@ internal fun capture(
     is AccessibilityLegendCaptureType -> captureAccessibilityLegend(
       rootComponent = rootComponent,
       recordOptions = roborazziOptions.recordOptions,
+      failOnNoLabel = (roborazziOptions.captureType as AccessibilityLegendCaptureType).failOnNoLabel,
       onCanvas = onCanvas,
     )
 
