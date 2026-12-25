@@ -262,24 +262,39 @@ class AccessibilityLegendFailOnNoLabelTest {
     assertTrue(error.stackTraceToString().contains("2. ⚠ NO LABEL"))
   }
 
+  @Suppress("DEPRECATION")
   @Test
   fun theRuleDoesNotSkipATestWhoseCaptureFails() {
     composeTestRule.setContent { ScreenWithoutLabels() }
 
-    val error = assertThrows(Throwable::class.java) {
-      runWithLastImageRule { assumeTrue("Not for this device", false) }
+    listOf<() -> Unit>(
+      { assumeTrue("Not for this device", false) },
+      { throw org.junit.internal.AssumptionViolatedException("Not for this device") },
+    ).forEach { skip ->
+      val error = assertThrows(Throwable::class.java) { runWithLastImageRule(test = skip) }
+
+      assertTrue(error.toString(), error is AssertionError)
+      assertTrue(error.message, error.message.orEmpty().contains("2. ⚠ NO LABEL"))
+    }
+  }
+
+  @Test
+  fun theRuleFailsAPassingTestWhoseCaptureFails() {
+    composeTestRule.setContent { ScreenWithoutLabels() }
+
+    val error = assertThrows(AssertionError::class.java) {
+      runWithLastImageRule(onlyFail = false) {}
     }
 
-    assertTrue(error.toString(), error is AssertionError)
     assertTrue(error.message, error.message.orEmpty().contains("2. ⚠ NO LABEL"))
   }
 
-  private fun runWithLastImageRule(test: () -> Unit) {
+  private fun runWithLastImageRule(onlyFail: Boolean = true, test: () -> Unit) {
     val rule = RoborazziRule(
       composeRule = composeTestRule,
       captureRoot = composeTestRule.onRoot(),
       options = RoborazziRule.Options(
-        captureType = RoborazziRule.CaptureType.LastImage(onlyFail = true),
+        captureType = RoborazziRule.CaptureType.LastImage(onlyFail = onlyFail),
         outputDirectoryPath = folder.root.path,
         roborazziOptions = options(RoborazziTaskType.Record),
       ),
