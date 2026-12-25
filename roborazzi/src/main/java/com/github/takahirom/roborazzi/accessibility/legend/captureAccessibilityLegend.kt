@@ -18,13 +18,16 @@ import kotlin.math.roundToInt
 internal fun captureAccessibilityLegend(
   rootComponent: RoboComponent,
   recordOptions: RoborazziOptions.RecordOptions,
+  failOnNoLabel: Boolean,
   onCanvas: (AwtRoboCanvas) -> Unit,
 ) {
   val image = rootComponent.image ?: throw IllegalStateException(
     "Unable to find the image of the target root component. Does the rendering element exist?"
   )
+  val noLabelError: AssertionError?
   val canvas = try {
     val entries = collectAccessibilityLegendEntries(rootComponent)
+    noLabelError = if (failOnNoLabel) noLabelErrorOf(entries) else null
     val legend = renderAccessibilityLegend(
       screenshot = image,
       entries = entries,
@@ -47,7 +50,30 @@ internal fun captureAccessibilityLegend(
     // AWT canvas holds copied pixels, so the Bitmaps aren't needed after this.
     image.recycle()
   }
-  onCanvas(canvas)
+  try {
+    onCanvas(canvas)
+  } catch (e: Throwable) {
+    // Such as a changed image in verify. Report both.
+    noLabelError?.let { e.addSuppressed(it) }
+    throw e
+  }
+  // After onCanvas saved the image, so the numbers can be found in it.
+  noLabelError?.let { throw it }
+}
+
+/** Lists the elements without a label with their numbers in the image, or null when there are none. */
+private fun noLabelErrorOf(entries: List<AccessibilityLegendEntry>): AssertionError? {
+  val problems = entries.filter { it.container == null }.withIndex().filter { it.value.problem }
+  if (problems.isEmpty()) return null
+  val lines = problems.flatMap { (index, entry) ->
+    listOf("${index + 1}. ${entry.line}") + entry.details.map { "   $it" }
+  }
+  return AssertionError(
+    "The accessibility legend has elements without a label:\n" +
+      lines.joinToString("\n") +
+      "\nThe numbers are the ones in the image. Give each element a label, or hide it from " +
+      "accessibility if a screen reader should not reach it."
+  )
 }
 
 private fun RoboComponent.density(): Float {

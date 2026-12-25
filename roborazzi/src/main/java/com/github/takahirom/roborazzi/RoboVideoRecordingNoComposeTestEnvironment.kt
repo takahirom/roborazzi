@@ -300,6 +300,7 @@ internal fun recordVideoWithClock(
   capturedViews: () -> List<View> = ::windowRoots,
   rootComponentForFrame: () -> RoboComponent,
 ) {
+  roborazziOptions.requireNoFailOnNoLabelForFrames()
   val renderThreadClock = RenderThreadClock.forThisRecording(roborazziOptions)
   recordRoboVideoToFile(
     file = file,

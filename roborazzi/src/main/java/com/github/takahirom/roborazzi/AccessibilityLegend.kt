@@ -12,8 +12,34 @@ package com.github.takahirom.roborazzi
  */
 @ExperimentalRoborazziApi
 fun RoborazziOptions.CaptureType.Companion.AccessibilityLegend(): RoborazziOptions.CaptureType =
-  AccessibilityLegendCaptureType
+  AccessibilityLegendCaptureType(failOnNoLabel = false)
 
-internal object AccessibilityLegendCaptureType : RoborazziOptions.CaptureType {
+/**
+ * The same as [AccessibilityLegend], and with [failOnNoLabel] the test also fails when the legend
+ * has a `⚠ NO LABEL`, whether it records, compares or verifies. The image is saved first, so the
+ * numbers in the error can be found in it.
+ *
+ * With [failOnNoLabel], only captures of a single image are supported, not GIFs, videos or captures
+ * of the images of a block.
+ */
+@ExperimentalRoborazziApi
+fun RoborazziOptions.CaptureType.Companion.AccessibilityLegend(
+  failOnNoLabel: Boolean,
+): RoborazziOptions.CaptureType = AccessibilityLegendCaptureType(failOnNoLabel)
+
+internal data class AccessibilityLegendCaptureType(
+  val failOnNoLabel: Boolean,
+) : RoborazziOptions.CaptureType {
   override fun shouldTakeScreenshot(): Boolean = true
+}
+
+/**
+ * Frames are saved after all of them are captured, so failing at a frame would lose the images the
+ * error is about.
+ */
+internal fun RoborazziOptions.requireNoFailOnNoLabelForFrames() {
+  require((captureType as? AccessibilityLegendCaptureType)?.failOnNoLabel != true) {
+    "AccessibilityLegend(failOnNoLabel = true) supports only captures of a single image. " +
+      "Use captureRoboImage() without a block, or AccessibilityLegend()."
+  }
 }
