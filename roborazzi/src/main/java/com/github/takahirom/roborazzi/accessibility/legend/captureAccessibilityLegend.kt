@@ -87,20 +87,25 @@ private val PALETTE = intArrayOf(
 )
 
 /**
- * The top of the number of each of [frames], or null when there is no room left for it. The numbers
- * are placed from the top of the image, not in reading order: the element read first can be at the
- * bottom, and would push all the others below it.
+ * The top of the number of each of [frames], or null when the image is too small for all of them.
+ * The numbers are placed from the top of the image, not in reading order: the element read first
+ * can be at the bottom, and would push all the others below it.
  */
 internal fun badgeTops(frames: List<Rect>, badgeHeight: Int, gap: Int, height: Int): List<Int?> {
-  val tops = arrayOfNulls<Int>(frames.size)
-  var nextFreeTop = 0
-  frames.indices.sortedBy { frames[it].top }.forEach { index ->
-    val top = max(frames[index].top, nextFreeTop)
-    if (top + badgeHeight > height) return@forEach
-    nextFreeTop = top + badgeHeight + gap
-    tops[index] = top
+  val tops = frames.map { it.top.coerceAtLeast(0) }.toIntArray()
+  val placed = frames.indices.sortedBy { tops[it] }.take((height + gap) / (badgeHeight + gap))
+  var minTop = 0
+  placed.forEach { index ->
+    tops[index] = tops[index].coerceAtLeast(minTop)
+    minTop = tops[index] + badgeHeight + gap
   }
-  return tops.asList()
+  // Numbers that went below the image, such as those of a bottom bar, move up with the ones above.
+  var maxTop = height - badgeHeight
+  placed.asReversed().forEach { index ->
+    tops[index] = tops[index].coerceAtMost(maxTop)
+    maxTop = tops[index] - badgeHeight - gap
+  }
+  return frames.indices.map { index -> tops[index].takeIf { index in placed } }
 }
 
 /**
