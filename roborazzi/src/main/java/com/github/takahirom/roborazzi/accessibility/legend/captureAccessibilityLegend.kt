@@ -87,6 +87,23 @@ private val PALETTE = intArrayOf(
 )
 
 /**
+ * The top of the number of each of [frames], or null when there is no room left for it. The numbers
+ * are placed from the top of the image, not in reading order: the element read first can be at the
+ * bottom, and would push all the others below it.
+ */
+internal fun badgeTops(frames: List<Rect>, badgeHeight: Int, gap: Int, height: Int): List<Int?> {
+  val tops = arrayOfNulls<Int>(frames.size)
+  var nextFreeTop = 0
+  frames.indices.sortedBy { frames[it].top }.forEach { index ->
+    val top = max(frames[index].top, nextFreeTop)
+    if (top + badgeHeight > height) return@forEach
+    nextFreeTop = top + badgeHeight + gap
+    tops[index] = top
+  }
+  return tops.asList()
+}
+
+/**
  * The screenshot with outlined elements, their numbers in a column on the left so they never
  * cover the UI, and the legend on the right.
  */
@@ -191,11 +208,9 @@ private fun renderAccessibilityLegend(
   }
   canvas.restore()
 
-  var nextFreeTop = 0
+  val badgeTops = badgeTops(frames, badgeHeight, gap = (2 * density).roundToInt(), height)
   frames.forEachIndexed { index, frame ->
-    val top = max(frame.top.coerceAtLeast(0), nextFreeTop)
-    if (top + badgeHeight > height) return@forEachIndexed
-    nextFreeTop = top + badgeHeight + (2 * density).roundToInt()
+    val top = badgeTops[index] ?: return@forEachIndexed
     val left = gutter - pad / 2 - badgeWidth
     val badge = Rect(left, top, left + badgeWidth, top + badgeHeight)
     canvas.drawRect(badge, Paint().apply { color = colors[index] })
