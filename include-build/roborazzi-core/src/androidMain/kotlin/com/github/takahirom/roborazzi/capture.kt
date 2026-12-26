@@ -52,7 +52,7 @@ private fun resolveWindowRects(rootsOrderByDepth: List<Root>): List<Pair<Root, R
   fun resolveAt(index: Int, resolving: Set<Int>): Rect {
     resolvedRects[index]?.let { return it }
     val root = rootsOrderByDepth[index]
-    val layoutParams = root.windowLayoutParams.get()
+    val layoutParams = root.windowLayoutParams2!!
     // FLAG_LAYOUT_IN_SCREEN means the window laid itself out in screen coordinates, e.g. a
     // PopupWindow with setIsLaidOutInScreen(true), so its x/y are already screen relative.
     val laidOutInScreen =
@@ -138,7 +138,7 @@ sealed interface RoboComponent : RoboComponentTree {
       val canvas = Canvas(bitmap)
       try {
         windowRects.forEach { (root, outRect) ->
-          val layoutParams = root.windowLayoutParams.get()
+          val layoutParams = root.windowLayoutParams2!!
           val decorView = root.decorView
           if ((layoutParams.flags and WindowManager.LayoutParams.FLAG_DIM_BEHIND) != 0) {
             val alpha = (layoutParams.dimAmount * 255).toInt()
