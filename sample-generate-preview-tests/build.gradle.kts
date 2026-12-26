@@ -62,6 +62,7 @@ android {
 dependencies {
   implementation(project(":roborazzi-annotations"))
   implementation(libs.androidx.compose.material3)
+  implementation(libs.google.android.material)
   implementation(libs.androidx.compose.ui)
   implementation(libs.androidx.compose.ui.tooling)
   implementation(libs.androidx.compose.runtime)
@@ -71,6 +72,7 @@ dependencies {
 
 // replaced by dependency substitution
   testImplementation("io.github.takahirom.roborazzi:roborazzi-compose-preview-scanner-support:0.1.0")
+  testImplementation("io.github.takahirom.roborazzi:roborazzi-compose-dynamic-color:0.1.0")
   testImplementation(libs.junit)
   testImplementation(libs.robolectric)
   testImplementation(libs.composable.preview.scanner)

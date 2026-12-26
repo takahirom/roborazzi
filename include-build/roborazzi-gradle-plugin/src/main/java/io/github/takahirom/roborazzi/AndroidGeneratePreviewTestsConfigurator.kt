@@ -5,9 +5,12 @@ import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
 import com.android.build.api.variant.HasUnitTest
 import com.android.build.api.variant.Variant
 import org.gradle.api.Project
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 import org.gradle.api.logging.Logger
 import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.TaskCollection
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.testing.Test
@@ -20,6 +23,9 @@ import java.util.Locale
 // are compiled against ComposablePreviewScanner 0.10.0+, where ComposablePreview.invoke() returns
 // a generic R instead of Unit. Older versions fail at runtime with NoSuchMethodError/NoClassDefFoundError.
 internal const val MIN_COMPOSABLE_PREVIEW_SCANNER_VERSION = "0.10.0"
+
+private const val ROBORAZZI_GROUP = "io.github.takahirom.roborazzi"
+private const val DYNAMIC_COLOR_ARTIFACT = "roborazzi-compose-dynamic-color"
 
 /**
  * Android-specific functions for generating Compose preview Robolectric tests.
@@ -159,6 +165,7 @@ private fun setupGenerateComposePreviewRobolectricTestsTask(
     it.generatedTestClassCount.set(extension.generatedTestClassCount)
     it.renderScale.set(extension.renderScale)
     it.annotationFilter.set(extension.annotationFilter.orElse(AnnotationFilter.Filter.RoboPreviewExclude))
+    it.enableDynamicColor.set(isDynamicColorOnClasspath(variant, project))
   }
   // AGP 9.0: unitTest is now on HasUnitTest interface, not Variant
   val unitTestSources = (variant as? HasUnitTest)?.unitTest?.sources
@@ -383,4 +390,18 @@ internal fun parseVersion(version: String): Pair<List<Int>, String?> {
   val numeric = parts[0].split(".").map { it.toIntOrNull() ?: 0 }
   val qualifier = parts.getOrNull(1)?.lowercase(Locale.ROOT)
   return numeric to qualifier
+}
+
+private fun isDynamicColorOnClasspath(variant: Variant, project: Project): Provider<Boolean> {
+  val compileConfig = (variant as? HasUnitTest)?.unitTest?.compileConfiguration
+    ?: return project.provider { false }
+  return project.provider {
+    compileConfig.incoming.resolutionResult.allComponents.any { component ->
+      when (val id = component.id) {
+        is ModuleComponentIdentifier -> id.group == ROBORAZZI_GROUP && id.module == DYNAMIC_COLOR_ARTIFACT
+        is ProjectComponentIdentifier -> id.projectName == DYNAMIC_COLOR_ARTIFACT
+        else -> false
+      }
+    }
+  }
 }
