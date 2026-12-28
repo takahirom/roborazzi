@@ -2338,7 +2338,7 @@ This needs AGP 8.2 or later; AGP 8.13.2 is verified on an emulator, and AGP 9.5.
 
    The report is at `app/build/reports/roborazzi/debugAndroidTest/index.html`.
 
-To share test code with Robolectric tests, put it in a separate `com.android.library` module and add it to both `testImplementation` and `androidTestImplementation`. Leave Robolectric out of that module, as it does not run on a device. Keep the `@Test` classes of your unit tests in `src/test`, as Gradle does not run the ones in that module.
+To share test code with Robolectric tests, put it in a separate `com.android.library` module and add it to both `testImplementation` and `androidTestImplementation`. Leave Robolectric out of that module, as it does not run on a device. Keep the `@Test` classes of your unit tests in the `src/test` of the module that uses it, as Gradle does not run test classes from a dependency.
 
 ## Tasks
 
