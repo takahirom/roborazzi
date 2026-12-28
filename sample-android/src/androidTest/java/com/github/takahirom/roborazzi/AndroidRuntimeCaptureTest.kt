@@ -42,17 +42,18 @@ private const val RED = 0xffff0000.toInt()
 
 private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
 
-/** Reports as usual, then removes the result: the images are in the app's storage, so the report could not show them. */
+/** Reports to the app's storage: the images are there too, so the report could not show them. */
 @OptIn(ExperimentalRoborazziApi::class)
 private val outOfTheReport = RoborazziOptions.ReportOptions(
   captureResultReporter = object : RoborazziOptions.CaptureResultReporter {
     override fun report(captureResult: CaptureResult, roborazziTaskType: RoborazziTaskType) {
-      val results = File(roborazziSystemPropertyResultDirectory())
-      val before = results.list().orEmpty().toSet()
+      val resultDirectory = System.getProperty("roborazzi.result.dir")
+      System.setProperty("roborazzi.result.dir", File(instrumentation.targetContext.cacheDir, "results").path + "/")
       try {
         RoborazziOptions.CaptureResultReporter().report(captureResult, roborazziTaskType)
       } finally {
-        results.listFiles().orEmpty().filter { it.name !in before }.forEach { check(it.delete()) { "Could not delete $it" } }
+        if (resultDirectory == null) System.clearProperty("roborazzi.result.dir")
+        else System.setProperty("roborazzi.result.dir", resultDirectory)
       }
     }
   }
