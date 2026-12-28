@@ -70,6 +70,7 @@ fun writeUiTreeDumpIfEnabled(
     val sidecarFile = uiTreeSidecarFile(goldenFile, roborazziOptions)
     sidecarFile.parentFile?.mkdirs()
     sidecarFile.writeText(json)
+    keepAndroidTestOutput(sidecarFile.path)
     roborazziDebugLog { "UI tree sidecar written: ${sidecarFile.absolutePath}" }
 
     var contextData = roborazziOptions.contextData +

@@ -218,6 +218,7 @@ data class RoborazziOptions(
         roborazziMakeDirectories(roborazziSystemPropertyResultDirectory())
       }
 
+      @OptIn(InternalRoborazziApi::class)
       override fun report(captureResult: CaptureResult, roborazziTaskType: RoborazziTaskType) {
         val absolutePath = roborazziToAbsolutePath(roborazziSystemPropertyResultDirectory())
         val nameWithoutExtension = when (captureResult) {
@@ -231,6 +232,7 @@ data class RoborazziOptions(
 
         val jsonResult = json.encodeToJsonElement(captureResult)
         KotlinxIo.writeText(reportFileName, jsonResult.toString())
+        keepAndroidTestOutput(reportFileName)
         roborazziDebugLog { "JsonResult file($reportFileName) has been written" }
       }
 

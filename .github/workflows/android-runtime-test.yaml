@@ -54,10 +54,15 @@ jobs:
           arch: x86_64
           disable-animations: true
           # Each line runs in its own shell. The ls fails when no test recorded an image.
+          # Orchestrator clears the app's data before each test, and must leave the same images.
           script: |
             ./gradlew :sample-android:recordRoborazziDebugAndroidTest -Proborazzi.androidRuntime.experimental.enabled=true --stacktrace
             ls sample-android/build/outputs/roborazzi/debugAndroidTest/*.png
             ./gradlew :sample-android:verifyRoborazziDebugAndroidTest -Proborazzi.androidRuntime.experimental.enabled=true --stacktrace
+            find sample-android/build/outputs/roborazzi/debugAndroidTest -name '*.png' | sort > recorded.txt
+            mv sample-android/build/outputs/roborazzi/debugAndroidTest sample-android/build/recorded-without-orchestrator
+            ./gradlew :sample-android:recordRoborazziDebugAndroidTest -Porchestrator=true -Proborazzi.androidRuntime.experimental.enabled=true --stacktrace
+            find sample-android/build/outputs/roborazzi/debugAndroidTest -name '*.png' | sort | diff recorded.txt -
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ always() }}

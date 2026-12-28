@@ -24,6 +24,7 @@ internal class BitmapRoboCanvas private constructor(private val bitmap: Bitmap) 
   override val croppedWidth: Int get() = width
   override val croppedHeight: Int get() = height
 
+  @OptIn(InternalRoborazziApi::class)
   override fun save(
     path: String,
     resizeScale: Double,
@@ -37,6 +38,7 @@ internal class BitmapRoboCanvas private constructor(private val bitmap: Bitmap) 
       val written = file.outputStream().use { scaled.compress(Bitmap.CompressFormat.PNG, 100, it) }
       check(written) { "Roborazzi could not write $path as PNG" }
     }
+    keepAndroidTestOutput(path)
   }
 
   override fun differ(

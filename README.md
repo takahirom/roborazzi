@@ -2390,6 +2390,7 @@ app/build/
 
 On the device, all of them are under `additionalTestOutputDir`, which AGP chooses: images in
 `roborazzi/outputs` and a result JSON file for each capture in `roborazzi/results`.
+With Android Test Orchestrator and `clearPackageData`, they are also kept in `TestStorage`, so nothing needs to change.
 
 ### The path of one image
 
@@ -2630,8 +2631,6 @@ the report can read them. This layout is an apksim internal, not a public contra
 - **Not supported yet:**
   - A `SurfaceView`, such as a video, inside a captured screen or view: the image has a hole there.
   - Gradle Managed Devices. Use a connected device or emulator.
-  - Android Test Orchestrator with `clearPackageData`: it clears the images of the tests before, so only those of the last
-    test are left.
 - **Before API 29,** a popup is captured without its shadow, and one with a hardware bitmap fails.
 - **Not verified:** a real device, accessibility checks, AI-powered image assertions, and Kotlin
   Multiplatform modules.
