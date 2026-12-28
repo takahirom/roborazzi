@@ -115,8 +115,6 @@ class AndroidRuntimeScreenTest {
     assertTrue("The dialog dims the blue behind it", above != RED && above != BLUE && above and 0xff > 0)
   }
 
-  /** A popup has no android.view.Window, and only a GPU can draw a hardware bitmap. */
-  @SdkSuppress(minSdkVersion = 29)
   @Test(timeout = 10_000)
   fun fetchImageOfAViewThatIsNotInAWindow() {
     val view = View(composeRule.activity).apply {
@@ -126,6 +124,8 @@ class AndroidRuntimeScreenTest {
     assertEquals(RED, view.fetchImage(RoborazziOptions.RecordOptions())!!.center())
   }
 
+  /** A popup has no android.view.Window, and only a GPU can draw a hardware bitmap. */
+  @SdkSuppress(minSdkVersion = 29)
   @Test
   fun popupWithAHardwareBitmap() {
     val red = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888).apply { eraseColor(RED) }
