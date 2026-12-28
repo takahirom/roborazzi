@@ -1,0 +1,70 @@
+name: android-runtime-test
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.daemon=false -Dkotlin.incremental=false"
+
+permissions:
+  contents: read
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [34, 36]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@0ab4596768b603586c0de567f2430c30f5b0d2b0 # v3.13.0
+        with:
+          distribution: 'zulu'
+          java-version: 19
+
+      - name: Gradle cache
+        uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Build the test APKs before the emulator starts
+        run: ./gradlew :sample-android:assembleDebug :sample-android:assembleDebugAndroidTest -Proborazzi.androidRuntime.experimental.enabled=true --stacktrace
+
+      - name: Record, then verify
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          # Each line runs in its own shell. The ls fails when no test recorded an image.
+          script: |
+            ./gradlew :sample-android:recordRoborazziDebugAndroidTest -Proborazzi.androidRuntime.experimental.enabled=true --stacktrace
+            ls sample-android/build/outputs/roborazzi/debugAndroidTest/*.png
+            ./gradlew :sample-android:verifyRoborazziDebugAndroidTest -Proborazzi.androidRuntime.experimental.enabled=true --stacktrace
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ always() }}
+        with:
+          name: android-runtime-test-api${{ matrix.api-level }}
+          path: |
+            sample-android/build/reports
+            sample-android/build/outputs/roborazzi
+            sample-android/build/outputs/connected_android_test_additional_output
+          retention-days: 30
