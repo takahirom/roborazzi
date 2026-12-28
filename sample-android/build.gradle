@@ -60,6 +60,15 @@ android {
   }
 }
 
+// Runs the device tests with Android Test Orchestrator, clearing the app's data before each test
+if (providers.gradleProperty("orchestrator").orNull == "true") {
+  android.testOptions.execution = 'ANDROIDX_TEST_ORCHESTRATOR'
+  android.defaultConfig.testInstrumentationRunnerArguments.put("clearPackageData", "true")
+  dependencies {
+    androidTestUtil "androidx.test:orchestrator:1.6.1"
+  }
+}
+
 dependencies {
   testImplementation project(":roborazzi")
   testImplementation project(":roborazzi-ai-gemini")

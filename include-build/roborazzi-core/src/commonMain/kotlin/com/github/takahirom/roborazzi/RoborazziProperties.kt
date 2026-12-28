@@ -70,6 +70,15 @@ internal fun androidTestGoldenAssetPath(goldenFilePath: String, outputDirectory:
 internal expect fun restoreAndroidTestGolden(goldenFilePath: String)
 
 /**
+ * Keeps the file Roborazzi wrote at [filePath] when Android Test Orchestrator runs with `clearPackageData`,
+ * which deletes `additionalTestOutputDir` before the next test. Does nothing elsewhere.
+ *
+ * Call it for each file, inside the test: a failure in a run listener would not fail the build.
+ */
+@InternalRoborazziApi
+expect fun keepAndroidTestOutput(filePath: String)
+
+/**
  * The instrumentation argument `additionalTestOutputDir` when the test runs on an Android runtime
  * with [ROBORAZZI_ANDROID_RUNTIME_EXPERIMENTAL_ENABLED]: AGP passes it to connected tests and pulls the
  * directory to the host after them. Null elsewhere.

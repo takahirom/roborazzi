@@ -1,6 +1,7 @@
 package com.github.takahirom.roborazzi
 
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.services.storage.TestStorage
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -26,6 +27,7 @@ internal actual fun androidTestArgument(key: String): String? {
   return arguments.getString(key)
 }
 
+@OptIn(InternalRoborazziApi::class)
 internal actual fun restoreAndroidTestGolden(goldenFilePath: String) {
   val outputDirectory = androidTestOutputDirectory() ?: return
   val assetPath = androidTestGoldenAssetPath(goldenFilePath, outputDirectory) ?: return
@@ -45,5 +47,21 @@ internal actual fun restoreAndroidTestGolden(goldenFilePath: String) {
   input.use {
     goldenFile.parentFile?.mkdirs()
     goldenFile.outputStream().use(input::copyTo)
+  }
+  keepAndroidTestOutput(goldenFilePath)
+}
+
+@InternalRoborazziApi
+actual fun keepAndroidTestOutput(filePath: String) {
+  // The orchestrator passes its service, and installs the storage service that TestStorage writes to.
+  val clearsPackageData = androidTestArgument("clearPackageData").toBoolean()
+  if (!clearsPackageData || androidTestArgument("orchestratorService") == null) return
+  val pulledDirectory = File(androidTestAdditionalOutputDirectory() ?: return)
+  val file = File(filePath)
+  // AGP does not pull a file outside the directory, so there is nothing to keep.
+  if (!file.startsWith(pulledDirectory)) return
+  // AGP pulls both into the same host directory.
+  TestStorage().openOutputFile(file.relativeTo(pulledDirectory).path).use { output ->
+    file.inputStream().use { it.copyTo(output) }
   }
 }

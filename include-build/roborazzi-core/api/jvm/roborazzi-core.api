@@ -139,6 +139,10 @@ public final class com/github/takahirom/roborazzi/AiAssertionResults$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class com/github/takahirom/roborazzi/AndroidTestArgumentsKt {
+	public static final fun keepAndroidTestOutput (Ljava/lang/String;)V
+}
+
 public abstract class com/github/takahirom/roborazzi/AnnotationFilter : java/io/Serializable {
 	public static final field Filter Lcom/github/takahirom/roborazzi/AnnotationFilter$Filter;
 }
