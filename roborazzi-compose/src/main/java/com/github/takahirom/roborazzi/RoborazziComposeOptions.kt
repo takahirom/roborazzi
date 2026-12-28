@@ -138,6 +138,9 @@ class RoborazziComposeOptions private constructor(
   /** Applies environment settings without requiring an ActivityScenario. */
   @InternalRoborazziApi
   fun applySetup() {
+    if (setupOptions.isNotEmpty()) {
+      requireRobolectric(setupOptions.joinToString { it.javaClass.simpleName })
+    }
     val configBuilder = RoborazziComposeSetupOption.ConfigBuilder()
     setupOptions.forEach { it.configure(configBuilder) }
     configBuilder.applyToRobolectric()
@@ -330,6 +333,7 @@ fun RoborazziComposeOptions.Builder.activityTheme(themeResId: Int): RoborazziCom
 data class RoborazziComposeActivityThemeOption(private val themeResId: Int) :
   RoborazziComposeActivityScenarioCreatorOption {
   override fun createScenario(chain: () -> ActivityScenario<out ComponentActivity>): ActivityScenario<out ComponentActivity> {
+    requireRobolectric("RoborazziComposeActivityThemeOption")
     return createActivityScenario(themeResId)
   }
 }
