@@ -163,14 +163,19 @@ sealed interface RoboComponent : RoboComponentTree {
             val paint = Paint().apply { this.color = color }
             canvas.drawRect(Rect(0, 0, width, height), paint)
           }
-          decorView.fetchImage(
+          decorView.fetchWindowImage(
             recordOptions = roborazziOptions.recordOptions,
-          )?.let { windowBitmap ->
+          )?.let { windowImage ->
             try {
-              canvas.drawBitmap(windowBitmap, outRect.left.toFloat(), outRect.top.toFloat(), null)
+              canvas.drawBitmap(
+                windowImage.bitmap,
+                (outRect.left + windowImage.left).toFloat(),
+                (outRect.top + windowImage.top).toFloat(),
+                null
+              )
             } finally {
               // This private capture has been copied into the software canvas synchronously.
-              windowBitmap.recycle()
+              windowImage.bitmap.recycle()
             }
           }
         }

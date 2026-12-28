@@ -10,9 +10,12 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import android.view.PixelCopy
+import android.view.Surface
 import android.view.SurfaceView
 import android.view.View
 import android.view.Window
+import androidx.annotation.ChecksSdkIntAtLeast
+import androidx.annotation.RequiresApi
 import androidx.concurrent.futures.ResolvableFuture
 import androidx.core.graphics.withClip
 import kotlin.math.min
@@ -31,19 +34,44 @@ fun View.fetchImage(recordOptions: RoborazziOptions.RecordOptions): Bitmap? {
   }
 }
 
+/** The image of a window, whose top left is at ([left], [top]) from the top left of the window's view. */
+internal class WindowImage(val bitmap: Bitmap, val left: Int, val top: Int)
+
+/**
+ * The image of the window this root view is in. A popup draws its shadow outside its view, in a margin
+ * its surface has for it, so the image of a popup includes that margin.
+ */
+internal fun View.fetchWindowImage(recordOptions: RoborazziOptions.RecordOptions): WindowImage? {
+  // A round crop is relative to the view.
+  val cropsRound = recordOptions.applyDeviceCrop && resources.configuration.isRoundCrop()
+  if (cropsRound || !canCopyWindowSurface() || findWindow() != null) {
+    return fetchImage(recordOptions)?.let { WindowImage(it, left = 0, top = 0) }
+  }
+  if (width <= 0 || height <= 0) return null
+  val inSurface = IntArray(2).also(::getLocationInSurface)
+  val inWindow = IntArray(2).also(::getLocationInWindow)
+  val marginX = inSurface[0] - inWindow[0]
+  val marginY = inSurface[1] - inWindow[1]
+  // The margin is transparent, whatever the format of the recorded image.
+  val destBitmap = Bitmap.createBitmap(width + marginX * 2, height + marginY * 2, Bitmap.Config.ARGB_8888)
+  val bitmapFuture = ResolvableFuture.create<Bitmap>()
+  generateBitmapFromWindowSurface(Rect(-marginX, -marginY, width + marginX, height + marginY), destBitmap, bitmapFuture)
+  return WindowImage(bitmapFuture.get(), left = -inSurface[0], top = -inSurface[1])
+}
+
 internal fun Bitmap.applyDeviceCrop(
   configuration: Configuration,
   pixelBitConfig: RoborazziOptions.PixelBitConfig
 ): Bitmap {
-  val isRoundCrop =
-    Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1 && configuration.isScreenRound
-
-  return if (isRoundCrop) {
+  return if (configuration.isRoundCrop()) {
     cropRound(pixelBitConfig)
   } else {
     this
   }
 }
+
+private fun Configuration.isRoundCrop(): Boolean =
+  Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1 && isScreenRound
 
 internal fun Bitmap.cropRound(pixelBitConfig: RoborazziOptions.PixelBitConfig): Bitmap {
   val newBitmap = Bitmap.createBitmap(this.width, this.height, pixelBitConfig.toBitmapConfig())
@@ -94,26 +122,8 @@ private fun View.generateBitmap(
 
     this is SurfaceView -> generateBitmapFromSurfaceViewPixelCopy(destBitmap, bitmapFuture)
     else -> {
-      var nullableWindow = getActivity()?.window ?: this.findViewById<View>(android.R.id.content)?.getActivity()?.window
-      if (nullableWindow?.decorView != this.rootView) {
-        // Is there a better way to get the window for a view?
-        try {
-          this.rootView.javaClass
-            .getDeclaredField("mWindow")
-            .apply {
-              isAccessible = true
-              nullableWindow = get(this@generateBitmap.rootView) as Window
-            }
-        } catch (e: Exception) {
-          roborazziDebugLog {
-            e.stackTraceToString()
-          }
-          // Material3 ModalBottomSheetWindow doesn't have mWindow field.
-          nullableWindow = null
-        }
-      }
-      if (nullableWindow != null) {
-        val window = nullableWindow!!
+      val window = findWindow()
+      if (window != null) {
         if (Build.VERSION.SDK_INT < 28) {
           // See: https://github.com/robolectric/robolectric/blob/robolectric-4.10.3/shadows/framework/src/main/java/org/robolectric/shadows/ShadowPixelCopy.java#L32
           roborazziReportLog(
@@ -124,6 +134,8 @@ private fun View.generateBitmap(
         } else {
           generateBitmapFromPixelCopy(window, destBitmap, bitmapFuture)
         }
+      } else if (canCopyWindowSurface()) {
+        generateBitmapFromWindowSurface(boundsInWindow(), destBitmap, bitmapFuture)
       } else {
         roborazziReportLog(
           "View.captureToImage Could not find window for view. Falling back to View#draw instead of PixelCopy" +
@@ -131,6 +143,64 @@ private fun View.generateBitmap(
         )
         generateBitmapFromDraw(destBitmap, bitmapFuture)
       }
+    }
+  }
+}
+
+/** The window of this view, or null when it has none, as a popup and Material3's ModalBottomSheet do not. */
+private fun View.findWindow(): Window? {
+  val window = getActivity()?.window ?: findViewById<View>(android.R.id.content)?.getActivity()?.window
+  if (window?.decorView == rootView) return window
+  // Is there a better way to get the window for a view?
+  return try {
+    rootView.javaClass
+      .getDeclaredField("mWindow")
+      .apply { isAccessible = true }
+      .get(rootView) as Window
+  } catch (e: Exception) {
+    roborazziDebugLog {
+      e.stackTraceToString()
+    }
+    null
+  }
+}
+
+/**
+ * Whether [generateBitmapFromWindowSurface] works. Robolectric keeps drawing with View#draw, and before
+ * API 29 there is no way to ask where a view is in its surface.
+ */
+@OptIn(InternalRoborazziApi::class)
+@ChecksSdkIntAtLeast(api = 29)
+private fun canCopyWindowSurface(): Boolean = isOnAndroidRuntime() && Build.VERSION.SDK_INT >= 29
+
+/**
+ * Copies [boundsInWindow] of the surface this view is drawn on, without the [Window] a popup does not have.
+ * From AOSP: https://github.com/android/android-test/blob/d32bb14109c3a7dcff24166dbdbe5c13acd0825e/core/java/androidx/test/core/view/ViewCapture.kt
+ */
+@RequiresApi(29)
+private fun View.generateBitmapFromWindowSurface(
+  boundsInWindow: Rect,
+  destBitmap: Bitmap,
+  bitmapFuture: ResolvableFuture<Bitmap>
+) {
+  requestPixelCopy(
+    robolectricHandler = Handler(Looper.getMainLooper()),
+    destBitmap = destBitmap,
+    bitmapFuture = bitmapFuture,
+  ) { listener, listenerHandler ->
+    if (Build.VERSION.SDK_INT >= 34) {
+      val request = PixelCopy.Request.Builder.ofWindow(this)
+        .setSourceRect(boundsInWindow)
+        .setDestinationBitmap(destBitmap)
+        .build()
+      PixelCopy.request(request, listenerHandler::post) { listener.onPixelCopyFinished(it.status) }
+    } else {
+      val viewRoot = rootView.parent
+      val surface = viewRoot.javaClass.getDeclaredField("mSurface").apply { isAccessible = true }.get(viewRoot) as Surface
+      val inWindow = IntArray(2).also(rootView::getLocationInWindow)
+      val inSurface = IntArray(2).also(rootView::getLocationInSurface)
+      val boundsInSurface = Rect(boundsInWindow).apply { offset(inSurface[0] - inWindow[0], inSurface[1] - inWindow[1]) }
+      PixelCopy.request(surface, boundsInSurface, destBitmap, listener, listenerHandler)
     }
   }
 }
@@ -173,13 +243,12 @@ private fun View.generateBitmapFromPixelCopy(
   destBitmap: Bitmap,
   bitmapFuture: ResolvableFuture<Bitmap>
 ) {
-  val locationInWindow = intArrayOf(0, 0)
-  getLocationInWindow(locationInWindow)
-  val x = locationInWindow[0]
-  val y = locationInWindow[1]
-  val boundsInWindow = Rect(x, y, x + width, y + height)
+  return window.generateBitmapFromPixelCopy(boundsInWindow(), destBitmap, bitmapFuture)
+}
 
-  return window.generateBitmapFromPixelCopy(boundsInWindow, destBitmap, bitmapFuture)
+private fun View.boundsInWindow(): Rect {
+  val (x, y) = IntArray(2).also(::getLocationInWindow)
+  return Rect(x, y, x + width, y + height)
 }
 
 @SuppressWarnings("NewApi")

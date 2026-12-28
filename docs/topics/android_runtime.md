@@ -120,7 +120,7 @@ This needs AGP 8.2 or later; AGP 8.13.2 is verified on an emulator, and AGP 9.5.
 
    The report is at `app/build/reports/roborazzi/debugAndroidTest/index.html`.
 
-To share test code with Robolectric tests, put it in a separate `com.android.library` module and add it to both `testImplementation` and `androidTestImplementation`.
+To share test code with Robolectric tests, put it in a separate `com.android.library` module and add it to both `testImplementation` and `androidTestImplementation`. Leave Robolectric out of that module, as it does not run on a device.
 
 ## Tasks
 
@@ -409,5 +409,11 @@ the report can read them. This layout is an apksim internal, not a public contra
   captured.
 - **Reference images from Robolectric do not match.** Record them on the same kind of runtime that verifies
   them.
+- **Not supported yet:**
+  - A `SurfaceView`, such as a video, inside a captured screen or view: the image has a hole there.
+  - Gradle Managed Devices. Use a connected device or emulator.
+  - Android Test Orchestrator with `clearPackageData`: it clears the images of the tests before, so only those of the last
+    test are left.
+- **Before API 29,** a popup is captured without its shadow, and one with a hardware bitmap fails.
 - **Not verified:** a real device, accessibility checks, AI-powered image assertions, and Kotlin
   Multiplatform modules.
