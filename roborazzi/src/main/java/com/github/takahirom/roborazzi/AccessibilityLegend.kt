@@ -21,6 +21,9 @@ fun RoborazziOptions.CaptureType.Companion.AccessibilityLegend(): RoborazziOptio
  *
  * With [failOnNoLabel], only captures of a single image are supported, not GIFs, videos or captures
  * of the images of a block.
+ *
+ * This API may change in an incompatible way if other use cases come up, such as excluding an
+ * element or checking for other problems.
  */
 @ExperimentalRoborazziApi
 fun RoborazziOptions.CaptureType.Companion.AccessibilityLegend(
