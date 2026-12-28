@@ -7,12 +7,16 @@ import android.view.Gravity
 import android.view.View
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.isDialog
@@ -21,7 +25,9 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.window.Popup
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -107,6 +113,61 @@ class AndroidRuntimeScreenTest {
     assertEquals(RED, image.getPixel(x, onScreen[1] + dialogView.height - 1))
     val above = image.getPixel(x, onScreen[1] - 1)
     assertTrue("The dialog dims the blue behind it", above != RED && above != BLUE && above and 0xff > 0)
+  }
+
+  @Test(timeout = 10_000)
+  fun fetchImageOfAViewThatIsNotInAWindow() {
+    val view = View(composeRule.activity).apply {
+      setBackgroundColor(RED)
+      layout(0, 0, 20, 20)
+    }
+    assertEquals(RED, view.fetchImage(RoborazziOptions.RecordOptions())!!.center())
+  }
+
+  /** A popup has no android.view.Window, and only a GPU can draw a hardware bitmap. */
+  @SdkSuppress(minSdkVersion = 29)
+  @Test
+  fun popupWithAHardwareBitmap() {
+    val red = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888).apply { eraseColor(RED) }
+      .copy(Bitmap.Config.HARDWARE, false)
+    composeRule.setContent {
+      Box(Modifier.fillMaxSize().background(Color.Blue)) {
+        Popup(Alignment.Center) { Image(red.asImageBitmap(), contentDescription = null) }
+      }
+    }
+    composeRule.waitForIdle()
+
+    assertEquals(RED, recorded { captureScreenRoboImage(it, record) }.center())
+  }
+
+  /** The shadow is outside the popup's view, in the margin its window surface has for it. */
+  @SdkSuppress(minSdkVersion = 29)
+  @Test
+  fun popupHasItsShadowAndIsWhereItIs() {
+    lateinit var popupView: View
+    composeRule.setContent {
+      Box(Modifier.fillMaxSize().background(Color.Blue)) {
+        Popup(Alignment.Center) {
+          popupView = LocalView.current
+          Box(Modifier.shadow(8.dp).size(100.dp).background(Color.Red))
+        }
+      }
+    }
+    composeRule.waitForIdle()
+
+    // The device crop leaves a screen that is not round as it is.
+    val options = record.copy(recordOptions = RoborazziOptions.RecordOptions(applyDeviceCrop = true))
+    val image = recorded { captureScreenRoboImage(it, options) }
+    val (left, top) = IntArray(2).also(popupView::getLocationOnScreen)
+    val right = left + popupView.width
+    val bottom = top + popupView.height
+    // A GPU may round a color by one.
+    fun isRed(x: Int, y: Int) = image.getPixel(x, y).let { it ushr 16 >= 0xfffe && it and 0xffff <= 0x0101 }
+    assertEquals(listOf(true, true), listOf(isRed(left, top), isRed(right - 1, bottom - 1)))
+    assertEquals(listOf(false, false), listOf(isRed(left - 1, top), isRed(right, bottom - 1)))
+    val below = image.getPixel((left + right) / 2, bottom)
+    assertTrue("The shadow darkens the blue: ${Integer.toHexString(below)}", below != BLUE && below ushr 16 == 0xff00 && below and 0xff > 0)
+    assertEquals(BLUE, image.getPixel(0, image.height / 2))
   }
 
   @Test

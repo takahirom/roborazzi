@@ -309,12 +309,15 @@ fun Bitmap.captureRoboImage(
     bitmap = image,
     bufferedImageType = roborazziOptions.recordOptions.pixelBitConfig.toBufferedImageType()
   )
-  processOutputImageAndReportWithDefaults(
-    canvas = canvas,
-    goldenFile = file,
-    roborazziOptions = roborazziOptions
-  )
-  canvas.release()
+  try {
+    processOutputImageAndReportWithDefaults(
+      canvas = canvas,
+      goldenFile = file,
+      roborazziOptions = roborazziOptions
+    )
+  } finally {
+    canvas.release()
+  }
 }
 
 fun ViewInteraction.captureRoboGif(

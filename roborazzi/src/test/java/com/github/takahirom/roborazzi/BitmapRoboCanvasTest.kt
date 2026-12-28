@@ -199,6 +199,18 @@ class BitmapRoboCanvasTest {
   }
 
   @Test
+  fun verifyPassesWhenASideScalesBelowOnePixel() {
+    fun line() = BitmapRoboCanvas.copyOf(bitmap(1, 4) { _, _ -> BLUE })
+
+    process(line(), RoborazziTaskType.Record, resizeScale = 0.5)
+    process(line(), RoborazziTaskType.Verify, resizeScale = 0.5)
+
+    val saved = BitmapFactory.decodeFile(golden.path)
+    assertEquals(1, saved.width)
+    assertEquals(2, saved.height)
+  }
+
+  @Test
   fun aChangedFingerprintDoesNotLookLikeAnAndroidRuntime() {
     ShadowBuild.setFingerprint("google/sdk_gphone64_arm64/emu64a:15/AE3A.240806.005/1:userdebug/dev-keys")
 

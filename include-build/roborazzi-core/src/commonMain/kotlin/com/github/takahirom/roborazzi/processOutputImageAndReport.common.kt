@@ -97,8 +97,9 @@ fun processOutputImageAndReport(
   val recordOptions = roborazziOptions.recordOptions
   val resizeScale = recordOptions.resizeScale
   if (taskType.isVerifying() || taskType.isComparing()) {
-    val width = (newRoboCanvas.croppedWidth * resizeScale).toInt()
-    val height = (newRoboCanvas.croppedHeight * resizeScale).toInt()
+    // An image keeps at least one pixel on each side, however small the scale is.
+    val width = (newRoboCanvas.croppedWidth * resizeScale).toInt().coerceAtLeast(1)
+    val height = (newRoboCanvas.croppedHeight * resizeScale).toInt().coerceAtLeast(1)
     restoreAndroidTestGolden(goldenFilePath)
     // Capture this before any write. For recording task types the actual image is
     // saved to the golden file, so checking existence later would always be true.
