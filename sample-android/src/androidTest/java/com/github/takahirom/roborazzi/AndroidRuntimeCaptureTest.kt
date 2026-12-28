@@ -117,6 +117,15 @@ class AndroidRuntimeScreenTest {
 
   /** A popup has no android.view.Window, and only a GPU can draw a hardware bitmap. */
   @SdkSuppress(minSdkVersion = 29)
+  @Test(timeout = 10_000)
+  fun fetchImageOfAViewThatIsNotInAWindow() {
+    val view = View(composeRule.activity).apply {
+      setBackgroundColor(RED)
+      layout(0, 0, 20, 20)
+    }
+    assertEquals(RED, view.fetchImage(RoborazziOptions.RecordOptions())!!.center())
+  }
+
   @Test
   fun popupWithAHardwareBitmap() {
     val red = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888).apply { eraseColor(RED) }

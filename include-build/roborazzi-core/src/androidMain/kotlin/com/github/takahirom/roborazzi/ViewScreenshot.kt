@@ -167,11 +167,12 @@ private fun View.findWindow(): Window? {
 
 /**
  * Whether [generateBitmapFromWindowSurface] works. Robolectric keeps drawing with View#draw, and before
- * API 29 there is no way to ask where a view is in its surface.
+ * API 29 there is no way to ask where a view is in its surface. A view that is not attached has no surface.
  */
 @OptIn(InternalRoborazziApi::class)
 @ChecksSdkIntAtLeast(api = 29)
-private fun canCopyWindowSurface(): Boolean = isOnAndroidRuntime() && Build.VERSION.SDK_INT >= 29
+private fun View.canCopyWindowSurface(): Boolean =
+  isOnAndroidRuntime() && Build.VERSION.SDK_INT >= 29 && isAttachedToWindow
 
 /**
  * Copies [boundsInWindow] of the surface this view is drawn on, without the [Window] a popup does not have.
