@@ -121,6 +121,8 @@ This needs AGP 8.2 or later; AGP 8.13.2 is verified on an emulator, and AGP 9.5.
 
    The report is at `app/build/reports/roborazzi/debugAndroidTest/index.html`.
 
+To share test code with Robolectric tests, put it in a separate `com.android.library` module and add it to both `testImplementation` and `androidTestImplementation`.
+
 ## Tasks
 
 These are the tasks of the `debug` variant. Each variant that has connected tests, by default the debug
