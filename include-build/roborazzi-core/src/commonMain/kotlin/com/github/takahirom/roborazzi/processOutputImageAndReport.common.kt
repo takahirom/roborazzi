@@ -24,6 +24,10 @@ fun interface CanvasFactoryFromPath {
   ): RoboCanvas
 }
 
+/**
+ * Creates the `_compare` image. The returned canvas is saved as is, so apply `resizeScale` to the
+ * new image here.
+ */
 fun interface ComparisonCanvasFactory {
   operator fun invoke(
     goldenRoboCanvas: RoboCanvas,
@@ -140,7 +144,8 @@ fun processOutputImageAndReport(
         comparisonCanvas
           .save(
             path = comparisonFilePath,
-            resizeScale = resizeScale,
+            // The comparison canvas is composed of images that are already resized.
+            resizeScale = 1.0,
             contextData = contextData,
             imageIoFormat = recordOptions.imageIoFormat,
           )
