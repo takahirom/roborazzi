@@ -1,0 +1,4 @@
+1. ⚠ NO LABEL · Slider · 30%
+   value: 30 of 0–100
+2. ProgressBar · 60%
+   value: 60 of 0–100

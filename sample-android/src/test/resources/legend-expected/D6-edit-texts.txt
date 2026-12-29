@@ -1,0 +1,7 @@
+1. "Email" · EditText
+   ⚠ error: "Required"
+2. ⚠ NO LABEL · EditText
+   value: "Taro"
+3. "Password" · EditText
+   value: "••••••"
+   password (characters hidden)

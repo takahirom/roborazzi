@@ -1,0 +1,3 @@
+1. "Email, Invalid address" · EditText
+   value: "anna@"
+   ⚠ error: "Invalid input"

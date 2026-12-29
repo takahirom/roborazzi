@@ -30,6 +30,7 @@ import androidx.test.espresso.ViewInteraction
 import androidx.test.espresso.base.RootsOracle_Factory
 import androidx.test.platform.app.InstrumentationRegistry
 import com.dropbox.differ.ImageComparator
+import com.github.takahirom.roborazzi.accessibility.legend.captureAccessibilityLegend
 import org.hamcrest.Matcher
 import org.hamcrest.Matchers
 import org.hamcrest.core.IsEqual
@@ -456,6 +457,7 @@ fun ViewInteraction.captureAndroidView(
   block: () -> Unit
 ): CaptureInternalResult {
   requireAwtRuntime("Capturing a GIF")
+  roborazziOptions.requireNoFailOnNoLabelForFrames()
   var removeListener = {}
 
   val canvases = mutableListOf<AwtRoboCanvas>()
@@ -598,6 +600,7 @@ fun SemanticsNodeInteraction.captureComposeNode(
   block: () -> Unit
 ): CaptureInternalResult {
   requireAwtRuntime("Capturing a GIF")
+  roborazziOptions.requireNoFailOnNoLabelForFrames()
   val canvases = mutableListOf<AwtRoboCanvas>()
 
   val capture = {
@@ -760,6 +763,7 @@ internal fun capture(
     is AccessibilityLegendCaptureType -> captureAccessibilityLegend(
       rootComponent = rootComponent,
       recordOptions = roborazziOptions.recordOptions,
+      failOnNoLabel = (roborazziOptions.captureType as AccessibilityLegendCaptureType).failOnNoLabel,
       onCanvas = onCanvas,
     )
 

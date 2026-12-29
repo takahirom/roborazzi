@@ -1,0 +1,13 @@
+# TalkBack 16.0.0.738667889, API 36, recorded by scripts/talkback-oracle/record.py
+# One line per focus stop: spoken text, then | and the hint if TalkBack gives one
+1. 
+2. Outer
+3. Inner
+4. Card
+5. Before
+6. Title
+7. Subtitle
+8. One
+9. Two
+10. View
+11. After

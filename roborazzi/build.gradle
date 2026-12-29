@@ -21,6 +21,7 @@ dependencies {
   testImplementation libs.robolectric
   compileOnly libs.androidx.compose.ui.test
   compileOnly libs.androidx.compose.ui.test.junit4
+  compileOnly libs.androidx.recyclerview
 
   compileOnly libs.robolectric
   api libs.dropbox.differ

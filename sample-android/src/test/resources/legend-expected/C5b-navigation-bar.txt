@@ -1,0 +1,2 @@
+1. "Home" · Tab · selected, not clickable · 1 of 2
+2. "Share" · Tab · 2 of 2

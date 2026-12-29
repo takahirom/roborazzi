@@ -1,0 +1,2 @@
+1. "Remember me" · Checkbox · not checked
+2. "Select all" · Checkbox · Partially checked

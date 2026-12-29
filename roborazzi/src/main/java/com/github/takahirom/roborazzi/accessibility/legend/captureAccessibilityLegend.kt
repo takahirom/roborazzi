@@ -1,4 +1,4 @@
-package com.github.takahirom.roborazzi
+package com.github.takahirom.roborazzi.accessibility.legend
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -9,19 +9,25 @@ import android.graphics.Rect
 import android.text.StaticLayout
 import android.text.TextPaint
 import androidx.compose.ui.platform.ViewRootForTest
+import com.github.takahirom.roborazzi.AwtRoboCanvas
+import com.github.takahirom.roborazzi.RoboComponent
+import com.github.takahirom.roborazzi.RoborazziOptions
 import kotlin.math.max
 import kotlin.math.roundToInt
 
 internal fun captureAccessibilityLegend(
   rootComponent: RoboComponent,
   recordOptions: RoborazziOptions.RecordOptions,
+  failOnNoLabel: Boolean,
   onCanvas: (AwtRoboCanvas) -> Unit,
 ) {
   val image = rootComponent.image ?: throw IllegalStateException(
     "Unable to find the image of the target root component. Does the rendering element exist?"
   )
+  val noLabelError: AssertionError?
   val canvas = try {
     val entries = collectAccessibilityLegendEntries(rootComponent)
+    noLabelError = if (failOnNoLabel) noLabelErrorOf(entries) else null
     val legend = renderAccessibilityLegend(
       screenshot = image,
       entries = entries,
@@ -44,7 +50,30 @@ internal fun captureAccessibilityLegend(
     // AWT canvas holds copied pixels, so the Bitmaps aren't needed after this.
     image.recycle()
   }
-  onCanvas(canvas)
+  try {
+    onCanvas(canvas)
+  } catch (e: Throwable) {
+    // Such as a changed image in verify. Report both.
+    noLabelError?.let { e.addSuppressed(it) }
+    throw e
+  }
+  // After onCanvas saved the image, so the numbers can be found in it.
+  noLabelError?.let { throw it }
+}
+
+/** Lists the elements without a label with their numbers in the image, or null when there are none. */
+private fun noLabelErrorOf(entries: List<AccessibilityLegendEntry>): AssertionError? {
+  val problems = entries.filter { it.container == null }.withIndex().filter { it.value.problem }
+  if (problems.isEmpty()) return null
+  val lines = problems.flatMap { (index, entry) ->
+    listOf("${index + 1}. ${entry.line}") + entry.details.map { "   $it" }
+  }
+  return AssertionError(
+    "The accessibility legend has elements without a label:\n" +
+      lines.joinToString("\n") +
+      "\nThe numbers are the ones in the image. Give each element a label, or hide it from " +
+      "accessibility if a screen reader should not reach it."
+  )
 }
 
 private fun RoboComponent.density(): Float {
@@ -56,6 +85,7 @@ private fun RoboComponent.density(): Float {
   return view?.resources?.displayMetrics?.density ?: 1f
 }
 
+/** The text color of an element without a label. Its frame gets a color from [PALETTE]. */
 private const val PROBLEM_COLOR = 0xFFE00000.toInt()
 private const val CONTAINER_COLOR = 0xFF5F6368.toInt()
 private const val DETAILS_COLOR = 0xFF5F6368.toInt()
@@ -81,6 +111,28 @@ private val PALETTE = intArrayOf(
   0xFF039BE5.toInt(),
   0xFFAD1457.toInt(),
 )
+
+/**
+ * The top of the number of each of [frames], or null when the image is too small for all of them.
+ * The numbers are placed from the top of the image, not in reading order: the element read first
+ * can be at the bottom, and would push all the others below it.
+ */
+internal fun badgeTops(frames: List<Rect>, badgeHeight: Int, gap: Int, height: Int): List<Int?> {
+  val tops = frames.map { it.top.coerceAtLeast(0) }.toIntArray()
+  val placed = frames.indices.sortedBy { tops[it] }.take((height + gap) / (badgeHeight + gap))
+  var minTop = 0
+  placed.forEach { index ->
+    tops[index] = tops[index].coerceAtLeast(minTop)
+    minTop = tops[index] + badgeHeight + gap
+  }
+  // Numbers that went below the image, such as those of a bottom bar, move up with the ones above.
+  var maxTop = height - badgeHeight
+  placed.asReversed().forEach { index ->
+    tops[index] = tops[index].coerceAtMost(maxTop)
+    maxTop = tops[index] - badgeHeight - gap
+  }
+  return frames.indices.map { index -> tops[index].takeIf { index in placed } }
+}
 
 /**
  * The screenshot with outlined elements, their numbers in a column on the left so they never
@@ -119,11 +171,7 @@ private fun renderAccessibilityLegend(
       text = entry.line,
       paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = 14 * density
-        color = when {
-          entry.problem -> PROBLEM_COLOR
-          entry.order == null || entry.offscreen -> Color.GRAY
-          else -> Color.BLACK
-        }
+        color = if (entry.problem) PROBLEM_COLOR else Color.BLACK
         isFakeBoldText = entry.problem
       },
       width = textWidth,
@@ -170,15 +218,13 @@ private fun renderAccessibilityLegend(
     strokeWidth = 2 * density
     pathEffect = DashPathEffect(floatArrayOf(8 * density, 5 * density), 0f)
   }
-  val visible = elements.indices.filter { !elements[it].offscreen }
-  val frames = visible.associateWith { Rect(elements[it].bounds).apply { offset(gutter, 0) } }
+  val frames = elements.map { Rect(it.bounds).apply { offset(gutter, 0) } }
   canvas.save()
   canvas.clipRect(gutter, 0, gutter + screenshot.width, screenshot.height)
-  containers.filter { !it.offscreen }.forEach {
+  containers.forEach {
     canvas.drawRect(Rect(it.bounds).apply { offset(gutter, 0) }, dashed)
   }
-  visible.forEach { index ->
-    val frame = frames.getValue(index)
+  frames.forEachIndexed { index, frame ->
     val fill = Paint().apply {
       color = colors[index]
       alpha = 0x30
@@ -193,12 +239,9 @@ private fun renderAccessibilityLegend(
   }
   canvas.restore()
 
-  var nextFreeTop = 0
-  visible.forEach { index ->
-    val frame = frames.getValue(index)
-    val top = max(frame.top.coerceAtLeast(0), nextFreeTop)
-    if (top + badgeHeight > height) return@forEach
-    nextFreeTop = top + badgeHeight + (2 * density).roundToInt()
+  val badgeTops = badgeTops(frames, badgeHeight, gap = (2 * density).roundToInt(), height)
+  frames.forEachIndexed { index, frame ->
+    val top = badgeTops[index] ?: return@forEachIndexed
     val left = gutter - pad / 2 - badgeWidth
     val badge = Rect(left, top, left + badgeWidth, top + badgeHeight)
     canvas.drawRect(badge, Paint().apply { color = colors[index] })
@@ -211,8 +254,8 @@ private fun renderAccessibilityLegend(
     )
     // A leader line only when no other element lies between the number and its frame.
     val centerY = top + badgeHeight / 2f
-    val blocked = frames.any { (other, otherFrame) ->
-      other != index && otherFrame.left < frame.left &&
+    val blocked = frames.any { otherFrame ->
+      otherFrame !== frame && otherFrame.left < frame.left &&
         centerY >= otherFrame.top && centerY <= otherFrame.bottom
     }
     if (centerY >= frame.top && centerY <= frame.bottom && !blocked) {
@@ -256,23 +299,30 @@ private fun renderAccessibilityLegend(
 }
 
 /**
- * Colors come from a hash of the element's text, so inserting an element doesn't recolor the
- * others; an element whose color is already taken gets the next free one.
+ * The color of an element with a label comes from a hash of its text, so inserting an element
+ * rarely recolors it; if the color is already taken, it gets the next free one.
+ *
+ * Elements without a label share the same text, so they come last and get the least used colors:
+ * their frames can be told apart, and they never recolor the elements with a label.
  */
-private fun elementColors(elements: List<AccessibilityLegendEntry>): List<Int> {
-  val usedSlots = mutableSetOf<Int>()
-  return elements.map { entry ->
-    when {
-      entry.problem -> PROBLEM_COLOR
-      entry.order == null || entry.offscreen -> Color.LTGRAY
-      else -> {
-        var slot = Math.floorMod(entry.line.substringBefore(" · ").hashCode(), PALETTE.size)
-        repeat(PALETTE.size) { if (slot in usedSlots) slot = (slot + 1) % PALETTE.size }
-        usedSlots += slot
-        PALETTE[slot]
-      }
-    }
+internal fun elementColors(elements: List<AccessibilityLegendEntry>): List<Int> {
+  val uses = IntArray(PALETTE.size)
+  val slots = IntArray(elements.size)
+  val (problems, others) = elements.indices.partition { elements[it].problem }
+  others.forEach { index ->
+    val text = elements[index].line.substringBefore(" · ")
+    val firstSlot = Math.floorMod(text.hashCode(), PALETTE.size)
+    val slot = PALETTE.indices.map { (firstSlot + it) % PALETTE.size }
+      .firstOrNull { uses[it] == 0 } ?: firstSlot
+    uses[slot]++
+    slots[index] = slot
   }
+  problems.forEach { index ->
+    val slot = PALETTE.indices.minBy { uses[it] }
+    uses[slot]++
+    slots[index] = slot
+  }
+  return slots.map { PALETTE[it] }
 }
 
 private fun staticLayout(text: String, paint: TextPaint, width: Int): StaticLayout =
