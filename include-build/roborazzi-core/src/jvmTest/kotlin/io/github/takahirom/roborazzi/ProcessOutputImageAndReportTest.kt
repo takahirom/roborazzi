@@ -27,7 +27,7 @@ class ProcessOutputImageAndReportTest {
    * A canvas that writes a real (empty) file when saved so that the golden file
    * exists on disk after a recording task saves the actual image to it.
    */
-  private class FakeRoboCanvas : RoboCanvas {
+  private class FakeRoboCanvas(private val pixelDifferences: Int = 100) : RoboCanvas {
     override val croppedWidth: Int = 100
     override val croppedHeight: Int = 100
     override val width: Int = 100
@@ -47,9 +47,8 @@ class ProcessOutputImageAndReportTest {
       resizeScale: Double,
       imageComparator: ImageComparator
     ): ImageComparator.ComparisonResult {
-      // Report a difference so the result is treated as changed rather than unchanged.
       return ImageComparator.ComparisonResult(
-        pixelDifferences = 100,
+        pixelDifferences = pixelDifferences,
         pixelCount = 100,
         width = 100,
         height = 100,
@@ -127,6 +126,37 @@ class ProcessOutputImageAndReportTest {
       "Expected CaptureResult.Added for a brand-new golden but was ${reportedResult?.let { it::class.simpleName }}",
       reportedResult is CaptureResult.Added
     )
+  }
+
+  @Test
+  fun missingGoldenIsAddedEvenIfTheImageEqualsTheEmptyCanvas() {
+    val results = mutableListOf<CaptureResult>()
+
+    processOutputImageAndReport(
+      newRoboCanvas = FakeRoboCanvas(pixelDifferences = 0),
+      goldenFile = File(temporaryFolder.root, "golden.png"),
+      roborazziOptions = RoborazziOptions(
+        taskType = RoborazziTaskType.Compare,
+        compareOptions = RoborazziOptions.CompareOptions(
+          outputDirectoryPath = temporaryFolder.root.absolutePath,
+        ),
+        reportOptions = RoborazziOptions.ReportOptions(
+          captureResultReporter = object : RoborazziOptions.CaptureResultReporter {
+            override fun report(
+              captureResult: CaptureResult,
+              roborazziTaskType: RoborazziTaskType
+            ) {
+              results += captureResult
+            }
+          }
+        )
+      ),
+      emptyCanvasFactory = { _, _, _, _ -> FakeRoboCanvas() },
+      canvasFactoryFromFile = { _, _ -> error("There is no golden to load") },
+      comparisonCanvasFactory = { _, _, _, _ -> FakeRoboCanvas() },
+    )
+
+    assertTrue("Expected Added but was $results", results.single() is CaptureResult.Added)
   }
 
   @Test
