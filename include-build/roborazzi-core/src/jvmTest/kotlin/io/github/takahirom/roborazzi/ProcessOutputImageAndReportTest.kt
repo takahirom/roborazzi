@@ -9,6 +9,7 @@ import com.github.takahirom.roborazzi.RoboCanvas
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.processOutputImageAndReport
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -28,6 +29,9 @@ class ProcessOutputImageAndReportTest {
    * exists on disk after a recording task saves the actual image to it.
    */
   private class FakeRoboCanvas(private val pixelDifferences: Int = 100) : RoboCanvas {
+    var differCount = 0
+      private set
+
     override val croppedWidth: Int = 100
     override val croppedHeight: Int = 100
     override val width: Int = 100
@@ -47,6 +51,7 @@ class ProcessOutputImageAndReportTest {
       resizeScale: Double,
       imageComparator: ImageComparator
     ): ImageComparator.ComparisonResult {
+      differCount++
       return ImageComparator.ComparisonResult(
         pixelDifferences = pixelDifferences,
         pixelCount = 100,
@@ -131,14 +136,21 @@ class ProcessOutputImageAndReportTest {
   @Test
   fun missingGoldenIsAddedEvenIfTheImageEqualsTheEmptyCanvas() {
     val results = mutableListOf<CaptureResult>()
+    val newCanvas = FakeRoboCanvas(pixelDifferences = 0)
+    val emptyCanvas = FakeRoboCanvas(pixelDifferences = 0)
+    var validatorCount = 0
 
     processOutputImageAndReport(
-      newRoboCanvas = FakeRoboCanvas(pixelDifferences = 0),
+      newRoboCanvas = newCanvas,
       goldenFile = File(temporaryFolder.root, "golden.png"),
       roborazziOptions = RoborazziOptions(
         taskType = RoborazziTaskType.Compare,
         compareOptions = RoborazziOptions.CompareOptions(
           outputDirectoryPath = temporaryFolder.root.absolutePath,
+          resultValidator = {
+            validatorCount++
+            true
+          },
         ),
         reportOptions = RoborazziOptions.ReportOptions(
           captureResultReporter = object : RoborazziOptions.CaptureResultReporter {
@@ -151,12 +163,14 @@ class ProcessOutputImageAndReportTest {
           }
         )
       ),
-      emptyCanvasFactory = { _, _, _, _ -> FakeRoboCanvas() },
+      emptyCanvasFactory = { _, _, _, _ -> emptyCanvas },
       canvasFactoryFromFile = { _, _ -> error("There is no golden to load") },
       comparisonCanvasFactory = { _, _, _, _ -> FakeRoboCanvas() },
     )
 
     assertTrue("Expected Added but was $results", results.single() is CaptureResult.Added)
+    assertEquals("comparisons", 0, newCanvas.differCount + emptyCanvas.differCount)
+    assertEquals("resultValidator calls", 0, validatorCount)
   }
 
   @Test
