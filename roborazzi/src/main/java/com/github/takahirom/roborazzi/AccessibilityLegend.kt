@@ -15,12 +15,13 @@ fun RoborazziOptions.CaptureType.Companion.AccessibilityLegend(): RoborazziOptio
   AccessibilityLegendCaptureType(failOnNoLabel = false)
 
 /**
- * The same as [AccessibilityLegend], and with [failOnNoLabel] the test also fails when the legend
- * has a `⚠ NO LABEL`. The image is recorded or compared first, so the numbers in the error can be
- * found in it.
+ * Captures the same image as [AccessibilityLegend]. If [failOnNoLabel] is true, the test also fails
+ * when the legend has a `⚠ NO LABEL`. If it is false, a `⚠ NO LABEL` does not fail the test.
  *
- * With [failOnNoLabel], only captures of a single image are supported, not GIFs, videos or captures
- * of the images of a block.
+ * The image is recorded or compared first, so the numbers in the error can be found in it.
+ *
+ * If [failOnNoLabel] is true, only captures of a single image are supported, not GIFs, videos or
+ * captures of the images of a block.
  *
  * It fails only when Roborazzi records, compares or verifies. A plain `test` run without a Roborazzi
  * task captures nothing, so it does not fail.
