@@ -4,6 +4,7 @@ import com.android.build.api.dsl.CommonExtension
 import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
 import com.android.build.api.variant.AndroidComponentsExtension
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
+import com.android.build.api.variant.HasAndroidTest
 import com.android.build.api.variant.HasUnitTest
 import com.android.build.api.variant.LibraryAndroidComponentsExtension
 import org.gradle.api.Project
@@ -109,6 +110,13 @@ internal object AndroidRoborazziConfigurator {
     findTestTaskProvider: (testTaskName: String) -> TaskCollection<Test>
   ) {
     onVariants { variant ->
+      val androidTest = (variant as? HasAndroidTest)?.androidTest
+      if (androidTest != null && isAndroidRuntimeExperimentalEnabled(project)) {
+        androidTest.instrumentationRunnerArguments.putAll(
+          androidTestInstrumentationArguments(project.providers.gradlePropertiesPrefixedBy("roborazzi").get())
+        )
+        registerAndroidTestReportTask(project, androidTest.name)
+      }
       // AGP 9.0: unitTest is now on HasUnitTest interface, not Variant
       val unitTest = (variant as? HasUnitTest)?.unitTest ?: return@onVariants
       val testVariantSlug = unitTest.name.capitalizeUS()

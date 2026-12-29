@@ -1,0 +1,277 @@
+@file:OptIn(InternalRoborazziApi::class)
+
+package io.github.takahirom.roborazzi
+
+import com.github.takahirom.roborazzi.CaptureResult
+import com.github.takahirom.roborazzi.CaptureResults
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.InternalRoborazziApi
+import com.github.takahirom.roborazzi.ROBORAZZI_ANDROID_RUNTIME_EXPERIMENTAL_ENABLED
+import com.github.takahirom.roborazzi.RoborazziReportConst
+import org.gradle.api.DefaultTask
+import org.gradle.api.GradleException
+import org.gradle.api.Project
+import org.gradle.api.Task
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.ProjectLayout
+import org.gradle.api.model.ObjectFactory
+import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.Optional
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.language.base.plugins.LifecycleBasePlugin.VERIFICATION_GROUP
+import org.gradle.api.tasks.TaskAction
+import org.gradle.api.tasks.UntrackedTask
+import org.gradle.api.tasks.options.Option
+import java.io.File
+import java.io.FileNotFoundException
+import javax.inject.Inject
+
+/**
+ * Builds the HTML report from a directory of Roborazzi result JSON files that
+ * a Gradle test task did not produce, such as the results of tests that ran on
+ * an Android runtime (a device or an emulator).
+ *
+ * The report links to the images by the paths written in the JSON files, so
+ * those paths must be absolute and readable from the machine running Gradle.
+ * The task reports every JSON file directly in [resultDir]: point the tests at a fresh
+ * results directory, or clear it, before each run.
+ */
+@ExperimentalRoborazziApi
+@UntrackedTask(because = "The images the report links to are outside the task's inputs")
+abstract class GenerateRoborazziReportTask @Inject constructor(
+  objects: ObjectFactory,
+  private val layout: ProjectLayout,
+) : DefaultTask() {
+  /** The directory that holds the result JSON files. */
+  @get:InputDirectory
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  @get:Optional
+  val resultDir: DirectoryProperty = objects.directoryProperty()
+
+  /** The directory to write index.html and its assets into. */
+  @get:OutputDirectory
+  val reportDir: DirectoryProperty = objects.directoryProperty()
+
+  /**
+   * Sets [resultDir]; a relative path is resolved against the directory of the
+   * project that owns this task, so name the task with its project path, such as
+   * `:app:generateRoborazziReport`.
+   */
+  @Option(
+    option = "result-dir",
+    description = "The directory that holds the result JSON files, absolute or relative to this project's directory"
+  )
+  fun setResultDirPath(path: String) {
+    if (path.isBlank()) {
+      throw GradleException("Roborazzi: --result-dir is blank; pass the directory that holds the result JSON files")
+    }
+    resultDir.set(layout.projectDirectory.dir(path))
+  }
+
+  @TaskAction
+  fun generate() {
+    if (!resultDir.isPresent) {
+      throw GradleException("Roborazzi: set resultDir, or pass --result-dir, to generate a report")
+    }
+    val resultDirFile = resultDir.get().asFile
+    // Results are written flat; subdirectories may hold other JSON files, such as UI tree sidecars.
+    val jsonFiles = resultDir.get().asFileTree.matching { it.include("*.json") }.files.sorted()
+    if (jsonFiles.isEmpty()) {
+      throw GradleException("Roborazzi: no result JSON files in $resultDirFile")
+    }
+    val results = jsonFiles.map(::readReportResult).sortedBy(CaptureResult::goldenFile)
+    writeReport(results, reportDir.get().asFile)
+  }
+}
+
+/**
+ * Builds the HTML report of an Android test variant after its connected test task, from the
+ * results the tests wrote under the instrumentation argument `additionalTestOutputDir`.
+ *
+ * AGP pulls that directory from each device into [additionalTestOutputDir], one subdirectory per
+ * device, even when tests fail, and clears it before each run. The task reads the JSON files in
+ * `<device>/roborazzi/results` and points each image at the pulled copy when there is one, so the
+ * report does not depend on the device or on a path that only one machine can read.
+ * When no device wrote results, as in a project that uses Roborazzi only in unit tests, the task
+ * removes an earlier report and writes none.
+ */
+@ExperimentalRoborazziApi
+@UntrackedTask(because = "Its input is whatever the connected test task pulled from the devices")
+abstract class GenerateRoborazziAndroidTestReportTask @Inject constructor(
+  objects: ObjectFactory,
+) : DefaultTask() {
+  /** Where AGP pulls the additional test output of each device. */
+  @get:Internal
+  val additionalTestOutputDir: DirectoryProperty = objects.directoryProperty()
+
+  /**
+   * The directory to write index.html and its assets into. It is not an output directory, so a
+   * run without results leaves nothing behind.
+   */
+  @get:Internal
+  val reportDir: DirectoryProperty = objects.directoryProperty()
+
+  @TaskAction
+  fun generate() {
+    val reportDirFile = reportDir.get().asFile
+    // First, so that a run without results or with an unreadable one does not leave an earlier run's report.
+    if (!reportDirFile.deleteRecursively()) {
+      throw GradleException("Roborazzi: the report of an earlier run in $reportDirFile could not be deleted")
+    }
+    val jsonFilesByDevice = additionalTestOutputDir.get().asFile.listFiles().orEmpty()
+      .filter(File::isDirectory)
+      .sorted()
+      .flatMap { deviceDir ->
+        File(deviceDir, RoborazziReportConst.ANDROID_TEST_RESULT_DIR_PATH).listFiles { file -> file.isFile && file.extension == "json" }
+          .orEmpty()
+          .sorted()
+          .map { jsonFile -> deviceDir to jsonFile }
+      }
+    if (jsonFilesByDevice.isEmpty()) {
+      logger.info("Roborazzi: no results in ${additionalTestOutputDir.get().asFile}/*/${RoborazziReportConst.ANDROID_TEST_RESULT_DIR_PATH}")
+      return
+    }
+    val results = jsonFilesByDevice
+      .map { (deviceDir, jsonFile) -> readReportResult(jsonFile).withImagesPulledInto(deviceDir) }
+      .sortedBy(CaptureResult::goldenFile)
+    writeReport(results, reportDirFile)
+  }
+}
+
+/**
+ * Whether [ROBORAZZI_ANDROID_RUNTIME_EXPERIMENTAL_ENABLED] is on. While it is off, the plugin adds no task
+ * and no instrumentation argument, so a build is as it was without the experimental support.
+ */
+internal fun isAndroidRuntimeExperimentalEnabled(project: Project): Boolean =
+  project.providers.gradleProperty(ROBORAZZI_ANDROID_RUNTIME_EXPERIMENTAL_ENABLED).orNull?.toBoolean()
+    ?: ANDROID_RUNTIME_EXPERIMENTAL_ENABLED_BY_DEFAULT
+
+/** The task type properties a connected test reads on the device, as Roborazzi reads them on the JVM. */
+private val ANDROID_TEST_TASK_TYPE_PROPERTIES = listOf(
+  "roborazzi.test.record",
+  "roborazzi.test.compare",
+  "roborazzi.test.verify",
+)
+
+/**
+ * The instrumentation arguments that carry the Gradle properties a connected test needs to the
+ * device, where Gradle properties do not reach: the switch itself and the task type, so that
+ * `-Proborazzi.test.record=true` works there as it does for a unit test.
+ */
+internal fun androidTestInstrumentationArguments(gradleProperties: Map<String, Any?>): Map<String, String> =
+  mapOf(ROBORAZZI_ANDROID_RUNTIME_EXPERIMENTAL_ENABLED to "true") +
+    ANDROID_TEST_TASK_TYPE_PROPERTIES.mapNotNull { key -> gradleProperties[key]?.let { key to it.toString() } }
+
+/** Not decided yet; off keeps every existing build unchanged. */
+private const val ANDROID_RUNTIME_EXPERIMENTAL_ENABLED_BY_DEFAULT = false
+
+internal fun registerAndroidTestReportTask(project: Project, androidTestName: String) {
+  val variantSlug = androidTestName.replaceFirstChar { it.uppercaseChar() }
+  val reportTask = project.tasks.register(
+    "generateRoborazzi${variantSlug}Report",
+    GenerateRoborazziAndroidTestReportTask::class.java
+  ) { task ->
+    task.group = VERIFICATION_GROUP
+    task.description = "Builds the Roborazzi HTML report from the results of connected${variantSlug}."
+    // AGP's default for the connected test task's additional output; AGP 8 and 9 both use it.
+    task.additionalTestOutputDir.convention(
+      project.layout.buildDirectory.dir("outputs/connected_android_test_additional_output/$androidTestName/connected")
+    )
+    task.reportDir.convention(project.layout.buildDirectory.dir("reports/roborazzi/$androidTestName"))
+  }
+  val connectedTaskName = "connected$variantSlug"
+  // The connected task is registered after the variant callbacks, so it is matched by name.
+  project.tasks.configureEach { task ->
+    if (task.name == connectedTaskName) task.finalizedBy(reportTask)
+  }
+}
+
+private fun Task.readReportResult(jsonFile: File): CaptureResult {
+  val result = try {
+    CaptureResult.fromJsonFile(jsonFile.path)
+  } catch (e: Exception) {
+    throw GradleException("Roborazzi: $jsonFile could not be read as a Roborazzi result JSON file", e)
+  }
+  // The report shows one image per result: the comparison, the new image or the golden.
+  val image = File(result.reportFile)
+  // A path on a device starts with "/", which Windows does not count as absolute.
+  if (!image.isAbsolute && !result.reportFile.startsWith("/")) {
+    throw GradleException(
+      "Roborazzi: the report needs absolute image paths, but $jsonFile has $image"
+    )
+  }
+  return result
+}
+
+private fun Task.writeReport(results: List<CaptureResult>, reportDir: File) {
+  val unreadableImages = unreadableReportImages(results)
+  if (unreadableImages.isNotEmpty()) {
+    logger.warn(
+      "Roborazzi: the report will not show ${unreadableImages.size} of ${results.size} images, " +
+        "because this machine cannot read them, such as ${unreadableImages.take(3).joinToString()}. " +
+        "Paths on a device must be readable from this machine."
+    )
+  }
+  val captureResults = CaptureResults.from(results)
+  val reportFile = File(reportDir, "index.html")
+  writeRoborazziReport(captureResults, reportFile)
+  val summary = captureResults.resultSummary
+  logger.lifecycle(
+    "Roborazzi report: ${reportFile.toURI()} (recorded ${summary.recorded}, added ${summary.added}, " +
+      "changed ${summary.changed}, unchanged ${summary.unchanged})"
+  )
+}
+
+/** This result with each image that was pulled into [deviceDir] replaced by its pulled copy. */
+internal fun CaptureResult.withImagesPulledInto(deviceDir: File): CaptureResult {
+  fun String.pulled(): String = pulledCopy(this, deviceDir)?.path ?: this
+  return when (this) {
+    is CaptureResult.Recorded -> copy(goldenFile = goldenFile.pulled())
+    is CaptureResult.Added -> copy(
+      compareFile = compareFile.pulled(),
+      actualFile = actualFile.pulled(),
+      goldenFile = goldenFile.pulled(),
+    )
+    is CaptureResult.Changed -> copy(
+      compareFile = compareFile.pulled(),
+      goldenFile = goldenFile.pulled(),
+      actualFile = actualFile.pulled(),
+    )
+    is CaptureResult.Unchanged -> copy(goldenFile = goldenFile.pulled())
+  }
+}
+
+/**
+ * The file under [deviceDir] that a path on the device was pulled to: the longest trailing part of
+ * the path that names a file there. The part has a directory and a file name at least, so that a
+ * file name alone does not match a file of another directory.
+ */
+internal fun pulledCopy(devicePath: String, deviceDir: File): File? {
+  val parts = devicePath.split('/').filter(String::isNotEmpty)
+  return (0..parts.size - 2).asSequence()
+    .map { start -> File(deviceDir, parts.drop(start).joinToString("/")) }
+    .firstOrNull(File::isFile)
+}
+
+/** The images the report shows that do not exist on this machine. */
+internal fun unreadableReportImages(results: List<CaptureResult>): List<String> =
+  results.map(CaptureResult::reportFile).filterNot { File(it).isFile }
+
+/** Writes the report's index.html and the assets it loads next to it. */
+internal fun writeRoborazziReport(captureResults: CaptureResults, reportFile: File) {
+  val reportDir = reportFile.parentFile
+  reportDir.mkdirs()
+  WebAssets.create().writeToRoborazziReportsDir(reportDir)
+  val reportHtml = WebAssets::class.java.classLoader.getResource("META-INF/index.html")
+    ?.readText()
+    ?: throw FileNotFoundException("index.html not found in resources/META-INF folder")
+  reportFile.writeText(
+    reportHtml.replace(
+      oldValue = "REPORT_TEMPLATE_BODY",
+      newValue = captureResults.toHtml(reportDir.absolutePath)
+    )
+  )
+}

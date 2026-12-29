@@ -95,12 +95,7 @@ object DefaultFileNameGenerator {
     // Find test method name
     val allStackTraces = Thread.getAllStackTraces()
     val filteredTracces = allStackTraces
-      // The Thread Name is come from here
-      // https://github.com/robolectric/robolectric/blob/40832ada4a0651ecbb0151ebed2c99e9d1d71032/robolectric/src/main/java/org/robolectric/internal/AndroidSandbox.java#L67
-      .filterKeys {
-        it.name.contains("Main Thread")
-          || it.name.contains("Test worker")
-      }
+      .filterKeys { isTestThreadName(it.name) }
     val traceElements = filteredTracces
       .flatMap { it.value.toList() }
     val stackTraceElement = traceElements
@@ -110,6 +105,19 @@ object DefaultFileNameGenerator {
       defaultNamingStrategy.generateOutputName(stackTraceElement.className, stackTraceElement.methodName)
     return testName
   }
+
+  /** Whether a thread with this name may run the test method. */
+  internal fun isTestThreadName(name: String): Boolean =
+    // Robolectric names its thread so:
+    // https://github.com/robolectric/robolectric/blob/40832ada4a0651ecbb0151ebed2c99e9d1d71032/robolectric/src/main/java/org/robolectric/internal/AndroidSandbox.java#L67
+    name.contains("Main Thread") ||
+      // Gradle runs JVM tests in its test workers.
+      name.contains("Test worker") ||
+      // On an Android runtime, android.app.Instrumentation runs the tests in "Instr: <runner class>".
+      name.startsWith("Instr: ") ||
+      // A @UiThreadTest runs on the main thread of a device, as a test run from an IDE may on a JVM.
+      // On the other runs that thread is idle, so it holds no test method to find.
+      name == "main"
 
   private fun countableOutputName(testName: String): String {
     val count = testNameToTakenCount.getOrPut(testName) { 1 }

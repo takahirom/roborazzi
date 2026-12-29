@@ -23,8 +23,7 @@ jobs:
 
     permissions:
       contents: read # for clone
-      actions: read # for downloading the base screenshots
-      checks: read # for wait-on-check-action
+      actions: read # for finding the base StoreScreenshot run and downloading its screenshots
 
     steps:
       - name: Checkout base branch
@@ -58,29 +57,43 @@ jobs:
         uses: ./.github/actions/setup-robolectric-cache
 
       # Bounded, fail-fast wait: for stacked PRs the base is another feature
-      # branch, and a force-push there supersedes/cancels its StoreScreenshot
-      # run, so this check can stay unsatisfiable indefinitely. Without a bound
-      # the step would consume the whole job timeout (~50 min). Cap it at 30 min
-      # and let the job fail on timeout so it can simply be re-run once the
-      # base's StoreScreenshot has settled. We do NOT continue on error:
-      # proceeding would compare against a stale/missing base artifact and post
-      # a huge misleading diff comment on the PR.
-      - name: Wait for base unit-test to succeed before downloading base branch screenshot artifact
-        uses: lewagon/wait-on-check-action@ccfb013c15c8afb7bf2b7c028fb74dc5a068cccc # v1.3.4
+      # branch, and a push there cancels the StoreScreenshot run it supersedes.
+      # Only the latest StoreScreenshot run of the base commit counts: an earlier
+      # one cancelled by the concurrency group, or an earlier attempt of a re-run,
+      # does not. Cap the wait at 30 min and fail if that run does not succeed,
+      # so the job can be re-run once the base's StoreScreenshot has settled. We
+      # do NOT continue on error: proceeding would compare against a stale or
+      # missing base artifact and post a huge misleading diff comment on the PR.
+      - name: Wait for the base branch's StoreScreenshot run to succeed
+        id: base_store_run
         timeout-minutes: 30
-        continue-on-error: false
-        with:
-          ref: ${{ steps.get_base_branch_head.outputs.sha }}
-          check-name: 'store-screenshot-test'
-          repo-token: ${{ github.token }}
-          wait-interval: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ steps.get_base_branch_head.outputs.sha }}
+        run: |
+          while true; do
+            # A failed request is retried on the next poll.
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/StoreScreenshot.yml/runs?head_sha=$BASE_SHA&per_page=100" \
+              --jq '.workflow_runs | sort_by(.run_number) | last | select(.) | "\(.id) \(.status) \(.conclusion)"') || run=""
+            echo "Latest StoreScreenshot run of $BASE_SHA: ${run:-none yet}"
+            read -r id status conclusion <<< "$run"
+            if [ "$status" = "completed" ]; then
+              if [ "$conclusion" != "success" ]; then
+                echo "::error::StoreScreenshot run $id of $BASE_SHA ended with $conclusion"
+                exit 1
+              fi
+              echo "run_id=$id" >> "$GITHUB_OUTPUT"
+              break
+            fi
+            sleep 10
+          done
 
       - uses: dawidd6/action-download-artifact@a92c7ae74cf1df8810783758581e485ac3aaa309 # v28
         continue-on-error: true
         with:
           name: screenshot
           workflow: StoreScreenshot.yml
-          commit: ${{ steps.get_base_branch_head.outputs.sha }}
+          run_id: ${{ steps.base_store_run.outputs.run_id }}
           if_no_artifact_found: fail
 
       - name: compare screenshot test

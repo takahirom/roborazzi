@@ -24,6 +24,8 @@
 <!-- end -->
 <!-- topic_compose_multiplatform -->
 <!-- end -->
+<!-- topic_android_runtime -->
+<!-- end -->
 <!-- topic_gradle_properties_options -->
 <!-- end -->
 <!-- topic_faq -->

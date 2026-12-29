@@ -71,6 +71,62 @@ class RoborazziGradleProjectTest {
   }
 
   @Test
+  fun generateReportFromResultsOutsideGradleTests() {
+    RoborazziGradleRootProject(testProjectDir).appModule.apply {
+      // Results that tests on an Android runtime wrote, outside any Gradle test task.
+      val image = testProjectDir.root.resolve("device-storage/out/screen.png")
+      image.parentFile.mkdirs()
+      image.writeBytes(byteArrayOf(1))
+      val resultDir = testProjectDir.root.resolve("app/device-results")
+      resultDir.mkdirs()
+      resultDir.resolve("1_recorded.json").writeText(
+        """{"golden_file_path":"${image.absolutePath}","timestamp":1,"context_data":{},"type":"recorded"}"""
+      )
+
+      val output = generateReport(BuildType.Build, "--result-dir=device-results", "--configuration-cache").output
+
+      val reportFile = testProjectDir.root.resolve("app/build/reports/roborazzi-generated/index.html")
+      assert(reportFile.isFile) { "Report not generated: $output" }
+      val html = reportFile.readText()
+      val imageSources = Regex("""<img[^>]* src="([^"]+)"""").findAll(html).map { it.groupValues[1] }.toList()
+      assert(imageSources.size == 1) { html }
+      assert(reportFile.parentFile.resolve(imageSources.single()).canonicalFile == image.canonicalFile) {
+        "The report links to ${imageSources.single()}, not $image"
+      }
+      assert(output.contains("Roborazzi report")) { output }
+    }
+  }
+
+  @Test
+  fun generateReportFailsWithoutResultDir() {
+    RoborazziGradleRootProject(testProjectDir).appModule.apply {
+      val output = generateReport(BuildType.BuildAndFail).output
+
+      assert(output.contains("pass --result-dir")) { output }
+    }
+  }
+
+  @Test
+  fun androidRuntimeExperimentalSupportAddsNoTaskWhileItIsOff() {
+    RoborazziGradleRootProject(testProjectDir).appModule.apply {
+      val output = tasksAll().output
+
+      assert(!output.contains("generateRoborazzi")) { output }
+    }
+  }
+
+  @Test
+  fun androidRuntimeExperimentalSupportReportsAfterTheConnectedTest() {
+    RoborazziGradleRootProject(testProjectDir).appModule.apply {
+      val output = connectedDebugAndroidTestDryRun(ANDROID_RUNTIME_EXPERIMENTAL_ENABLED).output
+
+      val connected = output.indexOf(":app:connectedDebugAndroidTest SKIPPED")
+      val report = output.indexOf(":app:generateRoborazziDebugAndroidTestReport SKIPPED")
+      assert(connected >= 0 && report > connected) { output }
+    }
+  }
+
+  @Test
   fun clear() {
     RoborazziGradleRootProject(testProjectDir).appModule.apply {
       record()

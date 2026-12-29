@@ -1,16 +1,24 @@
 package com.github.takahirom.roborazzi
 
 const val DEFAULT_ROBORAZZI_OUTPUT_DIR_PATH: String = "build/outputs/roborazzi"
+/**
+ * The Gradle property, and the instrumentation argument the plugin passes on, that turns on
+ * Roborazzi's experimental support for connected tests on an Android runtime, such as apksim:
+ * default directories under `additionalTestOutputDir` and a report after each connected test task.
+ */
+@InternalRoborazziApi
+const val ROBORAZZI_ANDROID_RUNTIME_EXPERIMENTAL_ENABLED: String = "roborazzi.androidRuntime.experimental.enabled"
+
 var ROBORAZZI_DEBUG: Boolean = getSystemProperty("roborazzi.debug")?.toBoolean() ?: false
 
 @ExperimentalRoborazziApi
 fun roborazziSystemPropertyOutputDirectory(): String {
-  return getSystemProperty("roborazzi.output.dir", DEFAULT_ROBORAZZI_OUTPUT_DIR_PATH)
+  return getSystemProperty("roborazzi.output.dir") ?: defaultOutputDirectory()
 }
 
 @ExperimentalRoborazziApi
 fun roborazziSystemPropertyCompareOutputDirectory(): String {
-  return getSystemProperty("roborazzi.compare.output.dir", DEFAULT_ROBORAZZI_OUTPUT_DIR_PATH)
+  return getSystemProperty("roborazzi.compare.output.dir") ?: defaultOutputDirectory()
 }
 
 @ExperimentalRoborazziApi
@@ -23,8 +31,31 @@ fun roborazziSystemPropertyResultDirectory(): String {
   // The fallback path is for backward compatibility with non-Gradle environments (e.g., Bazel).
   // When using the Gradle plugin, this property is set to a variant-aware path.
   return getSystemProperty("roborazzi.result.dir")
+    ?: androidTestAdditionalOutputDirectory()?.let { "$it/${RoborazziReportConst.ANDROID_TEST_RESULT_DIR_PATH}/" }
     ?: "build/test-results/roborazzi/results/"
 }
+
+/**
+ * On an Android runtime the relative default would point at the device's root, so images go under
+ * the directory AGP pulls to the host after the tests.
+ */
+private fun defaultOutputDirectory(): String =
+  androidTestAdditionalOutputDirectory()?.let { "$it/${RoborazziReportConst.ANDROID_TEST_OUTPUT_DIR_PATH}" }
+    ?: DEFAULT_ROBORAZZI_OUTPUT_DIR_PATH
+
+/**
+ * The instrumentation argument `additionalTestOutputDir` when the test runs on an Android runtime
+ * with [ROBORAZZI_ANDROID_RUNTIME_EXPERIMENTAL_ENABLED]: AGP passes it to connected tests and pulls the
+ * directory to the host after them. Null elsewhere.
+ */
+internal expect fun androidTestAdditionalOutputDirectory(): String?
+
+/**
+ * An instrumentation argument of a connected test on an Android runtime, or null elsewhere.
+ * The plugin passes Gradle properties to the device this way, as it passes them to a unit test
+ * as system properties.
+ */
+internal expect fun androidTestArgument(key: String): String?
 
 internal enum class PngWriterType(val propertyValue: String) {
   /** Roborazzi's own writer, which compresses PNGs on several threads. */
@@ -104,12 +135,15 @@ fun roborazziVerifyEnabled(): Boolean {
   return roborazziSystemPropertyTaskType().isVerifying()
 }
 
+/** A connected test has no system property from Gradle; the plugin passes the task type as an argument. */
+private fun taskTypeProperty(key: String): String? = getSystemProperty(key) ?: androidTestArgument(key)
+
 @ExperimentalRoborazziApi
 fun roborazziSystemPropertyTaskType(): RoborazziTaskType {
   val result = run {
-    val roborazziRecordingEnabled = getSystemProperty("roborazzi.test.record") == "true"
-    val roborazziCompareEnabled = getSystemProperty("roborazzi.test.compare") == "true"
-    val roborazziVerifyEnabled = getSystemProperty("roborazzi.test.verify") == "true"
+    val roborazziRecordingEnabled = taskTypeProperty("roborazzi.test.record") == "true"
+    val roborazziCompareEnabled = taskTypeProperty("roborazzi.test.compare") == "true"
+    val roborazziVerifyEnabled = taskTypeProperty("roborazzi.test.verify") == "true"
     RoborazziTaskType.of(
       isRecording = roborazziRecordingEnabled,
       isComparing = roborazziCompareEnabled,
