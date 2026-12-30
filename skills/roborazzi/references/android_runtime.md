@@ -353,6 +353,12 @@ Then run the tests with `am instrument` and build the report as described there.
 Screenshots taken on apksim do not match those Robolectric takes, so the reference images of unit tests
 cannot be reused; the reference images of instrumented tests are kept apart from them anyway.
 
+### The apksim of apksim.dev
+
+[apksim.dev](https://apksim.dev) is a different tool with the same name, not made by Google. Roborazzi detects
+it as an Android runtime, so recording, comparing and verifying work with its `apksim --instrument`, but it is
+not part of Roborazzi's tests. If something does not work there, please file an issue.
+
 ## Without connected tests
 
 When the tests run outside Gradle, such as with `am instrument`, pass the arguments the plugin would
