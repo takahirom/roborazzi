@@ -358,9 +358,10 @@ cannot be reused; the reference images of instrumented tests are kept apart from
 it as an Android runtime, so recording, comparing and verifying work with its `apksim --instrument`, but it is
 not part of Roborazzi's tests. If something does not work there, please file an issue.
 
-The Gradle tasks that run connected tests, such as `recordRoborazziDebugAndroidTest`, do not work with it: they
-run no tests ("Starting 0 tests"). Build the APKs, run the tests with `apksim --instrument` from the project's root
-directory, and then build the report:
+The Gradle tasks that run connected tests, such as `recordRoborazziDebugAndroidTest`, do not work with it
+[for now](https://github.com/aglose/apksim/blob/v0.111.0/runtime/src/main/java/dev/apksim/LiveInstrumentation.java#L145):
+they run no tests ("Starting 0 tests"). Build the APKs, run the tests with `apksim --instrument` from the project's
+root directory, and then build the report:
 
 ```bash
 ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
