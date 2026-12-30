@@ -113,7 +113,11 @@ fun processOutputImageAndReport(
       var diffPercentage: Float? = null
 
       val compareOptions = roborazziOptions.compareOptions
-      val changed = if (height == goldenRoboCanvas.height && width == goldenRoboCanvas.width) {
+      val changed = if (!isGoldenFilePresent) {
+        // Comparing with the empty canvas would treat a fully transparent image as unchanged.
+        roborazziReportLog("${goldenFilePath.name} The golden image does not exist")
+        true
+      } else if (height == goldenRoboCanvas.height && width == goldenRoboCanvas.width) {
         val comparisonResult: ImageComparator.ComparisonResult =
           newRoboCanvas.differ(
             other = goldenRoboCanvas,

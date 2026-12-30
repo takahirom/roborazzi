@@ -9,6 +9,7 @@ import com.github.takahirom.roborazzi.RoboCanvas
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.processOutputImageAndReport
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -27,7 +28,10 @@ class ProcessOutputImageAndReportTest {
    * A canvas that writes a real (empty) file when saved so that the golden file
    * exists on disk after a recording task saves the actual image to it.
    */
-  private class FakeRoboCanvas : RoboCanvas {
+  private class FakeRoboCanvas(private val pixelDifferences: Int = 100) : RoboCanvas {
+    var differCount = 0
+      private set
+
     override val croppedWidth: Int = 100
     override val croppedHeight: Int = 100
     override val width: Int = 100
@@ -47,9 +51,9 @@ class ProcessOutputImageAndReportTest {
       resizeScale: Double,
       imageComparator: ImageComparator
     ): ImageComparator.ComparisonResult {
-      // Report a difference so the result is treated as changed rather than unchanged.
+      differCount++
       return ImageComparator.ComparisonResult(
-        pixelDifferences = 100,
+        pixelDifferences = pixelDifferences,
         pixelCount = 100,
         width = 100,
         height = 100,
@@ -127,6 +131,46 @@ class ProcessOutputImageAndReportTest {
       "Expected CaptureResult.Added for a brand-new golden but was ${reportedResult?.let { it::class.simpleName }}",
       reportedResult is CaptureResult.Added
     )
+  }
+
+  @Test
+  fun missingGoldenIsAddedEvenIfTheImageEqualsTheEmptyCanvas() {
+    val results = mutableListOf<CaptureResult>()
+    val newCanvas = FakeRoboCanvas(pixelDifferences = 0)
+    val emptyCanvas = FakeRoboCanvas(pixelDifferences = 0)
+    var validatorCount = 0
+
+    processOutputImageAndReport(
+      newRoboCanvas = newCanvas,
+      goldenFile = File(temporaryFolder.root, "golden.png"),
+      roborazziOptions = RoborazziOptions(
+        taskType = RoborazziTaskType.Compare,
+        compareOptions = RoborazziOptions.CompareOptions(
+          outputDirectoryPath = temporaryFolder.root.absolutePath,
+          resultValidator = {
+            validatorCount++
+            true
+          },
+        ),
+        reportOptions = RoborazziOptions.ReportOptions(
+          captureResultReporter = object : RoborazziOptions.CaptureResultReporter {
+            override fun report(
+              captureResult: CaptureResult,
+              roborazziTaskType: RoborazziTaskType
+            ) {
+              results += captureResult
+            }
+          }
+        )
+      ),
+      emptyCanvasFactory = { _, _, _, _ -> emptyCanvas },
+      canvasFactoryFromFile = { _, _ -> error("There is no golden to load") },
+      comparisonCanvasFactory = { _, _, _, _ -> FakeRoboCanvas() },
+    )
+
+    assertTrue("Expected Added but was $results", results.single() is CaptureResult.Added)
+    assertEquals("comparisons", 0, newCanvas.differCount + emptyCanvas.differCount)
+    assertEquals("resultValidator calls", 0, validatorCount)
   }
 
   @Test
