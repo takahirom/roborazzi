@@ -89,7 +89,7 @@ class RoborazziGradleProjectTest {
 
       val output = generateReport(BuildType.Build, "--result-dir=device-results", "--configuration-cache").output
 
-      val reportFile = testProjectDir.root.resolve("app/build/reports/roborazzi-generated/index.html")
+      val reportFile = testProjectDir.root.resolve("app/build/reports/roborazzi/debugAndroidTest/index.html")
       assert(reportFile.isFile) { "Report not generated: $output" }
       val html = reportFile.readText()
       val imageSources = Regex("""<img[^>]* src="([^"]+)"""").findAll(html).map { it.groupValues[1] }.toList()
@@ -98,15 +98,6 @@ class RoborazziGradleProjectTest {
         "The report links to ${imageSources.single()}, not $image"
       }
       assert(output.contains("Roborazzi report")) { output }
-    }
-  }
-
-  @Test
-  fun generateReportFailsWithoutResultDir() {
-    RoborazziGradleRootProject(testProjectDir).appModule.apply {
-      val output = generateReport(BuildType.BuildAndFail).output
-
-      assert(output.contains("pass --result-dir")) { output }
     }
   }
 

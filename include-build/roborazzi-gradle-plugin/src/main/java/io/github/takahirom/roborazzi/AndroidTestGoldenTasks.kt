@@ -511,14 +511,14 @@ internal fun clearPulledRoborazziOutput(additionalTestOutputDir: File) {
 }
 
 /** The attributes of [path] itself, not of what a link points to, or null when it does not exist. */
-private fun readAttributesOrNull(path: Path): BasicFileAttributes? =
+internal fun readAttributesOrNull(path: Path): BasicFileAttributes? =
   try {
     Files.readAttributes(path, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
   } catch (e: NoSuchFileException) {
     null
   }
 
-private fun deleteWithoutFollowingLinks(root: Path) {
+internal fun deleteWithoutFollowingLinks(root: Path) {
   // walkFileTree follows no link: it visits a link as a file.
   Files.walkFileTree(root, object : SimpleFileVisitor<Path>() {
     override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {

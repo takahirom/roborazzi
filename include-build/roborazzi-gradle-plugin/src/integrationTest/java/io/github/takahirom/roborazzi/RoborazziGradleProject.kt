@@ -102,7 +102,7 @@ class AppModule(val rootProject: RoborazziGradleRootProject, val testProjectDir:
     buildType: BuildType = BuildType.Build,
     vararg additionalParameters: String
   ): BuildResult {
-    return runTask("generateRoborazziReport", buildType, arrayOf(ANDROID_RUNTIME_EXPERIMENTAL_ENABLED, *additionalParameters))
+    return runTask("generateRoborazziDebugAndroidTestReport", buildType, arrayOf(ANDROID_RUNTIME_EXPERIMENTAL_ENABLED, *additionalParameters))
   }
 
   /** Lists the tasks the connected test of the debug variant would run, without running them. */

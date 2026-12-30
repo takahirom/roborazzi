@@ -16,12 +16,7 @@ import org.gradle.api.Task
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.ProjectLayout
 import org.gradle.api.model.ObjectFactory
-import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.Internal
-import org.gradle.api.tasks.Optional
-import org.gradle.api.tasks.OutputDirectory
-import org.gradle.api.tasks.PathSensitive
-import org.gradle.api.tasks.PathSensitivity
 import org.gradle.language.base.plugins.LifecycleBasePlugin.VERIFICATION_GROUP
 import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.TaskProvider
@@ -29,65 +24,8 @@ import org.gradle.api.tasks.UntrackedTask
 import org.gradle.api.tasks.options.Option
 import java.io.File
 import java.io.FileNotFoundException
+import java.io.IOException
 import javax.inject.Inject
-
-/**
- * Builds the HTML report from a directory of Roborazzi result JSON files that
- * a Gradle test task did not produce, such as the results of tests that ran on
- * an Android runtime (a device or an emulator).
- *
- * The report links to the images by the paths written in the JSON files, so
- * those paths must be absolute and readable from the machine running Gradle.
- * The task reports every JSON file directly in [resultDir]: point the tests at a fresh
- * results directory, or clear it, before each run.
- */
-@ExperimentalRoborazziApi
-@UntrackedTask(because = "The images the report links to are outside the task's inputs")
-abstract class GenerateRoborazziReportTask @Inject constructor(
-  objects: ObjectFactory,
-  private val layout: ProjectLayout,
-) : DefaultTask() {
-  /** The directory that holds the result JSON files. */
-  @get:InputDirectory
-  @get:PathSensitive(PathSensitivity.RELATIVE)
-  @get:Optional
-  val resultDir: DirectoryProperty = objects.directoryProperty()
-
-  /** The directory to write index.html and its assets into. */
-  @get:OutputDirectory
-  val reportDir: DirectoryProperty = objects.directoryProperty()
-
-  /**
-   * Sets [resultDir]; a relative path is resolved against the directory of the
-   * project that owns this task, so name the task with its project path, such as
-   * `:app:generateRoborazziReport`.
-   */
-  @Option(
-    option = "result-dir",
-    description = "The directory that holds the result JSON files, absolute or relative to this project's directory"
-  )
-  fun setResultDirPath(path: String) {
-    if (path.isBlank()) {
-      throw GradleException("Roborazzi: --result-dir is blank; pass the directory that holds the result JSON files")
-    }
-    resultDir.set(layout.projectDirectory.dir(path))
-  }
-
-  @TaskAction
-  fun generate() {
-    if (!resultDir.isPresent) {
-      throw GradleException("Roborazzi: set resultDir, or pass --result-dir, to generate a report")
-    }
-    val resultDirFile = resultDir.get().asFile
-    // Results are written flat; subdirectories may hold other JSON files, such as UI tree sidecars.
-    val jsonFiles = resultDir.get().asFileTree.matching { it.include("*.json") }.files.sorted()
-    if (jsonFiles.isEmpty()) {
-      throw GradleException("Roborazzi: no result JSON files in $resultDirFile")
-    }
-    val results = jsonFiles.map(::readReportResult).sortedBy(CaptureResult::goldenFile)
-    writeReport(results, reportDir.get().asFile)
-  }
-}
 
 /**
  * Builds the HTML report of an Android test variant after its connected test task, from the
@@ -101,11 +39,15 @@ abstract class GenerateRoborazziReportTask @Inject constructor(
  * on a path that only one machine can read, and shows what each device produced.
  * When no device wrote results, as in a project that uses Roborazzi only in unit tests, the task
  * removes an earlier report and writes none.
+ *
+ * With [resultDir], the task reads the results there instead, for tests that ran outside the
+ * connected test task, such as with `am instrument`. The report is written to the same place.
  */
 @ExperimentalRoborazziApi
 @UntrackedTask(because = "Its input is whatever the connected test task pulled from the devices")
 abstract class GenerateRoborazziAndroidTestReportTask @Inject constructor(
   objects: ObjectFactory,
+  private val layout: ProjectLayout,
 ) : DefaultTask() {
   /** Where AGP pulls the additional test output of each device. */
   @get:Internal
@@ -126,20 +68,67 @@ abstract class GenerateRoborazziAndroidTestReportTask @Inject constructor(
   @get:Internal
   val reportDir: DirectoryProperty = objects.directoryProperty()
 
+  /**
+   * The directory to read the result JSON files from instead of [additionalTestOutputDir]. Only
+   * the files directly in it are read, and the report links to the images by the paths written in
+   * them, so those paths must be absolute and readable from the machine running Gradle.
+   */
+  @get:Internal
+  val resultDir: DirectoryProperty = objects.directoryProperty()
+
+  /**
+   * Sets [resultDir]; a relative path is resolved against the directory of the project that owns
+   * this task, so name the task with its project path, such as
+   * `:app:generateRoborazziDebugAndroidTestReport`.
+   */
+  @Option(
+    option = "result-dir",
+    description = "The directory the result JSON files are read from when the tests ran outside the connected test task, " +
+      "absolute or relative to this project's directory"
+  )
+  fun setResultDirPath(path: String) {
+    if (path.isBlank()) {
+      throw GradleException("Roborazzi: --result-dir is blank; pass the directory that holds the result JSON files")
+    }
+    resultDir.set(layout.projectDirectory.dir(path))
+  }
+
   @TaskAction
   fun generate() {
     val reportDirFile = reportDir.get().asFile
-    // First, so that a run without results or with an unreadable one does not leave an earlier run's report.
-    if (!reportDirFile.deleteRecursively()) {
-      throw GradleException("Roborazzi: the report of an earlier run in $reportDirFile could not be deleted")
+    val resultDirFile = resultDir.orNull?.asFile
+    if (resultDirFile != null && isIn(resultDirFile, reportDirFile)) {
+      throw GradleException("Roborazzi: $resultDirFile is in $reportDirFile, which is cleared for the report; move the results elsewhere")
     }
+    // First, so that a run without results or with an unreadable one does not leave an earlier run's report.
+    try {
+      val reportPath = reportDirFile.toPath()
+      if (readAttributesOrNull(reportPath) != null) deleteWithoutFollowingLinks(reportPath)
+    } catch (e: IOException) {
+      throw GradleException("Roborazzi: the report of an earlier run in $reportDirFile could not be deleted", e)
+    }
+    if (resultDirFile != null) {
+      writeReport(resultsIn(resultDirFile), reportDirFile)
+    } else {
+      writeReportOfPulledResults(reportDirFile)
+    }
+  }
+
+  private fun resultsIn(resultDir: File): List<CaptureResult> {
+    // Results are written flat; subdirectories may hold other JSON files, such as UI tree sidecars.
+    val jsonFiles = jsonFilesDirectlyIn(resultDir)
+    if (jsonFiles.isEmpty()) {
+      throw GradleException("Roborazzi: no result JSON files in $resultDir")
+    }
+    return jsonFiles.map(::readReportResult).sortedBy(CaptureResult::goldenFile)
+  }
+
+  private fun writeReportOfPulledResults(reportDirFile: File) {
     val jsonFilesByDevice = additionalTestOutputDir.get().asFile.listFiles().orEmpty()
       .filter(File::isDirectory)
       .sorted()
       .flatMap { deviceDir ->
-        File(deviceDir, RoborazziReportConst.ANDROID_TEST_RESULT_DIR_PATH).listFiles { file -> file.isFile && file.extension == "json" }
-          .orEmpty()
-          .sorted()
+        jsonFilesDirectlyIn(File(deviceDir, RoborazziReportConst.ANDROID_TEST_RESULT_DIR_PATH))
           .map { jsonFile -> deviceDir to jsonFile }
       }
     if (jsonFilesByDevice.isEmpty()) {
@@ -234,7 +223,7 @@ internal fun registerAndroidTestReportTask(
     GenerateRoborazziAndroidTestReportTask::class.java
   ) { task ->
     task.group = VERIFICATION_GROUP
-    task.description = "Builds the Roborazzi HTML report from the results of connected${variantSlug}."
+    task.description = "Builds the Roborazzi HTML report from the results of connected${variantSlug}, or of --result-dir."
     task.additionalTestOutputDir.convention(project.layout.buildDirectory.dir(androidTestAdditionalOutputPath(androidTestName)))
     task.reportDir.convention(project.layout.buildDirectory.dir("reports/roborazzi/$androidTestName"))
     task.referenceImageDir.set(copyTask.flatMap { it.referenceImageDir })
@@ -248,6 +237,14 @@ internal fun registerAndroidTestReportTask(
     if (task.name == connectedTaskName) task.finalizedBy(reportTask)
   }
 }
+
+/** Whether [file] is in [dir] by its path, which may go through a link, or by where it really is. */
+private fun isIn(file: File, dir: File): Boolean =
+  file.absoluteFile.normalize().startsWith(dir.absoluteFile.normalize()) ||
+    file.canonicalFile.startsWith(dir.canonicalFile)
+
+private fun jsonFilesDirectlyIn(dir: File): List<File> =
+  dir.listFiles { file -> file.isFile && file.extension == "json" }.orEmpty().sorted()
 
 private fun Task.readReportResult(jsonFile: File): CaptureResult {
   val result = try {
