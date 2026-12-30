@@ -2576,12 +2576,37 @@ cannot be reused; the reference images of instrumented tests are kept apart from
 it as an Android runtime, so recording, comparing and verifying work with its `apksim --instrument`, but it is
 not part of Roborazzi's tests. If something does not work there, please file an issue.
 
+The Gradle tasks that run connected tests, such as `recordRoborazziDebugAndroidTest`, do not work with it
+[for now](https://github.com/aglose/apksim/blob/v0.111.0/runtime/src/main/java/dev/apksim/LiveInstrumentation.java#L145):
+they run no tests ("Starting 0 tests"). Build the APKs, run the tests with `apksim --instrument` from the project's
+root directory, and then build the report:
+
+```bash
+./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+
+# Remove the results of the last run, so that they are not in the report
+rm -rf build/test-results/roborazzi/results
+apksim --headless \
+  --instrument app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk \
+  -e roborazzi.androidRuntime.experimental.enabled true -e roborazzi.test.record true \
+  app/build/outputs/apk/debug/app-debug.apk
+
+./gradlew :app:generateRoborazziDebugAndroidTestReport --result-dir="$PWD/build/test-results/roborazzi/results"
+```
+
+- To compare or verify, pass `roborazzi.test.compare` or `roborazzi.test.verify` instead of `roborazzi.test.record`.
+- Roborazzi's Gradle settings, such as `outputDir`, do not apply to this run: by default the images are in
+  `build/outputs/roborazzi/`. To use another directory, such as one you keep in Git, set
+  `JAVA_TOOL_OPTIONS="-Droborazzi.output.dir=<outputDir>/debugAndroidTest"` with an absolute path when you run `apksim`.
+- A library module has no app APK: pass its test APK in both places.
+
 ## Without connected tests
 
 When the tests run outside Gradle, such as with `am instrument`, pass the arguments the plugin would
 pass: `roborazzi.androidRuntime.experimental.enabled`, without which Roborazzi reads no argument, and the task
 type. Set the directories with system properties in the test, and build the report with
-`generateRoborazziReport`. The example below keeps the reference images in the app's storage on the device.
+`generateRoborazziDebugAndroidTestReport --result-dir`, which reads the results from that directory. Connected
+tests do not need it, as they build the report themselves. The example below keeps the reference images in the app's storage on the device.
 The reference images in the test APK are used only for a capture in the directory under
 `additionalTestOutputDir`, which `am instrument` does not set unless you pass it, and nothing copies
 a recorded reference image back into the project:
@@ -2603,17 +2628,19 @@ adb shell am instrument -w \
   -e class com.example.ScreenshotTest \
   com.example.test/androidx.test.runner.AndroidJUnitRunner
 
-./gradlew :app:generateRoborazziReport --result-dir=<directory with the result JSON files>
+./gradlew :app:generateRoborazziDebugAndroidTestReport --result-dir=<directory with the result JSON files>
 ```
 
 - `--result-dir` is absolute or relative to the project directory, so name the task with its project
-  path, such as `:app:generateRoborazziReport`.
+  path, such as `:app:generateRoborazziDebugAndroidTestReport`.
 - The task reads the JSON files directly in that directory, not in its subdirectories, and fails when
   there are none. Clear the directory before each run, or old results stay in the report.
 - The report links to the images by the paths in the JSON files, so they must be absolute and
   readable from the machine running Gradle. On apksim the paths are host paths and work as they are;
   on an emulator or a real device, `adb pull` the files and rewrite the paths first.
-- The report is written to `app/build/reports/roborazzi-generated/index.html`.
+- The report is written to the same place as after connected tests,
+  `app/build/reports/roborazzi/debugAndroidTest/index.html`. That directory is cleared first, so keep the
+  results and images outside it.
 
 ### Reference images in the app's storage
 

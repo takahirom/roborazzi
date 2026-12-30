@@ -70,17 +70,11 @@ public abstract class io/github/takahirom/roborazzi/GenerateComposePreviewRobole
 }
 
 public abstract class io/github/takahirom/roborazzi/GenerateRoborazziAndroidTestReportTask : org/gradle/api/DefaultTask {
-	public fun <init> (Lorg/gradle/api/model/ObjectFactory;)V
+	public fun <init> (Lorg/gradle/api/model/ObjectFactory;Lorg/gradle/api/file/ProjectLayout;)V
 	public final fun generate ()V
 	public final fun getAdditionalTestOutputDir ()Lorg/gradle/api/file/DirectoryProperty;
 	public final fun getComparisonImageDir ()Lorg/gradle/api/file/DirectoryProperty;
 	public final fun getReferenceImageDir ()Lorg/gradle/api/file/DirectoryProperty;
-	public final fun getReportDir ()Lorg/gradle/api/file/DirectoryProperty;
-}
-
-public abstract class io/github/takahirom/roborazzi/GenerateRoborazziReportTask : org/gradle/api/DefaultTask {
-	public fun <init> (Lorg/gradle/api/model/ObjectFactory;Lorg/gradle/api/file/ProjectLayout;)V
-	public final fun generate ()V
 	public final fun getReportDir ()Lorg/gradle/api/file/DirectoryProperty;
 	public final fun getResultDir ()Lorg/gradle/api/file/DirectoryProperty;
 	public final fun setResultDirPath (Ljava/lang/String;)V
