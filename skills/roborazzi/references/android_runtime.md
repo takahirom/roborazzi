@@ -360,25 +360,26 @@ it as an Android runtime, so recording, comparing and verifying work with its `a
 not part of Roborazzi's tests. If something does not work there, please file an issue.
 
 The Gradle tasks that run connected tests, such as `recordRoborazziDebugAndroidTest`, do not work with it: they
-run no tests ("Starting 0 tests"). Build the APKs, run the tests with `apksim --instrument`, and then build the report:
+run no tests ("Starting 0 tests"). Build the APKs, run the tests with `apksim --instrument` from the project's root
+directory, and then build the report:
 
 ```bash
 ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
 
-mkdir -p build/apksim
-apksim --headless --test-outputs "$PWD/build/apksim" \
+# Remove the results of the last run, so that they are not in the report
+rm -rf build/test-results/roborazzi/results
+apksim --headless \
   --instrument app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk \
   -e roborazzi.androidRuntime.experimental.enabled true -e roborazzi.test.record true \
-  -e additionalTestOutputDir "$PWD/build/apksim" \
   app/build/outputs/apk/debug/app-debug.apk
 
-./gradlew :app:generateRoborazziDebugAndroidTestReport --result-dir="$PWD/build/apksim/roborazzi/results"
+./gradlew :app:generateRoborazziDebugAndroidTestReport --result-dir="$PWD/build/test-results/roborazzi/results"
 ```
 
-- To compare or verify, first copy the recorded images from `build/apksim/roborazzi/outputs/` to
-  `app/build/outputs/roborazzi/debugAndroidTest/` and build the APKs again, as the test APK carries the reference
-  images. Then pass `roborazzi.test.compare` or `roborazzi.test.verify` instead of `roborazzi.test.record`.
-- Clear `build/apksim` before each run, or old results stay in the report.
+- To compare or verify, pass `roborazzi.test.compare` or `roborazzi.test.verify` instead of `roborazzi.test.record`.
+- Roborazzi's Gradle settings, such as `outputDir`, do not apply to this run: by default the images are in
+  `build/outputs/roborazzi/`. To use another directory, such as one you keep in Git, set
+  `JAVA_TOOL_OPTIONS="-Droborazzi.output.dir=<outputDir>/debugAndroidTest"` with an absolute path when you run `apksim`.
 - A library module has no app APK: pass its test APK in both places.
 
 ## Without connected tests
