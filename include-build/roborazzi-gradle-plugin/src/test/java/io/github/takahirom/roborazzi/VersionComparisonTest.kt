@@ -2,7 +2,9 @@ package io.github.takahirom.roborazzi
 
 import org.junit.Test
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 
@@ -48,6 +50,24 @@ class VersionComparisonTest(private val testCase: VersionComparisonTestCase) {
             testCase.expected, 
             isVersionLessThan(testCase.current, testCase.required)
         )
+    }
+}
+
+class IsPlainVersionTest {
+
+    @Test
+    fun `plain versions can be compared`() {
+        listOf("0.10.0", "0.10", "0.10.0-alpha01", "1.0.0").forEach {
+            assertTrue(it, isPlainVersion(it))
+        }
+    }
+
+    // https://github.com/takahirom/roborazzi/issues/753
+    @Test
+    fun `placeholders, dynamic versions and ranges cannot be compared`() {
+        listOf("_", "0.+", "+", "latest.release", "[0.10.0,)", "(0.9.0,0.11.0]", "").forEach {
+            assertFalse(it, isPlainVersion(it))
+        }
     }
 }
 

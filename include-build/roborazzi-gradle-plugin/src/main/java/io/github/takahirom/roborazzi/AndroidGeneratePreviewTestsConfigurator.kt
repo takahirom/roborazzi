@@ -349,6 +349,15 @@ internal fun verifyComposablePreviewScannerVersion(
       return
     }
 
+    // The real version is only known after resolution, so skip these for the same reason.
+    if (!isPlainVersion(declaredVersion)) {
+      project.logger.debug(
+        "Roborazzi: ComposablePreviewScanner version check skipped because '$declaredVersion' is not a plain version. " +
+        "Please ensure you are using version $MIN_COMPOSABLE_PREVIEW_SCANNER_VERSION or higher."
+      )
+      return
+    }
+
     if (isVersionLessThan(declaredVersion, MIN_COMPOSABLE_PREVIEW_SCANNER_VERSION)) {
       error(
         "Roborazzi: ComposablePreviewScanner version $MIN_COMPOSABLE_PREVIEW_SCANNER_VERSION or higher is required. " +
@@ -359,6 +368,13 @@ internal fun verifyComposablePreviewScannerVersion(
     }
   }
 }
+
+/**
+ * Returns false for placeholders (`_` of refreshVersions), dynamic versions (`0.+`,
+ * `latest.release`) and ranges (`[0.10.0,)`), which don't tell which version will be used.
+ */
+internal fun isPlainVersion(version: String): Boolean =
+  version.firstOrNull()?.isDigit() == true && !version.endsWith("+")
 
 internal fun isVersionLessThan(currentVersion: String, requiredVersion: String): Boolean {
   val (currentNums, currentQualifier) = parseVersion(currentVersion)
