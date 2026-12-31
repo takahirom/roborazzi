@@ -109,6 +109,17 @@ class GeneratePreviewTestTest {
     }
   }
 
+  // https://github.com/takahirom/roborazzi/issues/753
+  // The declared version doesn't tell which version is used, so it must not be treated as too old.
+  @Test
+  fun whenComposablePreviewScannerVersionIsNotPlainAndRecordRunImagesShouldBeRecorded() {
+    RoborazziGradleRootProject(testProjectDir).previewModule.apply {
+      buildGradle.composablePreviewScannerVersion = "[0.9.1,0.11.0]"
+      record()
+      checkHasImages()
+    }
+  }
+
   // https://github.com/takahirom/roborazzi/issues/1007
   // ComposablePreview.invoke() returns a generic R since 0.10.0 instead of Unit,
   // which changes its JVM descriptor.
