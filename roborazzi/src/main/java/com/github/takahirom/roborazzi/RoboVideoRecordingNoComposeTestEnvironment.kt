@@ -300,6 +300,7 @@ internal fun recordVideoWithClock(
   capturedViews: () -> List<View> = ::windowRoots,
   rootComponentForFrame: () -> RoboComponent,
 ) {
+  requireAwtRuntime("Recording a video")
   roborazziOptions.requireNoFailOnNoLabelForFrames()
   val renderThreadClock = RenderThreadClock.forThisRecording(roborazziOptions)
   recordRoboVideoToFile(
@@ -325,7 +326,7 @@ internal fun recordVideoWithClock(
             canvas.release()
             throw e
           }
-          onCanvas(canvas)
+          onCanvas(canvas.requireAwtRoboCanvas("Recording a video"))
         }
       )
     },

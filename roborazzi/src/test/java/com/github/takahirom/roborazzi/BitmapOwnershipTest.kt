@@ -43,7 +43,7 @@ class BitmapOwnershipTest {
 
     capture(component, options) { canvas ->
       assertTrue(bitmap.isRecycled)
-      retainedCanvas = canvas
+      retainedCanvas = canvas as AwtRoboCanvas
     }
 
     try {
@@ -60,7 +60,7 @@ class BitmapOwnershipTest {
     val bitmap = requireNotNull(component.image)
     lateinit var retainedCanvas: AwtRoboCanvas
 
-    capture(component, dumpOptions) { retainedCanvas = it }
+    capture(component, dumpOptions) { retainedCanvas = it as AwtRoboCanvas }
 
     try {
       assertFalse(bitmap.isRecycled)

@@ -7,6 +7,7 @@ import android.content.res.Configuration
 import android.graphics.*
 import android.os.Build
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
 import android.view.PixelCopy
 import android.view.SurfaceView
@@ -139,15 +140,9 @@ private fun SurfaceView.generateBitmapFromSurfaceViewPixelCopy(
   destBitmap: Bitmap,
   bitmapFuture: ResolvableFuture<Bitmap>
 ) {
-  val onCopyFinished =
-    PixelCopy.OnPixelCopyFinishedListener { result ->
-      if (result == PixelCopy.SUCCESS) {
-        bitmapFuture.set(destBitmap)
-      } else {
-        bitmapFuture.setException(RuntimeException(String.format("PixelCopy failed: %d", result)))
-      }
-    }
-  PixelCopy.request(this, null, destBitmap, onCopyFinished, handler)
+  requestPixelCopy(robolectricHandler = handler, destBitmap = destBitmap, bitmapFuture = bitmapFuture) { listener, listenerHandler ->
+    PixelCopy.request(this, null, destBitmap, listener, listenerHandler)
+  }
 }
 
 internal fun View.generateBitmapFromDraw(
@@ -193,19 +188,51 @@ internal fun Window.generateBitmapFromPixelCopy(
   destBitmap: Bitmap,
   bitmapFuture: ResolvableFuture<Bitmap>
 ) {
-  val onCopyFinished =
-    PixelCopy.OnPixelCopyFinishedListener { result ->
+  requestPixelCopy(
+    robolectricHandler = Handler(Looper.getMainLooper()),
+    destBitmap = destBitmap,
+    bitmapFuture = bitmapFuture,
+  ) { listener, listenerHandler ->
+    PixelCopy.request(this, boundsInWindow, destBitmap, listener, listenerHandler)
+  }
+}
+
+/**
+ * Requests a PixelCopy and completes [bitmapFuture] from its listener.
+ *
+ * The caller waits on the future (see [fetchImage]), and on an Android runtime it often waits on the
+ * main thread, such as inside an Espresso ViewAction. A listener posted to the main looper would then
+ * never run, so there the listener runs on its own thread, which quits after the copy.
+ * Robolectric's PixelCopy calls the listener before returning, so the main looper is fine there.
+ */
+@OptIn(InternalRoborazziApi::class)
+@SuppressWarnings("NewApi")
+private fun requestPixelCopy(
+  robolectricHandler: Handler,
+  destBitmap: Bitmap,
+  bitmapFuture: ResolvableFuture<Bitmap>,
+  request: (PixelCopy.OnPixelCopyFinishedListener, Handler) -> Unit,
+) {
+  val listenerThread = if (isOnAndroidRuntime()) {
+    HandlerThread("roborazzi-pixel-copy").apply { start() }
+  } else {
+    null
+  }
+  val listener = PixelCopy.OnPixelCopyFinishedListener { result ->
+    try {
       if (result == PixelCopy.SUCCESS) {
         bitmapFuture.set(destBitmap)
       } else {
         bitmapFuture.setException(RuntimeException(String.format("PixelCopy failed: %d", result)))
       }
+    } finally {
+      listenerThread?.quitSafely()
     }
-  PixelCopy.request(
-    this,
-    boundsInWindow,
-    destBitmap,
-    onCopyFinished,
-    Handler(Looper.getMainLooper())
-  )
+  }
+  try {
+    request(listener, listenerThread?.let { Handler(it.looper) } ?: robolectricHandler)
+  } catch (e: Throwable) {
+    listenerThread?.quitSafely()
+    throw e
+  }
 }

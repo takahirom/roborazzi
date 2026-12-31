@@ -77,8 +77,14 @@ fun writeUiTreeDumpIfEnabled(
 
     // Other capture types, such as Dump, lay the screenshot out with other content, so
     // boxes drawn at the UI coordinates would land in the wrong place.
-    val annotatable = roborazziOptions.captureType is RoborazziOptions.CaptureType.Screenshot
-    if (dumpOptions.annotateImage && !annotatable) {
+    val onAndroidRuntime = isOnAndroidRuntime()
+    if (dumpOptions.annotateImage && onAndroidRuntime) {
+      // Drawing annotations needs java.awt, which an Android runtime does not have.
+      roborazziDebugLog { "Annotated image skipped: not supported on an Android runtime" }
+    }
+    val annotatable = roborazziOptions.captureType is RoborazziOptions.CaptureType.Screenshot &&
+      !onAndroidRuntime
+    if (dumpOptions.annotateImage && !onAndroidRuntime && !annotatable) {
       roborazziDebugLog {
         "Annotated image skipped: it is only drawn for CaptureType.Screenshot, " +
           "not ${roborazziOptions.captureType::class.simpleName}"
