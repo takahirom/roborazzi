@@ -65,6 +65,7 @@ dependencies {
   implementation(libs.androidx.compose.ui)
   implementation(libs.androidx.compose.ui.tooling)
   implementation(libs.androidx.compose.runtime)
+  implementation("me.saket.touchrobot:touchrobot-core:0.1.0")
   // PreviewWrapper/PreviewWrapperProvider requires Compose UI 1.11+.
   // This raises the androidx.compose.ui artifacts in this module only.
   implementation("androidx.compose.ui:ui-tooling-preview:1.11.4")
