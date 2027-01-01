@@ -3,6 +3,8 @@ package com.github.takahirom.preview.tests
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,17 +56,20 @@ fun PreviewTouchRobotWave() {
       draw(path, 1200.milliseconds)
     }
   }
-  Canvas(
-    Modifier
-      .size(300.dp, 200.dp)
-      .onGloballyPositioned { canvasBounds = it.boundsInWindow().roundToIntRect() }
-      .background(Color.White)
-      .pointerInput(Unit) {
-        detectDragGestures(onDragStart = { ink += it }) { change, _ -> ink += change.position }
+  // Fill the window: touch-robot shows the finger in a window of this preview's size, which would
+  // be centered on the screen, away from the line, if it were smaller.
+  Box(Modifier.fillMaxSize().background(Color.White)) {
+    Canvas(
+      Modifier
+        .size(300.dp, 200.dp)
+        .onGloballyPositioned { canvasBounds = it.boundsInWindow().roundToIntRect() }
+        .pointerInput(Unit) {
+          detectDragGestures(onDragStart = { ink += it }) { change, _ -> ink += change.position }
+        }
+    ) {
+      for (i in 1 until ink.size) {
+        drawLine(Color.Black, ink[i - 1], ink[i], 3.dp.toPx(), StrokeCap.Round)
       }
-  ) {
-    for (i in 1 until ink.size) {
-      drawLine(Color.Black, ink[i - 1], ink[i], 3.dp.toPx(), StrokeCap.Round)
     }
   }
 }
