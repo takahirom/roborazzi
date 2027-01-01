@@ -1,5 +1,6 @@
 package io.github.takahirom.roborazzi
 
+import com.github.takahirom.roborazzi.RoborazziProblemSeverity
 import com.android.build.api.dsl.CommonExtension
 import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
 import com.android.build.api.variant.AndroidComponentsExtension
@@ -23,7 +24,8 @@ internal object AndroidRoborazziConfigurator {
     project: Project,
     extension: RoborazziExtension,
     configureRoborazziTasks: (variantName: String, testTaskName: String) -> Unit,
-    findTestTaskProvider: (testTaskName: String) -> TaskCollection<Test>
+    findTestTaskProvider: (testTaskName: String) -> TaskCollection<Test>,
+    problemSeverities: Map<String, RoborazziProblemSeverity>
   ) {
     val componentsExtension = project.extensions.getByType(ApplicationAndroidComponentsExtension::class.java)
     componentsExtension.configureComponents(
@@ -31,12 +33,14 @@ internal object AndroidRoborazziConfigurator {
       extension = extension,
       useTestVariantName = false,
       configureRoborazziTasks = configureRoborazziTasks,
-      findTestTaskProvider = findTestTaskProvider
+      findTestTaskProvider = findTestTaskProvider,
+      problemSeverities = problemSeverities
     )
     verifyGenerateComposePreviewRobolectricTestsForAndroid(
       project = project,
       androidExtension = project.extensions.getByType(CommonExtension::class.java),
-      extension = extension.generateComposePreviewRobolectricTests
+      extension = extension.generateComposePreviewRobolectricTests,
+      problemSeverities = problemSeverities
     )
   }
 
@@ -44,7 +48,8 @@ internal object AndroidRoborazziConfigurator {
     project: Project,
     extension: RoborazziExtension,
     configureRoborazziTasks: (variantName: String, testTaskName: String) -> Unit,
-    findTestTaskProvider: (testTaskName: String) -> TaskCollection<Test>
+    findTestTaskProvider: (testTaskName: String) -> TaskCollection<Test>,
+    problemSeverities: Map<String, RoborazziProblemSeverity>
   ) {
     val componentsExtension = project.extensions.getByType(LibraryAndroidComponentsExtension::class.java)
     componentsExtension.configureComponents(
@@ -52,12 +57,14 @@ internal object AndroidRoborazziConfigurator {
       extension = extension,
       useTestVariantName = false,
       configureRoborazziTasks = configureRoborazziTasks,
-      findTestTaskProvider = findTestTaskProvider
+      findTestTaskProvider = findTestTaskProvider,
+      problemSeverities = problemSeverities
     )
     verifyGenerateComposePreviewRobolectricTestsForAndroid(
       project = project,
       androidExtension = project.extensions.getByType(CommonExtension::class.java),
-      extension = extension.generateComposePreviewRobolectricTests
+      extension = extension.generateComposePreviewRobolectricTests,
+      problemSeverities = problemSeverities
     )
   }
 
@@ -65,7 +72,8 @@ internal object AndroidRoborazziConfigurator {
     project: Project,
     extension: RoborazziExtension,
     configureRoborazziTasks: (variantName: String, testTaskName: String) -> Unit,
-    findTestTaskProvider: (testTaskName: String) -> TaskCollection<Test>
+    findTestTaskProvider: (testTaskName: String) -> TaskCollection<Test>,
+    problemSeverities: Map<String, RoborazziProblemSeverity>
   ) {
     // Since AGP 8.10+, AndroidComponentsExtension can be used with com.android.kotlin.multiplatform.library
     // Note: This plugin uses a single-variant architecture (no build types or product flavors)
@@ -75,7 +83,8 @@ internal object AndroidRoborazziConfigurator {
       extension = extension,
       useTestVariantName = true,
       configureRoborazziTasks = configureRoborazziTasks,
-      findTestTaskProvider = findTestTaskProvider
+      findTestTaskProvider = findTestTaskProvider,
+      problemSeverities = problemSeverities
     )
 
     // Get KotlinMultiplatformAndroidLibraryTarget from KotlinMultiplatformExtension
@@ -95,7 +104,8 @@ internal object AndroidRoborazziConfigurator {
           project = project,
           kmpTarget = androidTarget,
           extension = extension.generateComposePreviewRobolectricTests,
-          testTaskProvider = testTaskProvider
+          testTaskProvider = testTaskProvider,
+          problemSeverities = problemSeverities
         )
       }
     }
@@ -106,7 +116,8 @@ internal object AndroidRoborazziConfigurator {
     extension: RoborazziExtension,
     useTestVariantName: Boolean,
     configureRoborazziTasks: (variantName: String, testTaskName: String) -> Unit,
-    findTestTaskProvider: (testTaskName: String) -> TaskCollection<Test>
+    findTestTaskProvider: (testTaskName: String) -> TaskCollection<Test>,
+    problemSeverities: Map<String, RoborazziProblemSeverity>
   ) {
     onVariants { variant ->
       // AGP 9.0: unitTest is now on HasUnitTest interface, not Variant
@@ -117,7 +128,8 @@ internal object AndroidRoborazziConfigurator {
         project = project,
         variant = variant,
         extension = extension.generateComposePreviewRobolectricTests,
-        testTaskProvider = findTestTaskProvider(testTaskName)
+        testTaskProvider = findTestTaskProvider(testTaskName),
+        problemSeverities = problemSeverities
       )
 
       // e.g. testDebugUnitTest -> recordRoborazziDebug

@@ -663,12 +663,19 @@ abstract class RoborazziPlugin : Plugin<Project> {
       verifyAndRecordTaskProvider.configure { it.dependsOn(testTaskProvider) }
     }
 
+    // Read at configuration time (a Gradle property is a Configuration Cache input) and passed
+    // on as a plain Map, so no Project reference is captured.
+    val problemSeverities = RoborazziProblems.parseSeverities(
+      project.providers.gradlePropertiesPrefixedBy("roborazzi").get()
+    )
+
     project.pluginManager.withPlugin("com.android.application") {
       AndroidRoborazziConfigurator.configureAndroidApplication(
         project = project,
         extension = extension,
         configureRoborazziTasks = ::configureRoborazziTasks,
-        findTestTaskProvider = { testTaskName -> findTestTaskProvider(Test::class, testTaskName) }
+        findTestTaskProvider = { testTaskName -> findTestTaskProvider(Test::class, testTaskName) },
+        problemSeverities = problemSeverities
       )
     }
     project.pluginManager.withPlugin("com.android.library") {
@@ -676,7 +683,8 @@ abstract class RoborazziPlugin : Plugin<Project> {
         project = project,
         extension = extension,
         configureRoborazziTasks = ::configureRoborazziTasks,
-        findTestTaskProvider = { testTaskName -> findTestTaskProvider(Test::class, testTaskName) }
+        findTestTaskProvider = { testTaskName -> findTestTaskProvider(Test::class, testTaskName) },
+        problemSeverities = problemSeverities
       )
     }
     project.pluginManager.withPlugin("com.android.kotlin.multiplatform.library") {
@@ -684,7 +692,8 @@ abstract class RoborazziPlugin : Plugin<Project> {
         project = project,
         extension = extension,
         configureRoborazziTasks = ::configureRoborazziTasks,
-        findTestTaskProvider = { testTaskName -> findTestTaskProvider(Test::class, testTaskName) }
+        findTestTaskProvider = { testTaskName -> findTestTaskProvider(Test::class, testTaskName) },
+        problemSeverities = problemSeverities
       )
     }
     fun computeVariantName(targetName: String, testRunName: String): String {
