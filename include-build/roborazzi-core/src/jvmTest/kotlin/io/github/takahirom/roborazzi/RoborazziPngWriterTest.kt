@@ -124,7 +124,7 @@ class RoborazziPngWriterTest {
     }
     withPngProperty(null) { file ->
       JvmImageIoFormat().awtImageWriter.write(file, emptyMap(), image)
-      assertFalse(parallel.contentEquals(file.readBytes()), "Unset, the JDK writer should be used")
+      assertContentEquals(parallel, file.readBytes())
     }
     withPngProperty(" Roborazzi ") { file ->
       JvmImageIoFormat().awtImageWriter.write(file, emptyMap(), image)
