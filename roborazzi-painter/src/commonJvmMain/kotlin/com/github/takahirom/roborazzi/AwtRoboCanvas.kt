@@ -49,6 +49,9 @@ class AwtRoboCanvas private constructor(
     filled = true,
   )
 
+  /** A filled canvas that outputs [image] itself, uncropped, at resize scale 1.0. */
+  internal constructor(image: BufferedImage) : this(image, filled = true)
+
   override val width: Int get() = bufferedImage.width
   override val height: Int get() = bufferedImage.height
   override val croppedWidth: Int get() = croppedImage.width
@@ -357,10 +360,10 @@ class AwtRoboCanvas private constructor(
         override val diffImage: BufferedImage,
       ) : ComparisonCanvasParameters {
         override val comparisonImageWidth: Int
-          get() = goldenCanvas.width + newCanvas.width + diffImage.width
+          get() = goldenCanvas.width + newImage.width + diffImage.width
 
         override val comparisonImageHeight: Int
-          get() = goldenCanvas.height.coerceAtLeast(newCanvas.height)
+          get() = goldenCanvas.height.coerceAtLeast(newImage.height)
       }
 
       companion object {
@@ -435,33 +438,35 @@ class AwtRoboCanvas private constructor(
           comparisonImageGraphics.stroke = BasicStroke(1F)
           comparisonImageGraphics.color = Color(0x33777777, true)
           comparisonCanvasParameters.smallLineSpaceDp?.let { smallSpaceDp ->
-            for (y in 0 until comparisonImageHeight step (smallSpaceDp * oneDpPx).toInt()) {
+            val smallSpace = (smallSpaceDp * oneDpPx).toInt().coerceAtLeast(1)
+            for (y in 0 until comparisonImageHeight step smallSpace) {
               comparisonImageGraphics.drawLine(0, y, comparisonImageWidth, y)
             }
-            for (x in 0 until (margin + referenceImage.width) step (smallSpaceDp * oneDpPx).toInt()) {
+            for (x in 0 until (margin + referenceImage.width) step smallSpace) {
               comparisonImageGraphics.drawLine(x, 0, x, comparisonImageHeight)
             }
-            for (x in (margin + referenceImage.width) until (margin + referenceImage.width + newImage.width) step (smallSpaceDp * oneDpPx).toInt()) {
+            for (x in (margin + referenceImage.width) until (margin + referenceImage.width + newImage.width) step smallSpace) {
               comparisonImageGraphics.drawLine(x, 0, x, comparisonImageHeight)
             }
-            for (x in (margin + referenceImage.width + newImage.width) until comparisonImageWidth step (smallSpaceDp * oneDpPx).toInt()) {
+            for (x in (margin + referenceImage.width + newImage.width) until comparisonImageWidth step smallSpace) {
               comparisonImageGraphics.drawLine(x, 0, x, comparisonImageHeight)
             }
           }
 
           comparisonImageGraphics.color = Color(0x99777777.toInt(), true)
           comparisonCanvasParameters.bigLineSpaceDp?.let { bigSpaceDp ->
-            for (y in 0 until comparisonImageHeight step (bigSpaceDp * oneDpPx).toInt()) {
+            val bigSpace = (bigSpaceDp * oneDpPx).toInt().coerceAtLeast(1)
+            for (y in 0 until comparisonImageHeight step bigSpace) {
               comparisonImageGraphics.drawLine(0, y, comparisonImageWidth, y)
             }
 
-            for (x in 0 until (margin + referenceImage.width) step (bigSpaceDp * oneDpPx).toInt()) {
+            for (x in 0 until (margin + referenceImage.width) step bigSpace) {
               comparisonImageGraphics.drawLine(x, 0, x, comparisonImageHeight)
             }
-            for (x in (margin + referenceImage.width) until (margin + referenceImage.width + newImage.width) step (bigSpaceDp * oneDpPx).toInt()) {
+            for (x in (margin + referenceImage.width) until (margin + referenceImage.width + newImage.width) step bigSpace) {
               comparisonImageGraphics.drawLine(x, 0, x, comparisonImageHeight)
             }
-            for (x in (margin + referenceImage.width + newImage.width) until comparisonImageWidth step (bigSpaceDp * oneDpPx).toInt()) {
+            for (x in (margin + referenceImage.width + newImage.width) until comparisonImageWidth step bigSpace) {
               comparisonImageGraphics.drawLine(x, 0, x, comparisonImageHeight)
             }
           }

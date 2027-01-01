@@ -164,7 +164,7 @@ fun processOutputImageAndReportWithDefaults(
             newCanvas = actualCanvas as AwtRoboCanvas,
             newCanvasResize = resizeScale,
             bufferedImageType = bufferedImageType,
-            oneDpPx = density?.run { 1.dp.toPx() },
+            oneDpPx = density?.run { (1.dp.toPx() * resizeScale).toFloat() },
             comparisonComparisonStyle = roborazziOptions.compareOptions.comparisonStyle,
           )
       )

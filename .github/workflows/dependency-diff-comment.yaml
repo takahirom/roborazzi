@@ -1,71 +1,99 @@
 name: Dependency Diff Comment
 
 on:
-  workflow_run:
+  workflow_run: # zizmor: ignore[dangerous-triggers] runs only for PRs from this repository
     workflows: ["Dependency Diff Report"]
     types:
       - completed
+
+permissions: { }
 
 jobs:
   comment-dependency-diff:
     if: >
       github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.conclusion == 'success'
 
     runs-on: ubuntu-latest
 
     permissions:
-      actions: read
-      contents: write
-      pull-requests: write
+      actions: read # for downloading artifacts
+      pull-requests: write # for creating a comment on pull requests
     env:
       LOG_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}
     steps:
       - name: Download PR number artifact
-        uses: dawidd6/action-download-artifact@268677152d06ba59fcec7a7f0b5d961b6ccd7e1e # v2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: pr
-          run_id: ${{ github.event.workflow_run.id }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
 
       - name: Get pull request number
         id: get-pr-number
         run: |
           set -euo pipefail
-          PR_NUMBER="$(tr -d '\r\n' < NR)"
+          PR_NUMBER="$(cat NR)"
+          PR_NUMBER="${PR_NUMBER%$'\r'}"
           if ! [[ "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
             echo "Invalid PR number: '$PR_NUMBER'" >&2
             exit 1
           fi
-          printf 'PR_NUMBER=%s\n' "$PR_NUMBER" >> "$GITHUB_ENV"
+          printf 'pr-number=%s\n' "$PR_NUMBER" >> "$GITHUB_OUTPUT"
 
       - name: Download dependency diff artifacts
-        uses: dawidd6/action-download-artifact@268677152d06ba59fcec7a7f0b5d961b6ccd7e1e # v2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dependency-diff
-          run_id: ${{ github.event.workflow_run.id }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
           path: dependency-diff
 
       - name: Process dependency diff reports
         id: process-diff
+        shell: bash
         run: |
-          report_library_exists_diff=$(grep 'exists-diff=' dependency-diff/report-library.txt | cut -d'=' -f2)
-          report_plugin_exists_diff=$(grep 'exists-diff=' dependency-diff/report-plugin.txt | cut -d'=' -f2)
+          set -euo pipefail
+          # Accept only "exists-diff=true" or "exists-diff=false", byte for byte, with at most
+          # the one trailing LF the producer writes. Anything else, including a missing report,
+          # counts as no diff.
+          matches() {
+            cmp -s "$1" <(printf '%s' "$2") || cmp -s "$1" <(printf '%s\n' "$2")
+          }
+          exists_diff() {
+            local report="$1"
+            if [ -f "$report" ]; then
+              if matches "$report" 'exists-diff=true'; then
+                echo true
+                return
+              fi
+              if matches "$report" 'exists-diff=false'; then
+                echo false
+                return
+              fi
+            fi
+            echo "::warning::Unexpected content in $report; treating it as no diff" >&2
+            echo false
+          }
+          library="$(exists_diff dependency-diff/report-library.txt)"
+          plugin="$(exists_diff dependency-diff/report-plugin.txt)"
 
-          echo "report_library_exists_diff=$report_library_exists_diff" >> $GITHUB_ENV
-          echo "report_plugin_exists_diff=$report_plugin_exists_diff" >> $GITHUB_ENV
+          printf 'library-exists-diff=%s\n' "$library" >> "$GITHUB_OUTPUT"
+          printf 'plugin-exists-diff=%s\n' "$plugin" >> "$GITHUB_OUTPUT"
 
       - name: Comment on PR for library
-        if: env.report_library_exists_diff == 'true' || failure()
-        uses: yumemi-inc/comment-pull-request@v1
+        if: steps.process-diff.outputs.library-exists-diff == 'true' || failure()
+        uses: yumemi-inc/comment-pull-request@83a841f3afaa3e2f5cd5e8b4b6a6e743e75894d6 # v1.5.0
         with:
-          pull-request-number: ${{ env.PR_NUMBER }}
+          pull-request-number: ${{ steps.get-pr-number.outputs.pr-number }}
           comment: ':warning: There are differences in library dependencies. See details [here](${{ env.LOG_URL }}).'
           comment-if-failure: ':exclamation: Report workflow failed. See details [here](${{ env.LOG_URL }}).'
 
       - name: Comment on PR for plugin
-        if: env.report_plugin_exists_diff == 'true' || failure()
-        uses: yumemi-inc/comment-pull-request@v1
+        if: steps.process-diff.outputs.plugin-exists-diff == 'true' || failure()
+        uses: yumemi-inc/comment-pull-request@83a841f3afaa3e2f5cd5e8b4b6a6e743e75894d6 # v1.5.0
         with:
-          pull-request-number: ${{ env.PR_NUMBER }}
+          pull-request-number: ${{ steps.get-pr-number.outputs.pr-number }}
           comment: ':warning: There are differences in plugin dependencies. See details [here](${{ env.LOG_URL }}).'
           comment-if-failure: ':exclamation: Report workflow failed. See details [here](${{ env.LOG_URL }}).'

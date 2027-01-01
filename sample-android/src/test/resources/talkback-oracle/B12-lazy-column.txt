@@ -1,0 +1,32 @@
+# TalkBack 16.0.0.738667889, API 36, recorded by scripts/talkback-oracle/record.py
+# One line per focus stop: spoken text, then | and the hint if TalkBack gives one
+1. Item 0, In list | Double-tap to activate
+2. Item 1 | Double-tap to activate
+3. Item 2 | Double-tap to activate
+4. Item 3 | Double-tap to activate
+5. Item 4 | Double-tap to activate
+6. Item 5 | Double-tap to activate
+7. Item 6 | Double-tap to activate
+8. Item 7 | Double-tap to activate
+9. Item 8 | Double-tap to activate
+10. Item 9 | Double-tap to activate
+11. Item 10 | Double-tap to activate
+12. Item 11 | Double-tap to activate
+13. Item 12 | Double-tap to activate
+14. Item 13 | Double-tap to activate
+15. Item 14 | Double-tap to activate
+16. Item 15 | Double-tap to activate
+17. Item 16 | Double-tap to activate
+18. Item 17 | Double-tap to activate
+19. Item 18 | Double-tap to activate
+20. Item 19 | Double-tap to activate
+21. Item 20 | Double-tap to activate
+22. Item 21 | Double-tap to activate
+23. Item 22 | Double-tap to activate
+24. Item 23 | Double-tap to activate
+25. Item 24 | Double-tap to activate
+26. Item 25 | Double-tap to activate
+27. Item 26 | Double-tap to activate
+28. Item 27 | Double-tap to activate
+29. Item 28 | Double-tap to activate
+30. Item 29 | Double-tap to activate

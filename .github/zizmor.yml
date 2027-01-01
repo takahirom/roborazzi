@@ -1,0 +1,5 @@
+rules:
+  self-repository:
+    # actionlint 1.7.12 and other tools don't accept the $/ syntax yet.
+    # Revisit when they do.
+    disable: true

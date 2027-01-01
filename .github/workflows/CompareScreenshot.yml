@@ -23,13 +23,14 @@ jobs:
 
     permissions:
       contents: read # for clone
-      actions: write # for upload-artifact
+      actions: read # for downloading the base screenshots
       checks: read # for wait-on-check-action
 
     steps:
       - name: Checkout base branch
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ github.base_ref }}
       - name: Set up JDK 17
         uses: actions/setup-java@0ab4596768b603586c0de567f2430c30f5b0d2b0 # v3.13.0
@@ -37,35 +38,24 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Get base branch HEAD commit
+        id: get_base_branch_head
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: echo "sha=$(git rev-parse "origin/$BASE_REF")" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
         with:
           gradle-version: wrapper
 
-      # Robolectric downloads android-all jars into ~/.m2 at test runtime, which
-      # setup-gradle does not cache. Restore them so each run does not fetch them
-      # again. The jars do not depend on the OS, so every job shares one entry,
-      # keyed only by the Robolectric versions; the Actions cache is near its
-      # 10GB limit. Only the main run of test.yaml's `test` job saves it, as it
-      # runs the tests of every module and so fetches every jar the others need.
-      - name: Compute Robolectric cache key
-        id: robolectric-key
-        run: echo "key=robolectric-$(grep -E '^robolectric(-android-all)? = ' gradle/libs.versions.toml | shasum -a 256 | cut -c1-16)" >> "$GITHUB_OUTPUT"
-
-      - name: Restore Robolectric jars
-        id: robolectric-cache
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ~/.m2/repository/org/robolectric
-          key: ${{ steps.robolectric-key.outputs.key }}
-          restore-keys: |
-            robolectric-
-      - name: Get base branch HEAD commit
-        id: get_base_branch_head
-        run: echo "sha=$(git rev-parse origin/${{ github.base_ref }})" >> "$GITHUB_OUTPUT"
-
-      - name: Checkout
-        uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
+      - name: Set up Robolectric SDK cache
+        uses: ./.github/actions/setup-robolectric-cache
 
       # Bounded, fail-fast wait: for stacked PRs the base is another feature
       # branch, and a force-push there supersedes/cancels its StoreScreenshot
@@ -85,7 +75,7 @@ jobs:
           repo-token: ${{ github.token }}
           wait-interval: 10
 
-      - uses: dawidd6/action-download-artifact@268677152d06ba59fcec7a7f0b5d961b6ccd7e1e # v2
+      - uses: dawidd6/action-download-artifact@a92c7ae74cf1df8810783758581e485ac3aaa309 # v28
         continue-on-error: true
         with:
           name: screenshot
@@ -122,16 +112,6 @@ jobs:
           path: |
             **/build/test-results
           retention-days: 30
-
-      - name: Save PR number
-        if: ${{ github.event_name == 'pull_request' }}
-        run: |
-          mkdir -p ./pr
-          echo ${{ github.event.number }} > ./pr/NR
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: pr
-          path: pr/
 
       - name: Robolectric jar cache size
         if: ${{ always() }}

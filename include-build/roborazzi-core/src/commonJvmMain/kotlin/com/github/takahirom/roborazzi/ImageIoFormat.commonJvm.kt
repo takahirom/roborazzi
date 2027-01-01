@@ -88,7 +88,11 @@ data class JvmImageIoFormat(
       writer.dispose()
     }
   },
-  val awtImageLoader: AwtImageLoader = AwtImageLoader { ImageIO.read(it) }
+  val awtImageLoader: AwtImageLoader = AwtImageLoader { file ->
+    requireNotNull(ImageIO.read(file)) {
+      "Failed to read the file at ${file.path} as an image. Please check the file or the environment. This issue could occur if you are using Git LFS and it is not set up correctly."
+    }
+  }
 ) : ImageIoFormat
 
 
@@ -203,17 +207,16 @@ fun ImageWriter.writeMetadata(
 }
 
 @Suppress("UNCHECKED_CAST")
-private fun getImageWriterFromSystemClassLoader(mimeType: String): ImageWriter {
+private fun findImageWriterFromSystemClassLoader(mimeType: String): ImageWriter? {
   val systemCL = ClassLoader.getSystemClassLoader()
   val imageIOClass = systemCL.loadClass("javax.imageio.ImageIO")
   val method = imageIOClass.getMethod("getImageWritersByMIMEType", String::class.java)
   val iterator = method.invoke(null, mimeType) as Iterator<ImageWriter>
-  return if (iterator.hasNext()) {
-    iterator.next()
-  } else {
-    throw IllegalArgumentException("No ImageWriter found for MIME type: $mimeType")
-  }
+  return if (iterator.hasNext()) iterator.next() else null
 }
+
+private const val WebPDependencyMessage =
+  "Add testImplementation(\"io.github.darkxanter:webp-imageio:0.3.3\") to use this"
 
 /**
  * Add testImplementation("io.github.darkxanter:webp-imageio:0.3.3") to use this
@@ -224,7 +227,9 @@ private fun losslessWebPWriter(): AwtImageWriter =
     // with multiple SDK configurations. Each SDK sandbox has its own classloader,
     // but by using system classloader, the WebPWriter is shared across all sandboxes.
     // See: https://github.com/takahirom/roborazzi/issues/771
-    val writer: ImageWriter = getImageWriterFromSystemClassLoader("image/webp")
+    // ImageIO has no WebP writer of its own, so there is none without the dependency.
+    val writer: ImageWriter = findImageWriterFromSystemClassLoader("image/webp")
+      ?: throw IllegalStateException(WebPDependencyMessage)
     try {
       val writeParam = writer.defaultWriteParam
       writeParam.compressionMode = ImageWriteParam.MODE_EXPLICIT
@@ -248,7 +253,7 @@ private fun losslessWebPWriter(): AwtImageWriter =
         writer.write(null, IIOImage(bufferedImage, null, null), writeParam)
       }
     } catch (e: NoClassDefFoundError) {
-      throw IllegalStateException("Add testImplementation(\"io.github.darkxanter:webp-imageio:0.3.0\") to use this")
+      throw IllegalStateException(WebPDependencyMessage)
     } finally {
       writer.dispose()
     }

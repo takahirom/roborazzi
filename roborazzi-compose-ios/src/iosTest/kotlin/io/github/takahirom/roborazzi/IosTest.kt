@@ -210,6 +210,40 @@ class IosTest {
     compare.release()
   }
 
+  @OptIn(ExperimentalTestApi::class)
+  @Test
+  fun gridComparisonImageIsResizedOnce() {
+    val baseDir = resolveAbsolutePath(
+      NSTemporaryDirectory() + "roborazzi-ios-resize-${NSProcessInfo.processInfo.systemUptime}"
+    ).trimEnd('/')
+    val goldenPath = "$baseDir/ios_resize.png"
+    var density = 0F
+    listOf(
+      Color.Red to RoborazziTaskType.Record,
+      Color.Blue to RoborazziTaskType.Compare,
+    ).forEach { (color, taskType) ->
+      runComposeUiTest {
+        setContent { Box(modifier = Modifier.background(color).size(50.dp)) }
+        density = onRoot().fetchSemanticsNode().layoutInfo.density.density
+        onRoot().captureRoboImage(
+          composeUiTest = this,
+          filePath = goldenPath,
+          roborazziOptions = options(taskType, "$baseDir/compare").copy(
+            recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.5),
+          ),
+        )
+      }
+    }
+
+    val (goldenWidth, goldenHeight) = pngPixelSize(goldenPath)!!
+    // The 16dp margin on each side is at half size, like the images.
+    val margins = (16 * density * 0.5F).toInt() * 2
+    assertEquals(
+      goldenWidth * 3 + margins to goldenHeight + margins,
+      pngPixelSize("$baseDir/compare/ios_resize_compare.png"),
+    )
+  }
+
   /**
    * With [UiTreeDumpOptions] enabled, the iOS capture path writes a
    * `.uitree.json` sidecar AND (by default) an annotated Set-of-Mark

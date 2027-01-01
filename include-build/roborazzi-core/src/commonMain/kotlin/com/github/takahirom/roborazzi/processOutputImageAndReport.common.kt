@@ -1,8 +1,6 @@
 package com.github.takahirom.roborazzi
 
 import com.dropbox.differ.ImageComparator
-import com.dropbox.differ.Image
-import com.dropbox.differ.Mask
 import kotlinx.io.files.Path
 
 fun interface EmptyCanvasFactory {
@@ -26,6 +24,10 @@ fun interface CanvasFactoryFromPath {
   ): RoboCanvas
 }
 
+/**
+ * Creates the `_compare` image. The returned canvas is saved as is, so apply `resizeScale` to the
+ * new image here.
+ */
 fun interface ComparisonCanvasFactory {
   operator fun invoke(
     goldenRoboCanvas: RoboCanvas,
@@ -46,7 +48,8 @@ internal val roborazziReservedGoldenFileSuffixes: List<String> = listOf("_compar
  * Throws [IllegalArgumentException] when [goldenFilePath]'s name ends with a
  * suffix reserved by Roborazzi (see [roborazziReservedGoldenFileSuffixes]).
  */
-internal fun validateGoldenFileNameOrThrow(goldenFilePath: String) {
+@InternalRoborazziApi
+fun validateGoldenFileNameOrThrow(goldenFilePath: String) {
   roborazziReservedGoldenFileSuffixes.forEach {
     if (goldenFilePath.nameWithoutExtension.endsWith(it)) {
       throw IllegalArgumentException("The file name should not end with $it because it is reserved for Roborazzi")
@@ -110,7 +113,11 @@ fun processOutputImageAndReport(
       var diffPercentage: Float? = null
 
       val compareOptions = roborazziOptions.compareOptions
-      val changed = if (height == goldenRoboCanvas.height && width == goldenRoboCanvas.width) {
+      val changed = if (!isGoldenFilePresent) {
+        // Comparing with the empty canvas would treat a fully transparent image as unchanged.
+        roborazziReportLog("${goldenFilePath.name} The golden image does not exist")
+        true
+      } else if (height == goldenRoboCanvas.height && width == goldenRoboCanvas.width) {
         val comparisonResult: ImageComparator.ComparisonResult =
           newRoboCanvas.differ(
             other = goldenRoboCanvas,
@@ -141,7 +148,8 @@ fun processOutputImageAndReport(
         comparisonCanvas
           .save(
             path = comparisonFilePath,
-            resizeScale = resizeScale,
+            // The comparison canvas is composed of images that are already resized.
+            resizeScale = 1.0,
             contextData = contextData,
             imageIoFormat = recordOptions.imageIoFormat,
           )
@@ -235,21 +243,12 @@ fun processOutputImageAndReport(
     }
   } else {
     // roborazzi.record is checked before
-    // The pixels are compared first: they are what usually changes, and the context data is only
-    // read for an image that would otherwise be skipped.
-    val unchanged = roborazziRecordSkipSavingUnchangedImage() &&
-      isIdenticalToGolden(newRoboCanvas, goldenFilePath, roborazziOptions, canvasFactoryFromFile) &&
-      !roborazziEmbeddedContextDataDiffers(goldenFilePath, contextData)
-    if (unchanged) {
-      roborazziReportLog("${goldenFilePath.name} is unchanged from the existing image. Skipped saving it.")
-    } else {
-      newRoboCanvas.save(
-        path = goldenFilePath,
-        resizeScale = resizeScale,
-        contextData = contextData,
-        imageIoFormat = recordOptions.imageIoFormat,
-      )
-    }
+    newRoboCanvas.save(
+      path = goldenFilePath,
+      resizeScale = resizeScale,
+      contextData = contextData,
+      imageIoFormat = recordOptions.imageIoFormat,
+    )
     // The recording task type writes the golden, which is also the annotated
     // image's source.
     reportActualImageWritten(true)
@@ -264,68 +263,6 @@ fun processOutputImageAndReport(
         contextData = contextData,
       ),
       roborazziTaskType = taskType
-    )
-  }
-}
-
-private fun isIdenticalToGolden(
-  newRoboCanvas: RoboCanvas,
-  goldenFilePath: String,
-  roborazziOptions: RoborazziOptions,
-  canvasFactoryFromFile: CanvasFactoryFromPath,
-): Boolean {
-  if (!roborazziFileExists(goldenFilePath)) return false
-  val recordOptions = roborazziOptions.recordOptions
-  val resizeScale = recordOptions.resizeScale
-  val goldenRoboCanvas = try {
-    canvasFactoryFromFile(goldenFilePath, recordOptions.pixelBitConfig.toBufferedImageType())
-  } catch (e: Exception) {
-    // Recording overwrites the golden anyway, so an unreadable golden is simply rewritten.
-    roborazziReportLog("${goldenFilePath.name} could not be read for the identical check: $e")
-    return false
-  }
-  try {
-    val width = (newRoboCanvas.croppedWidth * resizeScale).toInt()
-    val height = (newRoboCanvas.croppedHeight * resizeScale).toInt()
-    if (goldenRoboCanvas.width != width || goldenRoboCanvas.height != height) return false
-    val result = newRoboCanvas.differ(
-      other = goldenRoboCanvas,
-      resizeScale = resizeScale,
-      imageComparator = FirstDifferenceImageComparator,
-    )
-    return result.pixelDifferences == 0
-  } finally {
-    goldenRoboCanvas.release()
-  }
-}
-
-/**
- * Reports whether two images have any differing pixel, stopping at the first one found.
- *
- * Deciding whether to skip a write only needs to know if the images are identical, so counting
- * every differing pixel as [com.dropbox.differ.SimpleImageComparator] does would waste a full scan
- * on every changed image. Pixels are read through [Image.getPixel], so they are equal exactly when
- * a zero-distance comparison would treat them as equal (for example, transparent pixels whose
- * color channels differ). The reported [ImageComparator.ComparisonResult.pixelDifferences] is 1
- * when any pixel differs, not the number of differing pixels.
- */
-internal object FirstDifferenceImageComparator : ImageComparator {
-  override fun compare(left: Image, right: Image, diff: Mask?): ImageComparator.ComparisonResult {
-    val width = left.width
-    val height = left.height
-    val differs = right.width != width || right.height != height || run {
-      for (y in 0 until height) {
-        for (x in 0 until width) {
-          if (left.getPixel(x, y) != right.getPixel(x, y)) return@run true
-        }
-      }
-      false
-    }
-    return ImageComparator.ComparisonResult(
-      pixelDifferences = if (differs) 1 else 0,
-      pixelCount = width * height,
-      width = width,
-      height = height,
     )
   }
 }
@@ -352,7 +289,8 @@ private fun resolveOutputPath(directoryPath: String, fileName: String): String {
  * subdirectory is empty and the result is byte-for-byte identical to the previous
  * leaf-name behavior.
  */
-private fun resolveComparisonImagePath(
+@InternalRoborazziApi
+fun resolveComparisonImagePath(
   compareOutputDirectoryPath: String,
   goldenFilePath: String,
   suffix: String,

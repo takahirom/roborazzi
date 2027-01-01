@@ -1,0 +1,8 @@
+# TalkBack 16.0.0.738667889, API 36, recorded by scripts/talkback-oracle/record.py
+# One line per focus stop: spoken text, then | and the hint if TalkBack gives one
+1. Alpha one
+2. Alpha two
+3. Alpha three
+4. View middle
+5. Beta one
+6. Beta two

@@ -150,7 +150,7 @@ fun SemanticsNodeInteraction.captureRoboImage(
           // was saved at resizeScale so the compare sections stay aligned.
           newCanvasResize = resizeScale,
           useGrid = grid != null,
-          oneDpPx = oneDpPx,
+          oneDpPx = (oneDpPx * resizeScale).toFloat(),
           bigLineSpaceDp = grid?.bigLineSpaceDp,
           smallLineSpaceDp = grid?.smallLineSpaceDp,
           hasLabel = grid?.hasLabel ?: true,
