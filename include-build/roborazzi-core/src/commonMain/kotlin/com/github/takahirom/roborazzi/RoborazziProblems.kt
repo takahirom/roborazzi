@@ -47,9 +47,35 @@ object RoborazziProblems {
   val ComposePreviewRenderScaleMismatch: RoborazziProblem =
     RoborazziProblem("composePreview.renderScaleMismatch", RoborazziProblemSeverity.Error)
 
+  /**
+   * `roborazzi-junit-platform-reporting` is used, but Gradle is older than 9.4, so screenshots are
+   * not attached to the test report.
+   */
+  val JUnitPlatformReportingOldGradle: RoborazziProblem =
+    RoborazziProblem("junitPlatformReporting.oldGradle", RoborazziProblemSeverity.Error)
+
+  /**
+   * `roborazzi-junit-platform-reporting` is used, but the Test task does not run on the JUnit
+   * Platform, so its engine never runs.
+   */
+  val JUnitPlatformReportingNotJUnitPlatform: RoborazziProblem =
+    RoborazziProblem("junitPlatformReporting.notJUnitPlatform", RoborazziProblemSeverity.Error)
+
+  /** The stock `junit-vintage` engine runs alongside `roborazzi-vintage`, so every test runs twice. */
+  val JUnitPlatformReportingDoubleExecution: RoborazziProblem =
+    RoborazziProblem("junitPlatformReporting.doubleExecution", RoborazziProblemSeverity.Error)
+
+  /** The engine filters of the Test task leave `roborazzi-vintage` out, so it never runs. */
+  val JUnitPlatformReportingEngineNotSelected: RoborazziProblem =
+    RoborazziProblem("junitPlatformReporting.engineNotSelected", RoborazziProblemSeverity.Error)
+
   /** Every problem, so that a typo in an ID is reported wherever the setting is read. */
   val all: List<RoborazziProblem> = listOf(
     ComposePreviewRenderScaleMismatch,
+    JUnitPlatformReportingOldGradle,
+    JUnitPlatformReportingNotJUnitPlatform,
+    JUnitPlatformReportingDoubleExecution,
+    JUnitPlatformReportingEngineNotSelected,
   )
 
   /** The Gradle property that sets the severity of [problem], such as `roborazzi.problemSeverity.<id>`. */
