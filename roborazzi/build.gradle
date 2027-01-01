@@ -22,6 +22,8 @@ dependencies {
   compileOnly libs.androidx.compose.ui.test
   compileOnly libs.androidx.compose.ui.test.junit4
   compileOnly libs.androidx.recyclerview
+  // The accessibility legend calls AccessibilityNodeInfoCompat.getStateDescription (core 1.5.0+)
+  compileOnly libs.androidx.core.ktx
 
   compileOnly libs.robolectric
   api libs.dropbox.differ
