@@ -154,8 +154,8 @@ class VideoClockTest {
       file = File(temporaryFolder.root, "setup.gif"),
       videoOptions = RoboVideoOptions(fps = 10, settleTimeoutMillis = 0),
       roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record),
-      // Less than a step of 100ms.
-      setup = { ShadowLooper.idleMainLooper(70, TimeUnit.MILLISECONDS) },
+      // Short enough that the clock does not count as far ahead, which would hide the time.
+      setup = { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS) },
     ) {
       val start = SystemClock.uptimeMillis()
       delay(100)
