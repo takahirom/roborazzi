@@ -7,7 +7,7 @@ publication androidRelease
     exclusion org.jetbrains.kotlin:kotlin-stdlib-common
     exclusion org.jetbrains.kotlin:kotlin-test-common
     exclusion org.jetbrains.kotlin:kotlin-test-annotations-common
-  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.7.3 scope=runtime
+  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.8.1 scope=runtime
     exclusion org.jetbrains.kotlin:kotlin-stdlib-common
     exclusion org.jetbrains.kotlin:kotlin-test-common
     exclusion org.jetbrains.kotlin:kotlin-test-annotations-common
