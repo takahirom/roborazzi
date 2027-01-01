@@ -1,0 +1,32 @@
+plugins {
+  id 'com.android.library'
+  id 'org.jetbrains.kotlin.android'
+  id 'org.jetbrains.kotlin.plugin.compose'
+}
+
+if (System.getenv("INTEGRATION_TEST") != "true") {
+  pluginManager.apply("com.vanniktech.maven.publish")
+}
+
+// TODO: Use build-logic
+apply from: rootProject.file('gradle/android.gradle')
+android.namespace 'com.github.takahirom.roborazzi.compose.dynamiccolor'
+
+dependencies {
+  api project(':roborazzi')
+  api project(':roborazzi-compose')
+  implementation(libs.material.color.utilities) {
+    exclude group: "dev.drewhamilton.poko"
+  }
+
+  compileOnly libs.androidx.compose.runtime
+  compileOnly libs.robolectric
+
+  testImplementation libs.junit
+  testImplementation libs.robolectric
+  testImplementation libs.androidx.compose.runtime
+  testImplementation libs.androidx.compose.foundation
+  testImplementation libs.androidx.compose.ui.tooling.preview
+  testImplementation libs.androidx.compose.ui.test.junit4
+  testImplementation libs.androidx.test.core.ktx
+}

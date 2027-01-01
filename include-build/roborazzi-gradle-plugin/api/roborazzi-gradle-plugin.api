@@ -46,6 +46,7 @@ public abstract class io/github/takahirom/roborazzi/GenerateComposePreviewRobole
 	public fun <init> ()V
 	public final fun generateTests ()V
 	public abstract fun getAnnotationFilter ()Lorg/gradle/api/provider/Property;
+	public abstract fun getEnableDynamicColor ()Lorg/gradle/api/provider/Property;
 	public abstract fun getGeneratedTestClassCount ()Lorg/gradle/api/provider/Property;
 	public abstract fun getIncludePrivatePreviews ()Lorg/gradle/api/provider/Property;
 	public abstract fun getOutputDir ()Lorg/gradle/api/file/DirectoryProperty;

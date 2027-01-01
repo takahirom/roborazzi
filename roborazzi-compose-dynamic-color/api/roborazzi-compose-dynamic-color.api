@@ -1,0 +1,41 @@
+public final class com/github/takahirom/roborazzi/RoborazziComposeDynamicColorKt {
+	public static final fun wallpaper (Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;I)Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;
+}
+
+public final class com/github/takahirom/roborazzi/RoborazziComposeWallpaperOption : com/github/takahirom/roborazzi/RoborazziComposeSetupOption {
+	public static final field $stable I
+	public fun <init> (I)V
+	public fun configure (Lcom/github/takahirom/roborazzi/RoborazziComposeSetupOption$ConfigBuilder;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public class com/github/takahirom/roborazzi/RoborazziShadowDynamicColorResources : org/robolectric/shadows/ShadowResources {
+	public static final field $stable I
+	public static final field Companion Lcom/github/takahirom/roborazzi/RoborazziShadowDynamicColorResources$Companion;
+	public fun <init> ()V
+	public fun getColor (I)I
+	public fun getColor (ILandroid/content/res/Resources$Theme;)I
+	public fun getValue (ILandroid/util/TypedValue;Z)V
+}
+
+public final class com/github/takahirom/roborazzi/RoborazziShadowDynamicColorResources$Companion {
+	public final fun resolveDynamicColor (I)Ljava/lang/Integer;
+}
+
+public class com/github/takahirom/roborazzi/RoborazziShadowDynamicColorResources$Theme {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun resolveAttribute (ILandroid/util/TypedValue;Z)Z
+}
+
+public final class com/github/takahirom/roborazzi/dynamiccolor/DynamicColorShadowProvider : org/robolectric/internal/ShadowProvider {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun getProvidedPackageNames ()[Ljava/lang/String;
+	public fun getShadows ()Ljava/util/Collection;
+	public final fun reset ()V
+	public fun reset (Lorg/robolectric/internal/ClassTracker;)V
+}
+

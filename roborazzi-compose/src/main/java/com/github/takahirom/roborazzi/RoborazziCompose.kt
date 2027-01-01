@@ -80,7 +80,8 @@ fun captureRoboImage(
  *
  * Environment changes (qualifiers, font scale) made by the options are restored and the
  * scenario is closed after [block] returns or throws, and `afterCapture()` of the options runs
- * even when [block] fails.
+ * even when [block] fails. Cleanups registered by setup options run after the scenario is closed,
+ * also when setup or scenario creation fails.
  */
 @InternalRoborazziApi
 fun runWithRoborazziComposeActivity(
@@ -95,14 +96,15 @@ fun runWithRoborazziComposeActivity(
   val savedFontScale = RuntimeEnvironment.getFontScale()
   try {
     // Apply the environment before launch; changing it afterwards recreates the Activity.
-    roborazziComposeOptions.applySetup()
-    launchRoborazziActivity(roborazziComposeOptions) { activityScenario ->
-      val configuredContent =
-        roborazziComposeOptions.configuredAfterSetup(activityScenario) { content() }
-      try {
-        block(activityScenario, configuredContent)
-      } finally {
-        roborazziComposeOptions.afterCapture()
+    roborazziComposeOptions.withSetup {
+      launchRoborazziActivity(roborazziComposeOptions) { activityScenario ->
+        val configuredContent =
+          roborazziComposeOptions.configuredAfterSetup(activityScenario) { content() }
+        try {
+          block(activityScenario, configuredContent)
+        } finally {
+          roborazziComposeOptions.afterCapture()
+        }
       }
     }
   } finally {

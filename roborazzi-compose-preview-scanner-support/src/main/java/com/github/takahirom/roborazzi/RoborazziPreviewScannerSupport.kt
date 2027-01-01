@@ -73,11 +73,11 @@ fun createRoborazziPreviewConfigurationRule(
             android.content.res.Resources.getSystem().configuration
           )
           RenderScaleVerification.expect(declaredScale())
-          testParameter.preview.toRoborazziComposeOptions(
+          val previewOptions = testParameter.preview.toRoborazziComposeOptions(
             testParameter.preview.effectiveRenderScale(tester.options().renderScale),
             testParameter.renderScaleBaseConfiguration
-          ).applySetup()
-          base.evaluate()
+          )
+          previewOptions.withSetup { base.evaluate() }
         } finally {
           testParameter.renderScaleBaseConfiguration = null
           RenderScaleVerification.clearExpectation()
@@ -306,6 +306,7 @@ private fun ComposablePreview<AndroidPreviewInfo>.toRoborazziComposeOptions(
     locale(previewInfo.locale)
     uiMode(previewInfo.uiMode)
     fontScale(previewInfo.fontScale)
+    wallpaper(this@toRoborazziComposeOptions)
 
     /*
     We don't specify `inspectionMode` by default.
@@ -315,6 +316,28 @@ private fun ComposablePreview<AndroidPreviewInfo>.toRoborazziComposeOptions(
 
     inspectionMode(true)
      */
+  }
+}
+
+// Matches androidx.compose.ui.tooling.preview.Wallpapers.NONE (-1) without requiring ui-tooling-preview.
+private const val WALLPAPER_NONE = -1
+
+@OptIn(ExperimentalRoborazziApi::class)
+private fun RoborazziComposeOptions.Builder.wallpaper(
+  preview: ComposablePreview<AndroidPreviewInfo>,
+) {
+  val wallpaper = preview.previewInfo.wallpaper
+  if (wallpaper == WALLPAPER_NONE) return
+  try {
+    wallpaper(wallpaper)
+  } catch (e: NoClassDefFoundError) {
+    throw IllegalStateException(
+      "Preview ${preview.declaringClass}.${preview.methodName} sets wallpaper=$wallpaper, " +
+        "which requires the opt-in 'io.github.takahirom.roborazzi:roborazzi-compose-dynamic-color' " +
+        "dependency. Add `testImplementation(\"io.github.takahirom.roborazzi:roborazzi-compose-dynamic-color:<version>\")` " +
+        "to your build.gradle.",
+      e,
+    )
   }
 }
 

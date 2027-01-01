@@ -165,6 +165,10 @@ abstract class GenerateComposePreviewRobolectricTestsTask : DefaultTask() {
   @ExperimentalRoborazziApi
   abstract val annotationFilter: Property<AnnotationFilter>
 
+  @get:Input
+  @ExperimentalRoborazziApi
+  abstract val enableDynamicColor: Property<Boolean>
+
   @TaskAction
   @OptIn(ExperimentalRoborazziApi::class)
   fun generateTests() {
@@ -198,6 +202,7 @@ abstract class GenerateComposePreviewRobolectricTestsTask : DefaultTask() {
         "$key = $value"
       } + ")"
     val testerQualifiedClassNameString = testerQualifiedClassName.get()
+    val enableDynamicColorShadows = enableDynamicColor.getOrElse(false)
 
     if (testClassCount == 1) {
       generateTestClass(
@@ -210,6 +215,7 @@ abstract class GenerateComposePreviewRobolectricTestsTask : DefaultTask() {
         robolectricConfigString = robolectricConfigString,
         testerQualifiedClassNameString = testerQualifiedClassNameString,
         renderScale = scale,
+        enableDynamicColorShadows = enableDynamicColorShadows,
         shardIndex = null,
         totalShards = 1
       )
@@ -225,6 +231,7 @@ abstract class GenerateComposePreviewRobolectricTestsTask : DefaultTask() {
           robolectricConfigString = robolectricConfigString,
           testerQualifiedClassNameString = testerQualifiedClassNameString,
           renderScale = scale,
+          enableDynamicColorShadows = enableDynamicColorShadows,
           shardIndex = shardIndex,
           totalShards = testClassCount
         )
@@ -242,6 +249,7 @@ abstract class GenerateComposePreviewRobolectricTestsTask : DefaultTask() {
     robolectricConfigString: String,
     testerQualifiedClassNameString: String,
     renderScale: Double,
+    enableDynamicColorShadows: Boolean,
     shardIndex: Int?,
     totalShards: Int
   ) {
@@ -251,6 +259,14 @@ abstract class GenerateComposePreviewRobolectricTestsTask : DefaultTask() {
       "testParameters"
     } else {
       "testParameters.filterIndexed { index, _ -> index % $totalShards == $shardIndex }"
+    }
+    val dynamicColorShadowsHeader = if (enableDynamicColorShadows) {
+      "\n            // Registered at class level so Robolectric's Config.Builder.overlay appends any" +
+        "\n            // method-level robolectricConfig[\"shadows\"] after it (preserving order and letting" +
+        "\n            // user-provided Resources shadows take precedence without parsing the config string)." +
+        "\n            @Config(shadows = [RoborazziShadowDynamicColorResources::class, RoborazziShadowDynamicColorResources.Theme::class])"
+    } else {
+      ""
     }
 
     File(directory, "$className.kt").writeText(
@@ -269,8 +285,7 @@ abstract class GenerateComposePreviewRobolectricTestsTask : DefaultTask() {
             import sergio.sastre.composable.preview.scanner.core.preview.ComposablePreview
             import com.github.takahirom.roborazzi.*
             import org.junit.experimental.categories.Category
-
-
+            $dynamicColorShadowsHeader
             @RunWith(ParameterizedRobolectricTestRunner::class)
             @OptIn(InternalRoborazziApi::class, ExperimentalRoborazziApi::class)
             @GraphicsMode(GraphicsMode.Mode.NATIVE)

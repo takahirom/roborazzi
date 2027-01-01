@@ -49,6 +49,7 @@ jobs:
             roborazzi-compose-desktop-preview-scanner-support|runtimeClasspath
             roborazzi-junit-rule
             roborazzi-compose
+            roborazzi-compose-dynamic-color
             roborazzi-compose-preview-scanner-support
 
       - name: Save report-library outputs

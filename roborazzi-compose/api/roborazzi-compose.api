@@ -102,6 +102,7 @@ public final class com/github/takahirom/roborazzi/RoborazziComposeOptions {
 	public final fun builder ()Lcom/github/takahirom/roborazzi/RoborazziComposeOptions$Builder;
 	public final fun configured (Landroidx/test/core/app/ActivityScenario;Lkotlin/jvm/functions/Function2;)Lkotlin/jvm/functions/Function2;
 	public final fun createScenario (Lkotlin/jvm/functions/Function0;)Landroidx/test/core/app/ActivityScenario;
+	public final fun withSetup (Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
 }
 
 public final class com/github/takahirom/roborazzi/RoborazziComposeOptions$Builder {
@@ -135,6 +136,7 @@ public abstract interface class com/github/takahirom/roborazzi/RoborazziComposeS
 public final class com/github/takahirom/roborazzi/RoborazziComposeSetupOption$ConfigBuilder {
 	public static final field $stable I
 	public fun <init> ()V
+	public final fun addCleanup (Lkotlin/jvm/functions/Function0;)V
 	public final fun addRobolectricQualifier (Ljava/lang/String;)V
 }
 
