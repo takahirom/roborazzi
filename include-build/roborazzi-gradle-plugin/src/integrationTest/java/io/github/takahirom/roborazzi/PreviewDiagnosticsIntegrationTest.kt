@@ -1,5 +1,6 @@
 package io.github.takahirom.roborazzi
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -31,6 +32,7 @@ class PreviewDiagnosticsIntegrationTest {
     // Problem ids, as users write them in roborazzi.problemSeverity.<id>.
     const val INCLUDE_ANDROID_RESOURCES_ID = "composePreview.includeAndroidResources"
     const val PIXEL_COPY_RENDER_MODE_ID = "composePreview.pixelCopyRenderMode"
+    const val JUNIT_VINTAGE_ENGINE_ID = "composePreview.junitVintageEngine"
     const val SEVERITY_PROPERTY_PREFIX = "roborazzi.problemSeverity."
   }
 
@@ -128,6 +130,50 @@ class PreviewDiagnosticsIntegrationTest {
         "Expected no preview diagnostic when the project is correctly configured.\n$output",
         output.contains("Problem: composePreview."),
       )
+    }
+  }
+
+  /**
+   * (5) On JUnit Platform without the JUnit Vintage engine, the generated JUnit 4 preview tests
+   * are skipped and the build still passes (the fixture sets failOnNoDiscoveredTests = false, as
+   * a module with other JUnit 5 tests would). The check runs when the test task runs, because the
+   * runtime classpath is known only then, so this runs the tests instead of using --dry-run, and
+   * without the build cache.
+   */
+  @Test
+  fun warnsWhenJUnitPlatformHasNoVintageEngine() {
+    RoborazziGradleRootProject(testProjectDir).previewModule.apply {
+      buildGradle.useJUnitPlatform = true
+      buildGradle.addJUnitVintageEngine = false
+
+      // The warning comes from a doFirst action, which does not run when the test task is
+      // restored from the build cache that earlier runs of this test filled.
+      record(additionalParameters = arrayOf("--no-build-cache")) {
+        assertEquals(
+          "Expected the $JUNIT_VINTAGE_ENGINE_ID warning with its problem id exactly once.\n$output",
+          1,
+          output.split("Problem: $JUNIT_VINTAGE_ENGINE_ID (warning)").size - 1,
+        )
+      }
+      checkNoImages()
+    }
+  }
+
+  /** (6) False-positive guard: with the JUnit Vintage engine, the preview tests run and nothing fires. */
+  @Test
+  fun doesNotWarnWhenJUnitPlatformHasVintageEngine() {
+    RoborazziGradleRootProject(testProjectDir).previewModule.apply {
+      buildGradle.useJUnitPlatform = true
+      buildGradle.addJUnitVintageEngine = true
+
+      // Without the build cache, so that the check runs instead of a cache hit skipping it.
+      record(additionalParameters = arrayOf("--no-build-cache")) {
+        assertFalse(
+          "Expected no $JUNIT_VINTAGE_ENGINE_ID warning with the Vintage engine.\n$output",
+          output.contains(JUNIT_VINTAGE_ENGINE_ID),
+        )
+      }
+      checkHasImages()
     }
   }
 }

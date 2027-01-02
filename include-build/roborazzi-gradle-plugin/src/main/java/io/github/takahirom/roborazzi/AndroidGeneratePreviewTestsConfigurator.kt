@@ -13,6 +13,7 @@ import org.gradle.api.provider.Property
 import org.gradle.api.tasks.TaskCollection
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.testing.Test
+import org.gradle.api.tasks.testing.junitplatform.JUnitPlatformOptions
 import com.github.takahirom.roborazzi.AnnotationFilter
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import java.net.URLEncoder
@@ -44,6 +45,13 @@ internal fun generateComposePreviewRobolectricTestsIfNeeded(
     robolectricConfig = extension.robolectricConfig,
     testTaskProvider = testTaskProvider
   )
+  // Registered here, not in verifyTestConfig, because Android KMP libraries run verifyTestConfig
+  // twice. The test runtime classpath is known only when the task runs, so check it then.
+  testTaskProvider.configureEach { testTask ->
+    testTask.doFirst("roborazziVerifyJUnitVintageEngine") { task ->
+      verifyJUnitVintageEngine(task as Test, problemSeverities)
+    }
+  }
   project.afterEvaluate {
     // We use afterEvaluate only for verify
     check((variant as? HasUnitTest)?.unitTest != null) {
@@ -292,6 +300,44 @@ private fun verifyTestConfig(
       )
     }
   }
+}
+
+/**
+ * The generated preview tests are JUnit 4 tests. Under JUnit Platform only the JUnit Vintage
+ * engine runs them; without it they are skipped without any message.
+ */
+private fun verifyJUnitVintageEngine(
+  testTask: Test,
+  problemSeverities: Map<String, RoborazziProblemSeverity>,
+) {
+  if (testTask.options !is JUnitPlatformOptions) return
+  if (containsJUnitVintageEngine(testTask.classpath.files)) return
+  val androidExample = """
+    dependencies {
+      testRuntimeOnly("org.junit.vintage:junit-vintage-engine")
+    }
+  """.trimIndent()
+  val kmpExample = """
+    kotlin {
+      sourceSets {
+        getByName("androidHostTest").dependencies {
+          runtimeOnly("org.junit.vintage:junit-vintage-engine")
+        }
+      }
+    }
+  """.trimIndent()
+  reportPreviewDiagnostic(
+    logger = testTask.logger,
+    problemSeverities = problemSeverities,
+    problem = RoborazziProblems.ComposePreviewJUnitVintageEngine,
+    messageBody =
+      "Roborazzi: '${testTask.path}' uses JUnit Platform (useJUnitPlatform()) without the JUnit Vintage engine, " +
+        "so the generated Compose preview tests, which are JUnit 4 tests, are not run. " +
+        "Please add 'org.junit.vintage:junit-vintage-engine' to the test runtime classpath, " +
+        "with the version of your other JUnit 5 artifacts (or the junit-bom).\n" +
+        "Example:\n$androidExample\n" +
+        "For an Android KMP library:\n$kmpExample"
+  )
 }
 
 private fun verifyLibraryDependencies(
