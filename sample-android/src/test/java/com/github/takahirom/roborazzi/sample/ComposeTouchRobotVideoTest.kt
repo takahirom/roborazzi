@@ -134,10 +134,6 @@ private fun DraggableBoxContent(onOffsetChanged: (Float, Float) -> Unit = { _, _
 
   Box(
     Modifier
-      // Fill the window so the touch-robot show-taps overlay window (sized to this host view,
-      // with default gravity) covers the whole screen. A smaller host view produces a smaller
-      // overlay window that WindowManager centers, drawing the tap indicator offset from the
-      // actual touch point in screen-level captures.
       .testTag("root")
       .fillMaxSize()
       .background(Color.LightGray)

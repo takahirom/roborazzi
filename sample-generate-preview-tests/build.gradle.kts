@@ -29,7 +29,8 @@ repositories {
 
 android {
   namespace = "com.github.takahirom.preview.tests"
-  compileSdk = libs.versions.compileSdk.get().toInt()
+  // touch-robot 0.3.0 needs compileSdk 37
+  compileSdk = 37
 
   defaultConfig {
     minSdk = 24
@@ -65,7 +66,7 @@ dependencies {
   implementation(libs.androidx.compose.ui)
   implementation(libs.androidx.compose.ui.tooling)
   implementation(libs.androidx.compose.runtime)
-  implementation("me.saket.touchrobot:touchrobot-core:0.1.0")
+  implementation("me.saket.touchrobot:touchrobot-core:0.3.0")
   // PreviewWrapper/PreviewWrapperProvider requires Compose UI 1.11+.
   // This raises the androidx.compose.ui artifacts in this module only.
   implementation("androidx.compose.ui:ui-tooling-preview:1.11.4")
