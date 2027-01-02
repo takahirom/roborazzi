@@ -103,8 +103,7 @@ object DefaultFileNameGenerator {
       }
     val traceElements = filteredTracces
       .flatMap { it.value.toList() }
-    val stackTraceElement = traceElements
-      .firstOrNull { isTestMethod(it) }
+    val stackTraceElement = findTestMethodFrame(traceElements)
       ?: throw IllegalArgumentException("Roborazzi can't find method of test. Please specify file name or use Rule")
     val testName =
       defaultNamingStrategy.generateOutputName(stackTraceElement.className, stackTraceElement.methodName)
@@ -139,6 +138,53 @@ object DefaultFileNameGenerator {
     testNameToTakenCount.clear()
   }
 
+  /**
+   * Finds the stack frame of the test method.
+   *
+   * Frames that [isTestMethod] accepts are looked for first, so every test that was found before
+   * keeps its file name and pays no extra cost. Only when none is found are the other JUnit
+   * Jupiter test methods looked for (see [findJUnitPlatformTestMethodFrame]).
+   *
+   * A frame names the class that declares the method, so a test inherited from a base class gets
+   * the base class's name in every subclass, as JUnit 4 tests already do. Such tests need an
+   * explicit file path that includes the concrete class.
+   */
+  internal fun findTestMethodFrame(
+    frames: List<StackTraceElement>,
+    classLoader: ClassLoader = checkNotNull(DefaultFileNameGenerator::class.java.classLoader),
+  ): StackTraceElement? =
+    frames.firstOrNull { isTestMethod(it, classLoader) }
+      ?: findJUnitPlatformTestMethodFrame(frames, classLoader)
+
+  /**
+   * A frame whose name is shared by a test method and a helper overload may be the helper, so a
+   * frame whose every same-named method is a test wins over it, even if the ambiguous one is
+   * nearer the top of the stack.
+   */
+  private fun findJUnitPlatformTestMethodFrame(
+    frames: List<StackTraceElement>,
+    classLoader: ClassLoader,
+  ): StackTraceElement? {
+    var firstAmbiguous: StackTraceElement? = null
+    for (frame in frames) {
+      when (jUnitPlatformTestMethodMatch(frame, classLoader)) {
+        JUnitPlatformTestMethodMatch.Unambiguous -> return frame
+        JUnitPlatformTestMethodMatch.Ambiguous -> if (firstAmbiguous == null) firstAmbiguous = frame
+        JUnitPlatformTestMethodMatch.None -> Unit
+      }
+    }
+    return firstAmbiguous
+  }
+
+  private enum class JUnitPlatformTestMethodMatch {
+    /** No method with the frame's name is a test. */
+    None,
+    /** Every method with the frame's name is a test. */
+    Unambiguous,
+    /** Some methods with the frame's name are tests, and some are not. */
+    Ambiguous,
+  }
+
   internal fun isTestMethod(
     element: StackTraceElement,
     classLoader: ClassLoader = checkNotNull(DefaultFileNameGenerator::class.java.classLoader),
@@ -154,5 +200,54 @@ object DefaultFileNameGenerator {
     } catch (e: Exception) {
       false
     }
+  }
+
+  /**
+   * Whether [element] is in a method that JUnit Jupiter runs as a test, including the ones that
+   * [isTestMethod] does not accept: methods with parameters (@ParameterizedTest, TestInfo),
+   * @RepeatedTest and other @TestTemplate tests, and non-public methods. The stack trace has no
+   * parameter types, so the method is matched by name.
+   */
+  private fun jUnitPlatformTestMethodMatch(
+    element: StackTraceElement,
+    classLoader: ClassLoader,
+  ): JUnitPlatformTestMethodMatch {
+    return try {
+      val sameName = classLoader.loadClass(element.className).declaredMethods
+        .filter { it.name == element.methodName }
+      val testCount = sameName.count { method ->
+        method.annotations.any { annotation ->
+          isJUnitPlatformTestable(annotation.annotationClass.java, mutableSetOf())
+        }
+      }
+      when (testCount) {
+        0 -> JUnitPlatformTestMethodMatch.None
+        sameName.size -> JUnitPlatformTestMethodMatch.Unambiguous
+        else -> JUnitPlatformTestMethodMatch.Ambiguous
+      }
+    } catch (e: NoClassDefFoundError) {
+      JUnitPlatformTestMethodMatch.None
+    } catch (e: Exception) {
+      JUnitPlatformTestMethodMatch.None
+    }
+  }
+
+  /**
+   * Whether [type] is, directly or through meta-annotations, annotated with JUnit Platform's
+   * @Testable. This covers Jupiter's @Test, @TestTemplate, @TestFactory, and the ones built on
+   * them such as @RepeatedTest and @ParameterizedTest. The name is compared because JUnit
+   * Platform may not be on the classpath.
+   *
+   * A @TestFactory method is found only while it is on the stack. The DynamicTest executables it
+   * returns run after it has returned, so a capture inside one needs an explicit file path.
+   */
+  private fun isJUnitPlatformTestable(
+    type: Class<out Annotation>,
+    visited: MutableSet<Class<out Annotation>>,
+  ): Boolean {
+    // Annotations such as @Retention annotate themselves, so stop at types already seen.
+    if (!visited.add(type)) return false
+    if (type.name == "org.junit.platform.commons.annotation.Testable") return true
+    return type.annotations.any { isJUnitPlatformTestable(it.annotationClass.java, visited) }
   }
 }

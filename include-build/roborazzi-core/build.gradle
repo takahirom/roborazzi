@@ -79,6 +79,9 @@ kotlin {
     jvmTest {
       dependencies {
         implementation libs.webp.imageio
+        // Only the annotations, to check that Jupiter test methods are found on the stack trace.
+        implementation libs.junit.jupiter.api
+        implementation libs.junit.jupiter.params
       }
     }
 
