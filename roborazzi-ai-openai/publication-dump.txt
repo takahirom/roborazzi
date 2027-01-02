@@ -7,7 +7,7 @@ publication androidRelease
     exclusion org.jetbrains.kotlin:kotlin-stdlib-common
     exclusion org.jetbrains.kotlin:kotlin-test-common
     exclusion org.jetbrains.kotlin:kotlin-test-annotations-common
-  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.7.1 scope=runtime
+  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.7.3 scope=runtime
     exclusion org.jetbrains.kotlin:kotlin-stdlib-common
     exclusion org.jetbrains.kotlin:kotlin-test-common
     exclusion org.jetbrains.kotlin:kotlin-test-annotations-common
@@ -61,7 +61,7 @@ publication androidRelease
       exclude org.jetbrains.kotlin:kotlin-stdlib-common
       exclude org.jetbrains.kotlin:kotlin-test-common
       exclude org.jetbrains.kotlin:kotlin-test-annotations-common
-    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.7.3
       exclude org.jetbrains.kotlin:kotlin-stdlib-common
       exclude org.jetbrains.kotlin:kotlin-test-common
       exclude org.jetbrains.kotlin:kotlin-test-annotations-common
@@ -112,7 +112,7 @@ publication iosArm64
   dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
   dependency io.ktor:ktor-client-core-iosarm64:2.3.11 scope=compile
   dependency io.github.takahirom.roborazzi:roborazzi-core-iosarm64:${VERSION} scope=compile
-  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-iosarm64:1.7.1 scope=compile
+  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-iosarm64:1.7.3 scope=compile
   dependency io.ktor:ktor-serialization-kotlinx-json-iosarm64:2.3.11 scope=compile
   dependency io.ktor:ktor-client-cio-iosarm64:2.3.11 scope=compile
   dependency io.ktor:ktor-client-logging-iosarm64:2.3.11 scope=compile
@@ -129,7 +129,7 @@ publication iosArm64
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     dependency io.ktor:ktor-client-core requires=2.3.11
     dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
-    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.7.3
     dependency io.ktor:ktor-serialization-kotlinx-json requires=2.3.11
     dependency io.ktor:ktor-client-cio requires=2.3.11
     dependency io.ktor:ktor-client-logging requires=2.3.11
@@ -146,7 +146,7 @@ publication iosArm64
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     dependency io.ktor:ktor-client-core requires=2.3.11
     dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
-    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.7.3
     dependency io.ktor:ktor-serialization-kotlinx-json requires=2.3.11
     dependency io.ktor:ktor-client-cio requires=2.3.11
     dependency io.ktor:ktor-client-logging requires=2.3.11
@@ -170,7 +170,7 @@ publication iosSimulatorArm64
   dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
   dependency io.ktor:ktor-client-core-iossimulatorarm64:2.3.11 scope=compile
   dependency io.github.takahirom.roborazzi:roborazzi-core-iossimulatorarm64:${VERSION} scope=compile
-  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-iossimulatorarm64:1.7.1 scope=compile
+  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-iossimulatorarm64:1.7.3 scope=compile
   dependency io.ktor:ktor-serialization-kotlinx-json-iossimulatorarm64:2.3.11 scope=compile
   dependency io.ktor:ktor-client-cio-iossimulatorarm64:2.3.11 scope=compile
   dependency io.ktor:ktor-client-logging-iossimulatorarm64:2.3.11 scope=compile
@@ -187,7 +187,7 @@ publication iosSimulatorArm64
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     dependency io.ktor:ktor-client-core requires=2.3.11
     dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
-    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.7.3
     dependency io.ktor:ktor-serialization-kotlinx-json requires=2.3.11
     dependency io.ktor:ktor-client-cio requires=2.3.11
     dependency io.ktor:ktor-client-logging requires=2.3.11
@@ -204,7 +204,7 @@ publication iosSimulatorArm64
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     dependency io.ktor:ktor-client-core requires=2.3.11
     dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
-    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.7.3
     dependency io.ktor:ktor-serialization-kotlinx-json requires=2.3.11
     dependency io.ktor:ktor-client-cio requires=2.3.11
     dependency io.ktor:ktor-client-logging requires=2.3.11
@@ -228,7 +228,7 @@ publication iosX64
   dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
   dependency io.ktor:ktor-client-core-iosx64:2.3.11 scope=compile
   dependency io.github.takahirom.roborazzi:roborazzi-core-iosx64:${VERSION} scope=compile
-  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-iosx64:1.7.1 scope=compile
+  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-iosx64:1.7.3 scope=compile
   dependency io.ktor:ktor-serialization-kotlinx-json-iosx64:2.3.11 scope=compile
   dependency io.ktor:ktor-client-cio-iosx64:2.3.11 scope=compile
   dependency io.ktor:ktor-client-logging-iosx64:2.3.11 scope=compile
@@ -245,7 +245,7 @@ publication iosX64
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     dependency io.ktor:ktor-client-core requires=2.3.11
     dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
-    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.7.3
     dependency io.ktor:ktor-serialization-kotlinx-json requires=2.3.11
     dependency io.ktor:ktor-client-cio requires=2.3.11
     dependency io.ktor:ktor-client-logging requires=2.3.11
@@ -262,7 +262,7 @@ publication iosX64
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     dependency io.ktor:ktor-client-core requires=2.3.11
     dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
-    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.7.3
     dependency io.ktor:ktor-serialization-kotlinx-json requires=2.3.11
     dependency io.ktor:ktor-client-cio requires=2.3.11
     dependency io.ktor:ktor-client-logging requires=2.3.11
@@ -285,7 +285,7 @@ publication jvm
   dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
   dependency io.ktor:ktor-client-core-jvm:2.3.11 scope=compile
   dependency io.github.takahirom.roborazzi:roborazzi-core-jvm:${VERSION} scope=runtime
-  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.7.1 scope=runtime
+  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.7.3 scope=runtime
   dependency io.ktor:ktor-serialization-kotlinx-json-jvm:2.3.11 scope=runtime
   dependency io.ktor:ktor-client-cio-jvm:2.3.11 scope=runtime
   dependency io.ktor:ktor-client-logging-jvm:2.3.11 scope=runtime
@@ -311,7 +311,7 @@ publication jvm
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     dependency io.ktor:ktor-client-core requires=2.3.11
     dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
-    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.7.3
     dependency io.ktor:ktor-serialization-kotlinx-json requires=2.3.11
     dependency io.ktor:ktor-client-cio requires=2.3.11
     dependency io.ktor:ktor-client-logging requires=2.3.11
@@ -334,7 +334,7 @@ publication kotlinMultiplatform
   dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=runtime
   dependency io.ktor:ktor-client-core:2.3.11 scope=runtime
   dependency io.github.takahirom.roborazzi:roborazzi-core:${VERSION} scope=runtime
-  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.0 scope=runtime
+  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3 scope=runtime
   dependency io.ktor:ktor-serialization-kotlinx-json:2.3.11 scope=runtime
   dependency io.ktor:ktor-client-cio:2.3.11 scope=runtime
   dependency io.ktor:ktor-client-logging:2.3.11 scope=runtime
@@ -442,7 +442,7 @@ publication kotlinMultiplatform
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     dependency io.ktor:ktor-client-core requires=2.3.11
     dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
-    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.7.3
     dependency io.ktor:ktor-serialization-kotlinx-json requires=2.3.11
     dependency io.ktor:ktor-client-cio requires=2.3.11
     dependency io.ktor:ktor-client-logging requires=2.3.11

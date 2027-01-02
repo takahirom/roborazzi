@@ -25,6 +25,8 @@ kotlin {
     namespace = 'com.github.takahirom.roborazzi.annotations'
     compileSdk = libs.versions.compileSdk.get().toInteger()
     minSdk = libs.versions.minSdk.get().toInteger()
+    // Keep accepting any consumer compileSdk; AGP 9 defaults this to our compileSdk.
+    aarMetadata.minCompileSdk = 1
   }
 
   sourceSets {
