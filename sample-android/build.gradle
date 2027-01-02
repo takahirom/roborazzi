@@ -15,10 +15,11 @@ if (localPropertiesFile.exists()) {
 
 android {
   namespace 'com.github.takahirom.roborazzi.sample'
-  compileSdk = libs.versions.compileSdk.get().toInteger()
+  // touch-robot 0.3.0 needs compileSdk 37 and minSdk 23
+  compileSdk = 37
 
   defaultConfig {
-    minSdk = libs.versions.minSdk.get().toInteger()
+    minSdk = 23
     targetSdk = libs.versions.targetSdk.get().toInteger()
 
     testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
@@ -92,5 +93,5 @@ dependencies {
   testImplementation libs.robolectric
   testImplementation(libs.kim)
   // Prototype: touch-robot gesture recording for recordRoboVideo
-  testImplementation "me.saket.touchrobot:touchrobot-core:0.1.0"
+  testImplementation "me.saket.touchrobot:touchrobot-core:0.3.0"
 }

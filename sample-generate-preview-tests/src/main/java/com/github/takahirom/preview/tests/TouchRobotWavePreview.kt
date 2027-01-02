@@ -3,8 +3,6 @@ package com.github.takahirom.preview.tests
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +28,7 @@ import com.github.takahirom.roborazzi.annotations.RoboComposePreviewOptions
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.time.Duration.Companion.milliseconds
+import me.saket.touchrobot.TouchRobotTarget
 import me.saket.touchrobot.rememberTouchRobot
 
 /**
@@ -44,7 +43,7 @@ fun PreviewTouchRobotWave() {
   var canvasBounds by remember { mutableStateOf(IntRect.Zero) }
   val ink = remember { mutableStateListOf<Offset>() }
   LaunchedEffect(Unit) {
-    touchRobot.onBounds { canvasBounds }.performGesture {
+    touchRobot.onTargetBounds { TouchRobotTarget.Bounds(it.rootView, canvasBounds) }.performGesture {
       val path = Path().apply {
         for (i in 0..120) {
           val t = i / 120f
@@ -56,20 +55,17 @@ fun PreviewTouchRobotWave() {
       draw(path, 1200.milliseconds)
     }
   }
-  // Fill the window: touch-robot shows the finger in a window of this preview's size, which would
-  // be centered on the screen, away from the line, if it were smaller.
-  Box(Modifier.fillMaxSize().background(Color.White)) {
-    Canvas(
-      Modifier
-        .size(300.dp, 200.dp)
-        .onGloballyPositioned { canvasBounds = it.boundsInWindow().roundToIntRect() }
-        .pointerInput(Unit) {
-          detectDragGestures(onDragStart = { ink += it }) { change, _ -> ink += change.position }
-        }
-    ) {
-      for (i in 1 until ink.size) {
-        drawLine(Color.Black, ink[i - 1], ink[i], 3.dp.toPx(), StrokeCap.Round)
+  Canvas(
+    Modifier
+      .size(300.dp, 200.dp)
+      .onGloballyPositioned { canvasBounds = it.boundsInWindow().roundToIntRect() }
+      .background(Color.White)
+      .pointerInput(Unit) {
+        detectDragGestures(onDragStart = { ink += it }) { change, _ -> ink += change.position }
       }
+  ) {
+    for (i in 1 until ink.size) {
+      drawLine(Color.Black, ink[i - 1], ink[i], 3.dp.toPx(), StrokeCap.Round)
     }
   }
 }
