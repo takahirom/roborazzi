@@ -27,7 +27,9 @@ kotlin {
 
 
         implementation(compose.runtime)
-        implementation(compose.desktop.currentOs)
+        // compose.desktop.currentOs would publish the release host's native
+        // artifact (desktop-jvm-macos-arm64) to every consumer.
+        implementation(compose.desktop.common)
         implementation(project(":roborazzi-painter"))
         api(libs.kotlin.stdlib)
         api libs.compose.ui.test.junit4.desktop
@@ -36,6 +38,7 @@ kotlin {
     }
     commonTest {
       dependencies {
+        implementation(compose.desktop.currentOs)
         implementation(compose.material3)
         implementation(libs.kotlin.test)
         implementation(libs.kotlin.test.junit)

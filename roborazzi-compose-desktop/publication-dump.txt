@@ -4,7 +4,7 @@ publication desktop
   dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
   dependency org.jetbrains.compose.ui:ui-test-junit4-desktop:1.10.3 scope=compile
   dependency org.jetbrains.compose.runtime:runtime-desktop:1.10.3 scope=runtime
-  dependency org.jetbrains.compose.desktop:desktop-jvm-macos-arm64:1.10.3 scope=runtime
+  dependency org.jetbrains.compose.desktop:desktop-jvm:1.10.3 scope=runtime
   dependency io.github.takahirom.roborazzi:roborazzi-painter-jvm:${VERSION} scope=runtime
   dependency org.jetbrains.compose.ui:ui-graphics-desktop:1.10.3 scope=runtime
   component io.github.takahirom.roborazzi:roborazzi-compose-desktop:${VERSION} url=../../roborazzi-compose-desktop/${VERSION}/roborazzi-compose-desktop-${VERSION}.module
@@ -28,7 +28,7 @@ publication desktop
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     dependency org.jetbrains.compose.ui:ui-test-junit4-desktop requires=1.10.3
     dependency org.jetbrains.compose.runtime:runtime requires=1.10.3
-    dependency org.jetbrains.compose.desktop:desktop-jvm-macos-arm64 requires=1.10.3
+    dependency org.jetbrains.compose.desktop:desktop requires=1.10.3
     dependency io.github.takahirom.roborazzi:roborazzi-painter requires=${VERSION}
     dependency org.jetbrains.compose.ui:ui-graphics-desktop requires=1.10.3
     file roborazzi-compose-desktop-desktop.jar url=roborazzi-compose-desktop-desktop-${VERSION}.jar
