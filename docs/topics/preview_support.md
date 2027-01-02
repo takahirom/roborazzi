@@ -348,7 +348,7 @@ roborazzi.problemSeverity.composePreview.pixelCopyRenderMode=error
 |---------|----|---------|-------------|
 | Tests hit `ActivityNotFoundException` | `composePreview.includeAndroidResources` | `warning` | Android resources are not included in unit tests. Set `android.testOptions.unitTests.isIncludeAndroidResources = true` (for a KMP library, `isIncludeAndroidResources = true` inside the `withHostTest { }` block). |
 | Screenshots look broken / low fidelity | `composePreview.pixelCopyRenderMode` | `warning` | Set the `robolectric.pixelCopyRenderMode` system property to `hardware` (Robolectric 4.12.2+): `android { testOptions { unitTests.all { it.systemProperties["robolectric.pixelCopyRenderMode"] = "hardware" } } }`. |
-| No preview screenshots are taken, with no test failure | `composePreview.junitVintageEngine` | `warning` | The test task uses JUnit Platform (`useJUnitPlatform()`) without the JUnit Vintage engine, so the generated JUnit 4 tests are not run. Add `testRuntimeOnly("org.junit.vintage:junit-vintage-engine")` with the version of your other JUnit 5 artifacts. Checked when the test task runs, not when the project is configured. |
+| No preview screenshots are taken, with no test failure | `composePreview.junitVintageEngine` | `warning` | The test task uses JUnit Platform (`useJUnitPlatform()`) without the JUnit Vintage engine, so the generated JUnit 4 tests are not run. Add `testRuntimeOnly("org.junit.vintage:junit-vintage-engine")` (for a KMP library, `runtimeOnly(...)` in the `androidHostTest` source set's dependencies) with the version of your other JUnit 5 artifacts. Checked when the test task runs, not when the project is configured. |
 
 ## Annotation-based Capture Control
 

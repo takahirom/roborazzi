@@ -45,6 +45,13 @@ internal fun generateComposePreviewRobolectricTestsIfNeeded(
     robolectricConfig = extension.robolectricConfig,
     testTaskProvider = testTaskProvider
   )
+  // Registered here, not in verifyTestConfig, because Android KMP libraries run verifyTestConfig
+  // twice. The test runtime classpath is known only when the task runs, so check it then.
+  testTaskProvider.configureEach { testTask ->
+    testTask.doFirst("roborazziVerifyJUnitVintageEngine") { task ->
+      verifyJUnitVintageEngine(task as Test, problemSeverities)
+    }
+  }
   project.afterEvaluate {
     // We use afterEvaluate only for verify
     check((variant as? HasUnitTest)?.unitTest != null) {
@@ -261,10 +268,6 @@ private fun verifyTestConfig(
   problemSeverities: Map<String, RoborazziProblemSeverity>
 ) {
   testTaskProvider.configureEach { testTask ->
-    // The test runtime classpath is known only when the task runs, so check it then.
-    testTask.doFirst("roborazziVerifyJUnitVintageEngine") { task ->
-      verifyJUnitVintageEngine(task as Test, problemSeverities)
-    }
     if (testTask.systemProperties["roborazzi.record.filePathStrategy"] != "relativePathFromRoborazziContextOutputDirectory") {
       logger.info(
         "Roborazzi: Please set 'roborazzi.record.filePathStrategy=relativePathFromRoborazziContextOutputDirectory' in the 'gradle.properties' file. " +
@@ -308,10 +311,19 @@ private fun verifyJUnitVintageEngine(
   problemSeverities: Map<String, RoborazziProblemSeverity>,
 ) {
   if (testTask.options !is JUnitPlatformOptions) return
-  if (testTask.classpath.any { it.name.startsWith("junit-vintage-engine") }) return
-  val example = """
+  if (containsJUnitVintageEngine(testTask.classpath.files)) return
+  val androidExample = """
     dependencies {
       testRuntimeOnly("org.junit.vintage:junit-vintage-engine")
+    }
+  """.trimIndent()
+  val kmpExample = """
+    kotlin {
+      sourceSets {
+        getByName("androidHostTest").dependencies {
+          runtimeOnly("org.junit.vintage:junit-vintage-engine")
+        }
+      }
     }
   """.trimIndent()
   reportPreviewDiagnostic(
@@ -323,7 +335,8 @@ private fun verifyJUnitVintageEngine(
         "so the generated Compose preview tests, which are JUnit 4 tests, are not run. " +
         "Please add 'org.junit.vintage:junit-vintage-engine' to the test runtime classpath, " +
         "with the version of your other JUnit 5 artifacts (or the junit-bom).\n" +
-        "Example:\n$example"
+        "Example:\n$androidExample\n" +
+        "For an Android KMP library:\n$kmpExample"
   )
 }
 

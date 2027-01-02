@@ -1,5 +1,6 @@
 package io.github.takahirom.roborazzi
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -145,9 +146,10 @@ class PreviewDiagnosticsIntegrationTest {
       buildGradle.addJUnitVintageEngine = false
 
       record {
-        assertTrue(
-          "Expected the $JUNIT_VINTAGE_ENGINE_ID warning with its problem id.\n$output",
-          output.contains("Problem: $JUNIT_VINTAGE_ENGINE_ID (warning)"),
+        assertEquals(
+          "Expected the $JUNIT_VINTAGE_ENGINE_ID warning with its problem id exactly once.\n$output",
+          1,
+          output.split("Problem: $JUNIT_VINTAGE_ENGINE_ID (warning)").size - 1,
         )
       }
       checkNoImages()
