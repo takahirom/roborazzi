@@ -144,6 +144,10 @@ object DefaultFileNameGenerator {
    * Frames that [isTestMethod] accepts are looked for first, so every test that was found before
    * keeps its file name and pays no extra cost. Only when none is found are the other JUnit
    * Jupiter test methods looked for (see [findJUnitPlatformTestMethodFrame]).
+   *
+   * A frame names the class that declares the method, so a test inherited from a base class gets
+   * the base class's name in every subclass, as JUnit 4 tests already do. Such tests need an
+   * explicit file path that includes the concrete class.
    */
   internal fun findTestMethodFrame(
     frames: List<StackTraceElement>,
