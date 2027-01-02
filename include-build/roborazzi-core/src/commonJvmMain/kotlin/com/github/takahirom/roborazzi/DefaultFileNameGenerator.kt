@@ -78,6 +78,10 @@ object DefaultFileNameGenerator {
     }
   }
 
+  @Deprecated(
+    "Test methods are now found through JUnit Platform's @Testable, not only Jupiter's @Test.",
+    level = DeprecationLevel.HIDDEN,
+  )
   val jupiterTestAnnotationOrNull = try {
     Class.forName("org.junit.jupiter.api.Test") as Class<Annotation>
   } catch (e: ClassNotFoundException) {
@@ -144,15 +148,35 @@ object DefaultFileNameGenerator {
     classLoader: ClassLoader = checkNotNull(DefaultFileNameGenerator::class.java.classLoader),
   ): Boolean {
     return try {
-      val method = classLoader.loadClass(element.className).getMethod(element.methodName)
-      method
-        .getAnnotation(Test::class.java) != null ||
-        (jupiterTestAnnotationOrNull != null && (method
-          .getAnnotation(jupiterTestAnnotationOrNull) as? Annotation) != null)
+      // The stack trace has no parameter types, so match by name. This also finds methods that
+      // take parameters (@ParameterizedTest, TestInfo) and non-public ones, which JUnit Jupiter
+      // runs too.
+      classLoader.loadClass(element.className).declaredMethods.any { method ->
+        method.name == element.methodName && method.annotations.any { annotation ->
+          val type = annotation.annotationClass.java
+          type == Test::class.java || isJUnitPlatformTestable(type, mutableSetOf())
+        }
+      }
     } catch (e: NoClassDefFoundError) {
       false
     } catch (e: Exception) {
       false
     }
+  }
+
+  /**
+   * Whether [type] is, directly or through meta-annotations, annotated with JUnit Platform's
+   * @Testable. This covers Jupiter's @Test, @TestTemplate, @TestFactory, and the ones built on
+   * them such as @RepeatedTest and @ParameterizedTest. The name is compared because JUnit
+   * Platform may not be on the classpath.
+   */
+  private fun isJUnitPlatformTestable(
+    type: Class<out Annotation>,
+    visited: MutableSet<Class<out Annotation>>,
+  ): Boolean {
+    // Annotations such as @Retention annotate themselves, so stop at types already seen.
+    if (!visited.add(type)) return false
+    if (type.name == "org.junit.platform.commons.annotation.Testable") return true
+    return type.annotations.any { isJUnitPlatformTestable(it.annotationClass.java, visited) }
   }
 }

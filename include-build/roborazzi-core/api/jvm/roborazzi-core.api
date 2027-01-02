@@ -448,7 +448,7 @@ public final class com/github/takahirom/roborazzi/DefaultFileNameGenerator {
 	public final fun generateCountableOutputNameWithDescription (Lorg/junit/runner/Description;)Ljava/lang/String;
 	public final fun generateFilePath (Ljava/lang/String;)Ljava/lang/String;
 	public static synthetic fun generateFilePath$default (Lcom/github/takahirom/roborazzi/DefaultFileNameGenerator;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
-	public final fun getJupiterTestAnnotationOrNull ()Ljava/lang/Class;
+	public final synthetic fun getJupiterTestAnnotationOrNull ()Ljava/lang/Class;
 	public final fun reset ()V
 }
 
