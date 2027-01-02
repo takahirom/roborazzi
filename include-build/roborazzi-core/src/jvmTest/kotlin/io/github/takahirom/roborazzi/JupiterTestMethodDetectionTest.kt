@@ -1,8 +1,8 @@
 package io.github.takahirom.roborazzi
 
 import com.github.takahirom.roborazzi.DefaultFileNameGenerator
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.jupiter.api.RepeatedTest
 import org.junit.jupiter.api.TestInfo
@@ -15,7 +15,7 @@ import org.junit.jupiter.params.provider.ValueSource
  */
 class JupiterTestMethodDetectionTest {
 
-  @Suppress("unused")
+  @Suppress("unused", "UNUSED_PARAMETER")
   open class JupiterTests {
     @org.junit.jupiter.api.Test
     fun publicTest() = Unit
@@ -37,35 +37,55 @@ class JupiterTestMethodDetectionTest {
     fun helper() = Unit
 
     fun helperWithParameter(value: Int) = Unit
+
+    @Test
+    fun checkout() = Unit
+
+    // A helper overloaded with a parameterized test of the same name.
+    fun render() = Unit
+
+    @ParameterizedTest
+    @ValueSource(strings = ["light", "dark"])
+    fun render(theme: String) = Unit
   }
 
   @Test
-  fun jupiterTestIsFound() = assertTestMethod("publicTest")
+  fun jupiterTestIsFound() = assertFound("publicTest")
 
   @Test
-  fun jupiterTestWithParameterIsFound() = assertTestMethod("withTestInfo")
+  fun jupiterTestWithParameterIsFound() = assertFound("withTestInfo")
 
   @Test
-  fun repeatedTestIsFound() = assertTestMethod("repeated")
+  fun repeatedTestIsFound() = assertFound("repeated")
 
   @Test
-  fun parameterizedTestIsFound() = assertTestMethod("parameterized")
+  fun parameterizedTestIsFound() = assertFound("parameterized")
 
   @Test
-  fun nonPublicJupiterTestIsFound() = assertTestMethod("nonPublic")
+  fun nonPublicJupiterTestIsFound() = assertFound("nonPublic")
 
   @Test
   fun methodsWithoutTestAnnotationAreNotFound() {
-    assertFalse(isTestMethod("helper"))
-    assertFalse(isTestMethod("helperWithParameter"))
+    assertNull(findTestMethodFrame("helper"))
+    assertNull(findTestMethodFrame("helperWithParameter"))
   }
 
-  private fun assertTestMethod(methodName: String) {
-    assertTrue("$methodName should be detected as a test method", isTestMethod(methodName))
+  /**
+   * A frame that was found before Jupiter's other test shapes were supported wins over them, so
+   * the file name does not change: here the caller of the overloaded helper is the test.
+   */
+  @Test
+  fun testFoundBeforeWinsOverHelperOverloadedWithParameterizedTest() {
+    assertEquals("checkout", findTestMethodFrame("render", "checkout")?.methodName)
   }
 
-  private fun isTestMethod(methodName: String): Boolean =
-    DefaultFileNameGenerator.isTestMethod(
-      StackTraceElement(JupiterTests::class.java.name, methodName, null, 0)
+  private fun assertFound(methodName: String) {
+    assertEquals(methodName, findTestMethodFrame(methodName)?.methodName)
+  }
+
+  /** [methodNames] are the stack frames, innermost first. */
+  private fun findTestMethodFrame(vararg methodNames: String): StackTraceElement? =
+    DefaultFileNameGenerator.findTestMethodFrame(
+      methodNames.map { StackTraceElement(JupiterTests::class.java.name, it, null, 0) }
     )
 }

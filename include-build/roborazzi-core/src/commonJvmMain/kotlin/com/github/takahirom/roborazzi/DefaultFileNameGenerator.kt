@@ -78,10 +78,6 @@ object DefaultFileNameGenerator {
     }
   }
 
-  @Deprecated(
-    "Test methods are now found through JUnit Platform's @Testable, not only Jupiter's @Test.",
-    level = DeprecationLevel.HIDDEN,
-  )
   val jupiterTestAnnotationOrNull = try {
     Class.forName("org.junit.jupiter.api.Test") as Class<Annotation>
   } catch (e: ClassNotFoundException) {
@@ -107,8 +103,7 @@ object DefaultFileNameGenerator {
       }
     val traceElements = filteredTracces
       .flatMap { it.value.toList() }
-    val stackTraceElement = traceElements
-      .firstOrNull { isTestMethod(it) }
+    val stackTraceElement = findTestMethodFrame(traceElements)
       ?: throw IllegalArgumentException("Roborazzi can't find method of test. Please specify file name or use Rule")
     val testName =
       defaultNamingStrategy.generateOutputName(stackTraceElement.className, stackTraceElement.methodName)
@@ -143,18 +138,51 @@ object DefaultFileNameGenerator {
     testNameToTakenCount.clear()
   }
 
+  /**
+   * Finds the stack frame of the test method.
+   *
+   * Frames that [isTestMethod] accepts are looked for first, so every test that was found before
+   * keeps its file name and pays no extra cost. Only when none is found are the other JUnit
+   * Jupiter test methods looked for (see [isJUnitPlatformTestMethod]).
+   */
+  internal fun findTestMethodFrame(
+    frames: List<StackTraceElement>,
+    classLoader: ClassLoader = checkNotNull(DefaultFileNameGenerator::class.java.classLoader),
+  ): StackTraceElement? =
+    frames.firstOrNull { isTestMethod(it, classLoader) }
+      ?: frames.firstOrNull { isJUnitPlatformTestMethod(it, classLoader) }
+
   internal fun isTestMethod(
     element: StackTraceElement,
     classLoader: ClassLoader = checkNotNull(DefaultFileNameGenerator::class.java.classLoader),
   ): Boolean {
     return try {
-      // The stack trace has no parameter types, so match by name. This also finds methods that
-      // take parameters (@ParameterizedTest, TestInfo) and non-public ones, which JUnit Jupiter
-      // runs too.
+      val method = classLoader.loadClass(element.className).getMethod(element.methodName)
+      method
+        .getAnnotation(Test::class.java) != null ||
+        (jupiterTestAnnotationOrNull != null && (method
+          .getAnnotation(jupiterTestAnnotationOrNull) as? Annotation) != null)
+    } catch (e: NoClassDefFoundError) {
+      false
+    } catch (e: Exception) {
+      false
+    }
+  }
+
+  /**
+   * Whether [element] is in a method that JUnit Jupiter runs as a test, including the ones that
+   * [isTestMethod] does not accept: methods with parameters (@ParameterizedTest, TestInfo),
+   * @RepeatedTest and other @TestTemplate tests, and non-public methods. The stack trace has no
+   * parameter types, so the method is matched by name.
+   */
+  private fun isJUnitPlatformTestMethod(
+    element: StackTraceElement,
+    classLoader: ClassLoader,
+  ): Boolean {
+    return try {
       classLoader.loadClass(element.className).declaredMethods.any { method ->
         method.name == element.methodName && method.annotations.any { annotation ->
-          val type = annotation.annotationClass.java
-          type == Test::class.java || isJUnitPlatformTestable(type, mutableSetOf())
+          isJUnitPlatformTestable(annotation.annotationClass.java, mutableSetOf())
         }
       }
     } catch (e: NoClassDefFoundError) {
