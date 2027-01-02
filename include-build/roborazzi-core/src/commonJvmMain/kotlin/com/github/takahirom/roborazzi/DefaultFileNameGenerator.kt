@@ -233,6 +233,9 @@ object DefaultFileNameGenerator {
    * @Testable. This covers Jupiter's @Test, @TestTemplate, @TestFactory, and the ones built on
    * them such as @RepeatedTest and @ParameterizedTest. The name is compared because JUnit
    * Platform may not be on the classpath.
+   *
+   * A @TestFactory method is found only while it is on the stack. The DynamicTest executables it
+   * returns run after it has returned, so a capture inside one needs an explicit file path.
    */
   private fun isJUnitPlatformTestable(
     type: Class<out Annotation>,
