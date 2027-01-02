@@ -137,7 +137,8 @@ class PreviewDiagnosticsIntegrationTest {
    * (5) On JUnit Platform without the JUnit Vintage engine, the generated JUnit 4 preview tests
    * are skipped and the build still passes (the fixture sets failOnNoDiscoveredTests = false, as
    * a module with other JUnit 5 tests would). The check runs when the test task runs, because the
-   * runtime classpath is known only then, so this runs the tests instead of using --dry-run.
+   * runtime classpath is known only then, so this runs the tests instead of using --dry-run, and
+   * without the build cache.
    */
   @Test
   fun warnsWhenJUnitPlatformHasNoVintageEngine() {
@@ -145,7 +146,9 @@ class PreviewDiagnosticsIntegrationTest {
       buildGradle.useJUnitPlatform = true
       buildGradle.addJUnitVintageEngine = false
 
-      record {
+      // The warning comes from a doFirst action, which does not run when the test task is
+      // restored from the build cache that earlier runs of this test filled.
+      record(additionalParameters = arrayOf("--no-build-cache")) {
         assertEquals(
           "Expected the $JUNIT_VINTAGE_ENGINE_ID warning with its problem id exactly once.\n$output",
           1,

@@ -596,8 +596,12 @@ class PreviewModule(
     file.appendText("\nroborazzi.record.namingStrategy=$namingStrategy")
   }
 
-  fun record(buildType: BuildType = BuildType.Build, checks: BuildResult.() -> Unit = {}) {
-    val result = runTask("recordRoborazziDebug", buildType)
+  fun record(
+    buildType: BuildType = BuildType.Build,
+    additionalParameters: Array<String> = arrayOf(),
+    checks: BuildResult.() -> Unit = {},
+  ) {
+    val result = runTask("recordRoborazziDebug", buildType, additionalParameters)
     result.checks()
   }
 
