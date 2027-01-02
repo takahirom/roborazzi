@@ -79,6 +79,19 @@ class JupiterTestMethodDetectionTest {
     assertEquals("checkout", findTestMethodFrame("render", "checkout")?.methodName)
   }
 
+  /**
+   * A helper that shares its name with a @ParameterizedTest may be what is on the stack, so a
+   * caller that is certainly a test wins over it.
+   */
+  @Test
+  fun unambiguousJupiterTestWinsOverHelperOverloadedWithParameterizedTest() {
+    assertEquals("withTestInfo", findTestMethodFrame("render", "withTestInfo")?.methodName)
+  }
+
+  /** With nothing better on the stack, the name shared with a @ParameterizedTest is still used. */
+  @Test
+  fun overloadedParameterizedTestIsFoundWhenNothingElseIs() = assertFound("render")
+
   private fun assertFound(methodName: String) {
     assertEquals(methodName, findTestMethodFrame(methodName)?.methodName)
   }
