@@ -12,7 +12,9 @@ class GeneratePreviewTestTest {
   @Test
   fun whenRecordRunImagesShouldBeRecorded() {
     RoborazziGradleRootProject(testProjectDir).previewModule.apply {
-      record {
+      // Without the build cache, so that the Vintage engine check runs instead of a cache hit
+      // skipping it.
+      record(additionalParameters = arrayOf("--no-build-cache")) {
         // Without useJUnitPlatform() the JUnit 4 runner runs the tests, so no Vintage engine is needed.
         assert(!output.contains("composePreview.junitVintageEngine")) { output }
       }

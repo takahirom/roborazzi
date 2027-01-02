@@ -166,7 +166,8 @@ class PreviewDiagnosticsIntegrationTest {
       buildGradle.useJUnitPlatform = true
       buildGradle.addJUnitVintageEngine = true
 
-      record {
+      // Without the build cache, so that the check runs instead of a cache hit skipping it.
+      record(additionalParameters = arrayOf("--no-build-cache")) {
         assertFalse(
           "Expected no $JUNIT_VINTAGE_ENGINE_ID warning with the Vintage engine.\n$output",
           output.contains(JUNIT_VINTAGE_ENGINE_ID),
