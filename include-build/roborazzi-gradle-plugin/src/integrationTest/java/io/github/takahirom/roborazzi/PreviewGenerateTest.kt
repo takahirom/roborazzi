@@ -12,7 +12,10 @@ class GeneratePreviewTestTest {
   @Test
   fun whenRecordRunImagesShouldBeRecorded() {
     RoborazziGradleRootProject(testProjectDir).previewModule.apply {
-      record()
+      record {
+        // Without useJUnitPlatform() the JUnit 4 runner runs the tests, so no Vintage engine is needed.
+        assert(!output.contains("composePreview.junitVintageEngine")) { output }
+      }
 
       checkHasImages()
     }
@@ -302,6 +305,11 @@ class PreviewModule(
     // When false, omit the `robolectric.pixelCopyRenderMode = hardware` system property ->
     // trips composePreview.pixelCopyRenderMode.
     var setPixelCopyRenderModeHardware = true
+    // Runs the unit tests on JUnit Platform (useJUnitPlatform()) with the Jupiter engine, as a
+    // module with JUnit 5 tests would, optionally with the JUnit Vintage engine, which is what
+    // runs the generated JUnit 4 preview tests there.
+    var useJUnitPlatform = false
+    var addJUnitVintageEngine = false
 
     var explicitApiStrictInTests = false
 
@@ -362,6 +370,7 @@ class PreviewModule(
                 all {
                   ${if (setPixelCopyRenderModeHardware) "it.systemProperties[\"robolectric.pixelCopyRenderMode\"] = \"hardware\"" else ""}
                   ${if (maxParallelForks != null) "it.maxParallelForks = $maxParallelForks" else ""}
+                  ${if (useJUnitPlatform) "it.useJUnitPlatform()" else ""}
                 }
               }
             }
@@ -511,6 +520,10 @@ class PreviewModule(
     $previewScannerSupportDependency
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    ${if (useJUnitPlatform) "testImplementation(platform(\"org.junit:junit-bom:5.12.2\"))" else ""}
+    ${if (useJUnitPlatform) "testRuntimeOnly(\"org.junit.platform:junit-platform-launcher\")" else ""}
+    ${if (useJUnitPlatform) "testRuntimeOnly(\"org.junit.jupiter:junit-jupiter-engine\")" else ""}
+    ${if (addJUnitVintageEngine) "testRuntimeOnly(\"org.junit.vintage:junit-vintage-engine\")" else ""}
     testImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     testImplementation("io.github.sergio-sastre.ComposablePreviewScanner:android:$composablePreviewScannerVersion")

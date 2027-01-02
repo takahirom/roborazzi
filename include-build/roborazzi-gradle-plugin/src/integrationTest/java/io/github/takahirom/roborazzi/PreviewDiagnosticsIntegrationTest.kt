@@ -31,6 +31,7 @@ class PreviewDiagnosticsIntegrationTest {
     // Problem ids, as users write them in roborazzi.problemSeverity.<id>.
     const val INCLUDE_ANDROID_RESOURCES_ID = "composePreview.includeAndroidResources"
     const val PIXEL_COPY_RENDER_MODE_ID = "composePreview.pixelCopyRenderMode"
+    const val JUNIT_VINTAGE_ENGINE_ID = "composePreview.junitVintageEngine"
     const val SEVERITY_PROPERTY_PREFIX = "roborazzi.problemSeverity."
   }
 
@@ -128,6 +129,45 @@ class PreviewDiagnosticsIntegrationTest {
         "Expected no preview diagnostic when the project is correctly configured.\n$output",
         output.contains("Problem: composePreview."),
       )
+    }
+  }
+
+  /**
+   * (5) On JUnit Platform without the JUnit Vintage engine, the generated JUnit 4 preview tests
+   * are skipped and the build still passes (the fixture sets failOnNoDiscoveredTests = false, as
+   * a module with other JUnit 5 tests would). The check runs when the test task runs, because the
+   * runtime classpath is known only then, so this runs the tests instead of using --dry-run.
+   */
+  @Test
+  fun warnsWhenJUnitPlatformHasNoVintageEngine() {
+    RoborazziGradleRootProject(testProjectDir).previewModule.apply {
+      buildGradle.useJUnitPlatform = true
+      buildGradle.addJUnitVintageEngine = false
+
+      record {
+        assertTrue(
+          "Expected the $JUNIT_VINTAGE_ENGINE_ID warning with its problem id.\n$output",
+          output.contains("Problem: $JUNIT_VINTAGE_ENGINE_ID (warning)"),
+        )
+      }
+      checkNoImages()
+    }
+  }
+
+  /** (6) False-positive guard: with the JUnit Vintage engine, the preview tests run and nothing fires. */
+  @Test
+  fun doesNotWarnWhenJUnitPlatformHasVintageEngine() {
+    RoborazziGradleRootProject(testProjectDir).previewModule.apply {
+      buildGradle.useJUnitPlatform = true
+      buildGradle.addJUnitVintageEngine = true
+
+      record {
+        assertFalse(
+          "Expected no $JUNIT_VINTAGE_ENGINE_ID warning with the Vintage engine.\n$output",
+          output.contains(JUNIT_VINTAGE_ENGINE_ID),
+        )
+      }
+      checkHasImages()
     }
   }
 }

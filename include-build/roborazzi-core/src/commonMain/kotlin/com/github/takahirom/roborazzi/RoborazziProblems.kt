@@ -61,11 +61,19 @@ object RoborazziProblems {
   val ComposePreviewPixelCopyRenderMode: RoborazziProblem =
     RoborazziProblem("composePreview.pixelCopyRenderMode", RoborazziProblemSeverity.Warning)
 
+  /**
+   * A test task that runs generated preview tests uses JUnit Platform without the JUnit Vintage
+   * engine. The generated tests are JUnit 4 tests, so none of them run, and nothing else says so.
+   */
+  val ComposePreviewJUnitVintageEngine: RoborazziProblem =
+    RoborazziProblem("composePreview.junitVintageEngine", RoborazziProblemSeverity.Warning)
+
   /** Every problem, so that a typo in an ID is reported wherever the setting is read. */
   val all: List<RoborazziProblem> = listOf(
     ComposePreviewRenderScaleMismatch,
     ComposePreviewIncludeAndroidResources,
     ComposePreviewPixelCopyRenderMode,
+    ComposePreviewJUnitVintageEngine,
   )
 
   /** The Gradle property that sets the severity of [problem], such as `roborazzi.problemSeverity.<id>`. */
