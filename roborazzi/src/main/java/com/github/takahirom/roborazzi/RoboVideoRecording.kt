@@ -1,9 +1,14 @@
 package com.github.takahirom.roborazzi
 
+import android.os.SystemClock
 import androidx.compose.ui.test.MainTestClock
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import org.robolectric.annotation.LooperMode
+import org.robolectric.shadows.ShadowChoreographer
+import org.robolectric.shadows.ShadowLooper
 import java.io.File
+import java.time.Duration
 import java.util.concurrent.TimeUnit
 
 /**
@@ -13,12 +18,9 @@ import java.util.concurrent.TimeUnit
 private var mainLooperIdlingUnavailable = false
 
 /**
- * Advances the Robolectric main Looper's virtual clock by [stepMillis] in lockstep with the
- * Compose main clock. Coroutine `delay()` calls made from a `LaunchedEffect` (e.g. suspend-based
- * input-gesture drivers) are scheduled on the AndroidUiDispatcher, which is backed by the main
- * Looper's message queue. Under Robolectric's PAUSED looper those delayed messages only run when
- * the Looper's clock advances, and [androidx.compose.ui.test.MainTestClock.advanceTimeBy] does not
- * advance it. Idling the Looper here lets such coroutines make progress while frames are recorded.
+ * Advances the Robolectric main Looper's virtual clock by [stepMillis]. Delayed work on the main
+ * Looper, such as `Handler.postDelayed`, only runs when that clock advances, and
+ * [androidx.compose.ui.test.MainTestClock.advanceTimeBy] does not advance it.
  *
  * No-op when Robolectric is not on the classpath; the failure is logged once (via
  * [roborazziDebugLog]) and no further attempts are made.
@@ -274,6 +276,52 @@ fun recordViewRoboVideoAfterSetup(
 
 
 /**
+ * Runs [body] while Robolectric's Choreographer uses a frame delay of 1ms instead of 15ms. An
+ * unpaused Choreographer moves the clock by the frame delay for every frame that is requested, on
+ * top of the time the recording advances. With 15ms, a screen that redraws runs its clock
+ * 45ms or more ahead per video frame, which [UptimePace] can't make up for in a 17ms step.
+ */
+private inline fun <T> withShortestFrameDelay(body: () -> T): T {
+  // Reading the frame delay in LEGACY throws.
+  val hasFrameDelay = try {
+    ShadowLooper.looperMode() != LooperMode.Mode.LEGACY
+  } catch (e: NoClassDefFoundError) {
+    // Not running on Robolectric, as in idleMainLooperFor().
+    false
+  }
+  if (!hasFrameDelay) return body()
+  val originalFrameDelay = ShadowChoreographer.getFrameDelay()
+  ShadowChoreographer.setFrameDelay(Duration.ofMillis(1))
+  try {
+    return body()
+  } finally {
+    ShadowChoreographer.setFrameDelay(originalFrameDelay)
+  }
+}
+
+/**
+ * Advances [SystemClock.uptimeMillis] to where the video is, rather than by a duration: running a
+ * frame, or capturing one, moves that clock too, and the extra time would add up.
+ */
+private class UptimePace(private var targetMillis: Long) {
+  fun advanceBy(millis: Long) {
+    val now = SystemClock.uptimeMillis()
+    // Something, such as a View animator that runs to its end at once, moved the clock far ahead.
+    // Go on from there: waiting for the video to catch up would stop the clock. The limit doesn't
+    // depend on the step, as the last step of a delay() can be as short as 1ms.
+    if (now - targetMillis >= FAR_AHEAD_MILLIS) targetMillis = now
+    targetMillis += millis
+    // Not when the clock is already there: idling runs frames, which would move it further ahead.
+    if (targetMillis > now) idleMainLooperFor(targetMillis - now)
+  }
+
+  private companion object {
+    /** More than the frames of a busy screen move the clock, which is a few milliseconds. */
+    const val FAR_AHEAD_MILLIS = 50L
+  }
+}
+
+/**
  * Adapts a Compose test environment running under Robolectric to the shared recording loop. A
  * JUnit4 [ComposeTestRule] and a [androidx.compose.ui.test.ComposeUiTest] share the same Android
  * test environment, so both pass their [mainClock] and `waitForIdle` here.
@@ -284,6 +332,9 @@ private class ComposeMainClockRoboVideoClock(
   private val waitForIdle: () -> Unit,
   private val renderThreadClock: RenderThreadClock,
 ) : RoboVideoClock {
+  // Starts at the first step, so that time the setup block takes isn't taken off that step.
+  private val uptimePace by lazy { UptimePace(SystemClock.uptimeMillis()) }
+
   override fun <T> withManualClock(body: () -> T): T {
     val wasAutoAdvance = mainClock.autoAdvance
     waitForIdle()
@@ -292,7 +343,7 @@ private class ComposeMainClockRoboVideoClock(
       // Inside the try so a failed start restores the Compose clock; before setup and frame 0.
       renderThreadClock.start()
       try {
-        return body()
+        return withShortestFrameDelay(body)
       } finally {
         renderThreadClock.stop()
       }
@@ -303,17 +354,29 @@ private class ComposeMainClockRoboVideoClock(
   }
 
   override fun advanceBy(stepMillis: Long, onAdvanceTime: (stepMillis: Long) -> Unit) {
+    // Created here at the first step, so that time the hook below takes counts as part of it.
+    val uptimePace = uptimePace
     // Apply state changes made since the last step (e.g. a state written in the block) first, so
     // the frames they schedule fall within this step rather than after it.
     waitForIdle()
     val remainingMillis =
       callOnAdvanceTime(stepMillis, onAdvanceTime, currentTimeMillis = { mainClock.currentTime })
+    // Advance the two clocks in turns of 1ms. Code can wait on one and read the other: touch-robot
+    // suspends with delay(), which follows the Compose clock here, and then places the finger by
+    // SystemClock. If one clock moved by a whole step first, it would place it once per video frame.
+    //
     // Advance by exactly one frame step, as on Desktop. Without ignoreFrameDuration the clock
-    // rounds each step up to a multiple of the 16ms frame duration (100ms becomes 112ms at 10fps).
-    // Also when nothing remains: advanceTimeBy runs the work due at the end of the step, which the
-    // scheduler's own advanceTimeBy in the hook leaves for runCurrent().
-    mainClock.advanceTimeBy(remainingMillis, ignoreFrameDuration = true)
-    idleMainLooperFor(stepMillis)
+    // rounds each advance up to a multiple of the 16ms frame duration, so 1ms would become 16ms.
+    val alreadyAdvancedMillis = stepMillis - remainingMillis
+    for (elapsedMillis in 1..stepMillis) {
+      if (elapsedMillis > alreadyAdvancedMillis) {
+        mainClock.advanceTimeBy(1, ignoreFrameDuration = true)
+      }
+      uptimePace.advanceBy(1)
+    }
+    // When the hook advanced the whole step: advanceTimeBy runs the work due at the end of the
+    // step, which the scheduler's own advanceTimeBy in the hook leaves for runCurrent().
+    if (remainingMillis == 0L) mainClock.advanceTimeBy(0, ignoreFrameDuration = true)
     waitForIdle()
   }
 }

@@ -1,5 +1,6 @@
 package com.github.takahirom.roborazzi.sample
 
+import android.os.SystemClock
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -26,6 +27,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import kotlin.math.abs
 
 /**
  * The `onAdvanceTime` hook of [RoboVideoOptions] lets a test advance its app's coroutine clocks
@@ -108,6 +110,8 @@ class VideoOnAdvanceTimeTest {
   fun workDueAtTheEndOfAStepRunsWhenTheHookAdvancesTheComposeSchedulerByTheWholeStep() {
     composeTestRule.setContent { Text("content", Modifier.testTag("root")) }
     var delayDone = false
+    var uptimeAtStart = 0L
+    var uptimeWhenDone = 0L
     // Whether the work had run at each call of the hook.
     val doneAtCalls = mutableListOf<Boolean>()
 
@@ -126,13 +130,18 @@ class VideoOnAdvanceTimeTest {
       ),
       roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record),
     ) {
+      uptimeAtStart = SystemClock.uptimeMillis()
       CoroutineScope(composeDispatcher).launch {
         kotlinx.coroutines.delay(100)
         delayDone = true
+        uptimeWhenDone = SystemClock.uptimeMillis()
       }
       delay(200)
     }
 
     assertEquals(listOf(false, true), doneAtCalls)
+    // The work is due 100ms into the video, and sees the Android clock there too.
+    val elapsed = uptimeWhenDone - uptimeAtStart
+    assertTrue("the work saw the uptime ${elapsed}ms after the start", abs(elapsed - 100) <= 5)
   }
 }
