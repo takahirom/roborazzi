@@ -41,7 +41,7 @@ publication androidRelease
       exclude org.jetbrains.kotlin:kotlin-stdlib-common
       exclude org.jetbrains.kotlin:kotlin-test-common
       exclude org.jetbrains.kotlin:kotlin-test-annotations-common
-    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.7.3
       exclude org.jetbrains.kotlin:kotlin-stdlib-common
       exclude org.jetbrains.kotlin:kotlin-test-common
       exclude org.jetbrains.kotlin:kotlin-test-annotations-common
@@ -84,7 +84,7 @@ publication iosArm64
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     dependency dev.shreyaspatil.generativeai:generativeai-google requires=0.9.0-1.0.1
     dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
-    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.7.3
     dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
     file roborazzi-ai-gemini-iosArm64Main.klib url=roborazzi-ai-gemini-iosarm64-${VERSION}.klib
   variant iosArm64MetadataElements-published
@@ -96,7 +96,7 @@ publication iosArm64
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     dependency dev.shreyaspatil.generativeai:generativeai-google requires=0.9.0-1.0.1
     dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
-    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.7.3
     dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
     file roborazzi-ai-gemini-iosarm64-metadata.jar url=roborazzi-ai-gemini-iosarm64-${VERSION}-metadata.jar
   variant iosArm64SourcesElements-published
@@ -127,7 +127,7 @@ publication iosSimulatorArm64
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     dependency dev.shreyaspatil.generativeai:generativeai-google requires=0.9.0-1.0.1
     dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
-    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.7.3
     dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
     file roborazzi-ai-gemini-iosSimulatorArm64Main.klib url=roborazzi-ai-gemini-iossimulatorarm64-${VERSION}.klib
   variant iosSimulatorArm64MetadataElements-published
@@ -139,7 +139,7 @@ publication iosSimulatorArm64
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     dependency dev.shreyaspatil.generativeai:generativeai-google requires=0.9.0-1.0.1
     dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
-    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.7.3
     dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
     file roborazzi-ai-gemini-iossimulatorarm64-metadata.jar url=roborazzi-ai-gemini-iossimulatorarm64-${VERSION}-metadata.jar
   variant iosSimulatorArm64SourcesElements-published
@@ -170,7 +170,7 @@ publication iosX64
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     dependency dev.shreyaspatil.generativeai:generativeai-google requires=0.9.0-1.0.1
     dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
-    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.7.3
     dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
     file roborazzi-ai-gemini-iosX64Main.klib url=roborazzi-ai-gemini-iosx64-${VERSION}.klib
   variant iosX64MetadataElements-published
@@ -182,7 +182,7 @@ publication iosX64
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     dependency dev.shreyaspatil.generativeai:generativeai-google requires=0.9.0-1.0.1
     dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
-    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.7.3
     dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
     file roborazzi-ai-gemini-iosx64-metadata.jar url=roborazzi-ai-gemini-iosx64-${VERSION}-metadata.jar
   variant iosX64SourcesElements-published
@@ -200,7 +200,7 @@ publication jvm
   dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=compile
   dependency dev.shreyaspatil.generativeai:generativeai-google-jvm:0.9.0-1.0.1 scope=compile
   dependency io.github.takahirom.roborazzi:roborazzi-core-jvm:${VERSION} scope=runtime
-  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.6.0 scope=runtime
+  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.7.3 scope=runtime
   dependency org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.6.3 scope=runtime
   component io.github.takahirom.roborazzi:roborazzi-ai-gemini:${VERSION} url=../../roborazzi-ai-gemini/${VERSION}/roborazzi-ai-gemini-${VERSION}.module
   variant jvmApiElements-published
@@ -221,7 +221,7 @@ publication jvm
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     dependency dev.shreyaspatil.generativeai:generativeai-google requires=0.9.0-1.0.1
     dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
-    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.7.3
     dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
     file roborazzi-ai-gemini-jvm.jar url=roborazzi-ai-gemini-jvm-${VERSION}.jar
   variant jvmSourcesElements-published
@@ -239,7 +239,7 @@ publication kotlinMultiplatform
   dependency org.jetbrains.kotlin:kotlin-stdlib:2.0.21 scope=runtime
   dependency dev.shreyaspatil.generativeai:generativeai-google:0.9.0-1.0.1 scope=runtime
   dependency io.github.takahirom.roborazzi:roborazzi-core:${VERSION} scope=runtime
-  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.0 scope=runtime
+  dependency org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3 scope=runtime
   dependency org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3 scope=runtime
   component io.github.takahirom.roborazzi:roborazzi-ai-gemini:${VERSION}
   variant iosArm64ApiElements-published
@@ -342,7 +342,7 @@ publication kotlinMultiplatform
     dependency org.jetbrains.kotlin:kotlin-stdlib requires=2.0.21
     dependency dev.shreyaspatil.generativeai:generativeai-google requires=0.9.0-1.0.1
     dependency io.github.takahirom.roborazzi:roborazzi-core requires=${VERSION}
-    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.6.0
+    dependency org.jetbrains.kotlinx:kotlinx-coroutines-core requires=1.7.3
     dependency org.jetbrains.kotlinx:kotlinx-serialization-json requires=1.6.3
     file roborazzi-ai-gemini-metadata.jar url=roborazzi-ai-gemini-${VERSION}.jar
   variant metadataSourcesElements
